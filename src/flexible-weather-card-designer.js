@@ -256,7 +256,14 @@ const FWC_F_I18N = {
         this._cvEl = cv;
         cv.addEventListener('wheel', this._onWheel, { passive: false });
         if (typeof ResizeObserver !== 'undefined') {
-          this._cvRo = new ResizeObserver((en) => { const w = Math.round(en[0].contentRect.width); if (w !== this._canvasW) this._canvasW = w; });
+          // Breite ohne Rücksicht auf den Scrollbalken messen (Rahmenbreite − Innenabstand − fester Platz für den Balken):
+          // sonst schaltet „Einpassen“ den Balken ein und aus – die Vorschau wird abwechselnd kleiner und größer (Flackern)
+          this._cvRo = new ResizeObserver((en) => {
+            const b = en[0].borderBoxSize && en[0].borderBoxSize[0];
+            const cs = getComputedStyle(cv);
+            const w = Math.round((b ? b.inlineSize : cv.offsetWidth) - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 16);
+            if (w !== this._canvasW) this._canvasW = w;
+          });
           this._cvRo.observe(cv);
         }
       }
@@ -993,7 +1000,7 @@ const FWC_F_I18N = {
         .canvas { position: relative; overflow: auto; padding: 28px 24px 60px; background: var(--ed-canvas); outline: none;
           background-image: radial-gradient(color-mix(in srgb, var(--primary-text-color) 10%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
         .stage { position: relative; margin: 0 auto; transition: width .25s; }
-        .canvas { scrollbar-width: thin; }
+        .canvas { scrollbar-width: thin; scrollbar-gutter: stable; }
         .stage flexible-weather-card { display: block; }
         .canvas-empty { position: absolute; left: 0; right: 0; top: 110px; text-align: center; color: var(--secondary-text-color); font-size: 14px; pointer-events: none;
           display: flex; flex-direction: column; align-items: center; gap: 8px; }

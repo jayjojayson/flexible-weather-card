@@ -10,7 +10,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.2";
+const CARD_VERSION = "v_2.3";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {

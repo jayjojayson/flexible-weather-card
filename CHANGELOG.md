@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.3
+
+### Fixes
+- Designer: at wide preview widths (e.g. 1280 px) with *Fit* zoom the preview no longer flickers. It happened when the card was just about as high as the work area (for example after changing the padding): the scrollbar appeared, the preview got smaller, the scrollbar disappeared again and so on. The zoom no longer depends on the scrollbar. All padding values (0–32 px) can be used.
+- 3D earth: wind streams are clearly visible on the day side too – there every line gets a thin dark edge and stronger yellow / orange, so it stands out over bright clouds, snow and deserts. The night side stays as before.
+
+### Documentation
+- README: HACS badge changed to *Custom* – the card is installed as a custom repository in HACS (not yet in the default list).
+
 ## v2.2
 
 ### Current weather

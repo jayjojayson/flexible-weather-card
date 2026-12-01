@@ -6,3 +6,6 @@ feature.md
 info.md
 /z-version
 /FUNDING.yml
+
+# Claude Arbeitsdateien (nicht versionieren)
+/Claude outputs/

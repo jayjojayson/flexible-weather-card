@@ -648,6 +648,7 @@ const FWC_EARTH = (() => {
       this._Rcm = R * Math.min(this._css.w, this._css.h) / 2;
       const sun = subsolar(new Date());
       const sv = vec(sun.lat, sun.lon);
+      this._sunV = o.night ? sv : null;
       gl.uniform2f(this._u.uAsp, this._w / mn, this._h / mn);
       // mat3 erwartet Spalten
       gl.uniformMatrix3fv(this._u.uRot, false, new Float32Array([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]));
@@ -763,16 +764,27 @@ const FWC_EARTH = (() => {
         out[1] = cy - (M[0][1] * x + M[1][1] * y + M[2][1] * z) * Rc;
         return true;
       };
+      // Tagseite: helle Wolken schlucken weiße Linien – dort bekommt jede Linie einen dunklen Saum, starker Wind kräftigere Farben
+      const DAY = [[0, 3, 'rgba(255,255,255,0.7)', 0.9], [3, 6, 'rgba(255,255,255,0.8)', 1], [6, 10, 'rgba(255,255,255,0.9)', 1.1],
+        [10, 15, 'rgba(255,255,255,0.95)', 1.25], [15, 22, 'rgba(255,214,60,0.98)', 1.4], [22, 999, 'rgba(255,120,40,1)', 1.6]];
+      const sv = this._sunV;
+      if (!P.day || P.day.length !== P.n) P.day = new Uint8Array(P.n);
+      for (let i = 0; i < P.n; i++) {
+        const b = i * T;
+        P.day[i] = !sv || P.hx[b] * sv[0] + P.hy[b] * sv[1] + P.hz[b] * sv[2] > -0.03 ? 1 : 0;
+      }
       const q = [0, 0];
+      // Durchgänge: Nacht (wie bisher), Tag-Saum, Tag-Linie
+      const PASSES = [[0, BUCKETS, 0], [1, DAY, 1.5], [1, DAY, 0]];
       for (let half = 0; half < 2; half++) {
         const t0 = half ? 0 : Math.floor(T / 2), t1 = half ? Math.ceil(T / 2) : T - 1;
         g.globalAlpha = half ? 1 : 0.35;
-        for (const [lo, hi, col, lw] of BUCKETS) {
-          g.strokeStyle = col;
-          g.lineWidth = lw;
+        for (const [isDay, set, halo] of PASSES) for (const [lo, hi, col, lw] of set) {
+          g.strokeStyle = halo ? 'rgba(6,22,44,0.4)' : col;
+          g.lineWidth = lw + halo;
           g.beginPath();
           for (let i = 0; i < P.n; i++) {
-            if (P.sp[i] < lo || P.sp[i] >= hi || P.hn[i] < 2) continue;
+            if (P.day[i] !== isDay || P.sp[i] < lo || P.sp[i] >= hi || P.hn[i] < 2) continue;
             const base = i * T, last = Math.min(t1, P.hn[i] - 1);
             let pen = false;
             for (let t = t0; t <= last; t++) {
