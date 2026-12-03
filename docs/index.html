@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexible Weather Card – Documentation</title>
+<meta name="description" content="Documentation of the Flexible Weather Card for Home Assistant: features, installation, layout designer, configuration and every weather element with screenshots and settings.">
+<style>
+  :root {
+    --bg: #0e1014; --panel: #161920; --panel2: #1b1f27; --line: #262b35; --text: #e7e9ee; --muted: #9aa1ae; --faint: #6c7381;
+    --accent: #ffcf5c; --accent-ink: #2a2006; --blue: #6cb6ff; --code: #12151b;
+    --r: 14px; --side: 268px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #232833; padding: 1px 6px; border-radius: 6px; color: #f0d79a; }
+  img { max-width: 100%; }
+  h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; }
+
+  /* ---------- Seitenleiste ---------- */
+  .side { position: fixed; inset: 0 auto 0 0; width: var(--side); background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 20; }
+  .brand { padding: 20px 20px 14px; display: flex; gap: 11px; align-items: center; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(140deg, #ffd770, #ff9f43); display: grid; place-items: center; font-size: 20px; flex: none; }
+  .brand b { display: block; font-size: 15px; }
+  .brand span { color: var(--muted); font-size: 12.5px; }
+  .search { margin: 0 16px 10px; position: relative; }
+  .search input { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px 12px 9px 34px; font: inherit; font-size: 14px; outline: none; }
+  .search input:focus { border-color: #4a5160; }
+  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); opacity: .55; }
+  .nav { overflow-y: auto; padding: 4px 10px 24px; flex: 1; scrollbar-width: thin; }
+  .nav a { display: block; color: var(--muted); padding: 5px 10px; border-radius: 8px; font-size: 14px; }
+  .nav a:hover { background: var(--panel2); color: var(--text); text-decoration: none; }
+  .nav a.on { background: #262116; color: var(--accent); }
+  .nav .sec { color: var(--text); font-weight: 500; }
+  .ng { margin: 2px 0 6px 10px; }
+  .ngt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); padding: 8px 10px 3px; }
+  .nav .hide { display: none; }
+  .menu { display: none; }
+
+  /* ---------- Inhalt ---------- */
+  main { margin-left: var(--side); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 40px 80px; }
+  section.page { padding-top: 56px; }
+  section.page > h2 { font-size: 30px; margin: 0 0 6px; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 26px; max-width: 760px; }
+  .page h3 { font-size: 19px; margin: 30px 0 10px; }
+
+  .hero { padding: 64px 0 20px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; }
+  .hero h1 { font-size: 46px; margin: 14px 0 14px; letter-spacing: -0.025em; }
+  .hero p { color: var(--muted); font-size: 17.5px; margin: 0 0 24px; }
+  .pill { display: inline-flex; gap: 8px; align-items: center; background: #262116; color: var(--accent); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 11px; font-weight: 500; font-size: 15px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+  .btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .hero-img { border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); display: block; }
+  .stats { display: flex; gap: 28px; margin-top: 28px; color: var(--muted); font-size: 14px; }
+  .stats b { white-space: nowrap; display: block; color: var(--text); font-size: 22px; }
+
+  .feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
+  .feat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 18px 14px; }
+  .feat .fi { font-size: 24px; }
+  .feat h3 { font-size: 16px; margin: 8px 0 6px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 14.2px; }
+
+  .steps { counter-reset: s; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px 14px 58px; position: relative; }
+  .steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: #262116; color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; }
+  .box h3 { margin-top: 0; }
+  .box ol { padding-left: 20px; margin: 8px 0 0; }
+  .box li { margin: 4px 0; }
+
+  /* Markdown-Inhalte */
+  .md p, .md li { color: #d3d7de; }
+  .md ul, .md ol { padding-left: 22px; }
+  .md li { margin: 5px 0; }
+  .md blockquote { margin: 16px 0; padding: 12px 16px; background: #1a1e26; border-radius: 12px; color: var(--muted); }
+  .md blockquote p { margin: 0; color: inherit; }
+  .md details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin: 12px 0; }
+  .md summary { cursor: pointer; }
+  .tbl { overflow-x: auto; margin: 14px 0; border: 1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--panel2); font-weight: 600; color: var(--text); }
+  tr:last-child td { border-bottom: 0; }
+  td { color: #cfd3da; }
+  .md img { border-radius: 10px; }
+
+  .code { position: relative; margin: 14px 0; }
+  .code pre { margin: 0; background: var(--code); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
+  .code pre code { background: none; padding: 0; color: #d8dbe1; font-size: 13.2px; line-height: 1.55; }
+  .copy { position: absolute; top: 8px; right: 8px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; font: 12px/1 system-ui, sans-serif; padding: 6px 9px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+  .code:hover .copy, .copy:focus { opacity: 1; }
+  .y-k { color: #8fc3ff; } .y-s { color: #b6e3a0; } .y-n { color: #ffc178; } .y-b { color: #e9a0ff; } .y-c { color: var(--faint); }
+
+  /* ---------- Elemente ---------- */
+  .ovs { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin-bottom: 10px; }
+  .ov { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 4px; color: var(--text); }
+  .ov:hover { text-decoration: none; border-color: #3a4150; }
+  .ovimg { height: 92px; border-radius: 8px; background: #0b0d11; display: grid; place-items: center; overflow: hidden; }
+  .ovimg img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+  .ovph { color: var(--faint); font-size: 13px; }
+  .ovn { font-weight: 500; font-size: 14px; padding: 2px 4px 0; }
+  .ov code { align-self: flex-start; margin-left: 4px; font-size: 11.5px; }
+
+  h2.grp { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); margin: 48px 0 0; font-weight: 600; }
+  .el { border-top: 1px solid var(--line); padding: 34px 0 10px; }
+  h2.grp + .el { border-top: 0; padding-top: 14px; }
+  .el-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 18px; }
+  .el-head h3 { font-size: 25px; margin: 0; }
+  .el-head .type { font-size: 13px; }
+  .chips { display: flex; gap: 8px; margin-left: auto; }
+  .chip { background: var(--panel2); border: 1px solid var(--line); color: var(--muted); font-size: 12.5px; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+  .el-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 30px; align-items: start; }
+  .el-main > :first-child { margin-top: 0; }
+  .shots { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+  .shots figure { margin: 0; flex: 1 1 260px; max-width: 100%; }
+  .shots img { display: block; border-radius: 14px; border: 1px solid var(--line); background: #000; cursor: zoom-in; width: 100%; height: auto; }
+  .shots figure:only-child { flex-basis: 100%; }
+  .shots figure:only-child img { width: auto; max-width: 100%; max-height: 520px; }
+  figcaption { color: var(--faint); font-size: 13px; margin-top: 6px; }
+  .noshot { background: var(--panel); border: 1px dashed #3a4150; border-radius: 14px; padding: 34px 20px; color: var(--muted); text-align: center; width: 100%; }
+  .data { color: var(--muted); font-size: 14.2px; }
+  .data .lbl { display: inline-block; background: #1d2a3a; color: var(--blue); border-radius: 6px; padding: 0 7px; font-size: 12.5px; margin-right: 4px; }
+  .el-opts { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 0 10px; position: sticky; top: 18px; max-height: calc(100vh - 36px); overflow-y: auto; scrollbar-width: thin; }
+  .el-opts h4 { margin: 10px 18px 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+  .opt { padding: 10px 18px; border-top: 1px solid var(--line); }
+  .opt:first-of-type { border-top: 0; }
+  .on { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .on code { color: var(--accent); background: #262116; }
+  .def { font-size: 12.5px; color: var(--muted); }
+  .def::before { content: "default "; color: var(--faint); }
+  .def code { color: #cfd3da; background: #232833; }
+  .od { font-size: 14px; color: #c6cad2; margin-top: 3px; }
+  .common { font-size: 13px; color: var(--faint); margin: 10px 18px 2px; }
+  .muted { color: var(--muted); padding: 0 18px; }
+  #common .opts { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); max-width: 760px; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 4px 20px; margin: 18px 0 6px; }
+  .callout h3 { margin: 14px 0 0; font-size: 16px; }
+  .noresult { display: none; color: var(--muted); padding: 30px 0; }
+
+  footer { border-top: 1px solid var(--line); margin-top: 60px; padding: 26px 0; color: var(--faint); font-size: 13.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+  /* Lightbox */
+  .lb { position: fixed; inset: 0; background: rgba(5,6,8,.88); display: none; place-items: center; z-index: 50; cursor: zoom-out; padding: 30px; }
+  .lb.open { display: grid; }
+  .lb img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+
+  @media (max-width: 1100px) {
+    .el-grid { grid-template-columns: 1fr; }
+    .el-opts { position: static; max-height: none; }
+    .hero { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    :root { --side: 0px; }
+    .side { transform: translateX(-100%); width: 280px; transition: transform .2s; }
+    body.nav-open .side { transform: none; box-shadow: 0 0 60px rgba(0,0,0,.6); }
+    .menu { display: grid; place-items: center; position: fixed; top: 12px; left: 12px; z-index: 30; width: 42px; height: 42px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); cursor: pointer; }
+    .wrap { padding: 0 18px 60px; }
+    .hero { padding-top: 70px; }
+    .hero h1 { font-size: 36px; }
+    .cols2 { grid-template-columns: 1fr; }
+    .chips { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<button class="menu" type="button" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+<aside class="side">
+  <div class="brand"><div class="logo">🌤️</div><div><b>Flexible Weather Card</b><span>Documentation · v2.3</span></div></div>
+  <div class="search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search elements or options …" autocomplete="off">
+  </div>
+  <nav class="nav" id="nav">
+    <a class="sec" href="#top">Overview</a>
+    <a class="sec" href="#features">Features</a>
+    <a class="sec" href="#installation">Installation</a>
+    <a class="sec" href="#designer">Layout designer</a>
+    <a class="sec" href="#configuration">Configuration</a>
+    <a class="sec" href="#data-sources">Data sources</a>
+    <a class="sec" href="#elements">Elements</a>
+    <div class="ng"><div class="ngt">Current</div><a href="#el-header" data-k="title &amp; date header">Title &amp; date</a><a href="#el-current" data-k="current weather current">Current weather</a><a href="#el-weather3d" data-k="3d weather weather3d">3D weather</a><a href="#el-earth" data-k="3d earth earth">3D earth</a><a href="#el-warnings" data-k="weather warnings warnings">Weather warnings</a></div><div class="ng"><div class="ngt">Measurements</div><a href="#el-temperature" data-k="temperature temperature">Temperature</a><a href="#el-minmax" data-k="min / max today minmax">Min / max today</a><a href="#el-humidity" data-k="humidity humidity">Humidity</a><a href="#el-pressure" data-k="air pressure pressure">Air pressure</a><a href="#el-wind" data-k="wind compass wind">Wind compass</a><a href="#el-visibility" data-k="visibility visibility">Visibility</a><a href="#el-precipitation" data-k="precipitation precipitation">Precipitation</a><a href="#el-uv" data-k="uv index uv">UV index</a><a href="#el-solar" data-k="solar radiation solar">Solar radiation</a><a href="#el-pollen" data-k="pollen pollen">Pollen</a><a href="#el-report" data-k="weather report report">Weather report</a><a href="#el-value" data-k="single value value">Single value</a></div><div class="ng"><div class="ngt">Sun & moon</div><a href="#el-sun" data-k="sun position 3d sun">Sun position 3D</a><a href="#el-sun_times" data-k="sunrise &amp; sunset sun_times">Sunrise &amp; sunset</a><a href="#el-moon" data-k="moon moon">Moon</a></div><div class="ng"><div class="ngt">Forecast</div><a href="#el-forecast_daily" data-k="daily forecast forecast_daily">Daily forecast</a><a href="#el-forecast_hourly" data-k="hourly forecast forecast_hourly">Hourly forecast</a><a href="#el-chart" data-k="temperature &amp; humidity trend chart">Temperature &amp; humidity trend</a><a href="#el-radar" data-k="rain radar radar">Rain radar</a></div><div class="ng"><div class="ngt">Other</div><a href="#el-sensor" data-k="any entity sensor">Any entity</a><a href="#el-image" data-k="image / iframe image">Image / iFrame</a><a href="#el-card" data-k="any lovelace card card">Any Lovelace card</a></div><div class="ng"><div class="ngt">More life on the island</div></div><div class="ng"><div class="ngt">Seasons</div></div><div class="ng"><div class="ngt">The ground shows the weather</div></div>
+    <a class="sec" href="#common">Options of every element</a>
+    <a class="sec" href="#styling">Styling</a>
+    <a class="sec" href="#troubleshooting">Troubleshooting</a>
+    <a class="sec" href="#credits">Credits</a>
+  </nav>
+</aside>
+
+<main>
+<div class="wrap">
+
+<section class="hero" id="top">
+  <div>
+    <span class="pill">Home Assistant · Lovelace card · v2.3</span>
+    <h1>Flexible Weather Card</h1>
+    <p>A freely designable weather card for Home Assistant. Drag the weather elements you want onto a grid, resize them and set every element up the way you like – in a visual layout designer, no YAML needed.</p>
+    <div class="btns">
+      <a class="btn pri" href="#installation">Install</a>
+      <a class="btn" href="#elements">Browse the 27 elements</a>
+      <a class="btn" href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a>
+    </div>
+    <div class="stats"><div><b>27</b>weather elements</div><div><b>DE · EN</b>languages</div><div><b>0 €</b>no API key needed</div></div>
+  </div>
+  <img class="hero-img" src="../images/designer.png" alt="The layout designer of the Flexible Weather Card">
+</section>
+
+<section class="page" id="features">
+  <h2>Features</h2>
+  <p class="lead">The card uses the weather integrations you already have in Home Assistant (DWD, Met.no, OpenWeatherMap, sun, moon, DWD warnings, Meteoalarm …). If something is missing, it loads the data from the internet (Open-Meteo, Bright Sky) or calculates it.</p>
+  <div class="feats"><div class="feat"><div class="fi">🧩</div><h3>Layout designer</h3><p>popup window with drag &amp; drop, resizing, live preview, undo, templates and keyboard shortcuts</p></div><div class="feat"><div class="fi">🌡️</div><h3>27 weather elements</h3><p>temperature, min/max, humidity, pressure, wind compass, visibility, precipitation, UV, solar radiation, pollen, weather report, 3D sun dome, sunrise/sunset, moon, daily &amp; hourly forecast, temperature &amp; humidity trend, rain radar, 3D earth, warnings and more</p></div><div class="feat"><div class="fi">🏠</div><h3>Uses your HA integrations</h3><p>weather entity, own sensors, <code>sun.sun</code>, moon sensor, DWD warnings, Meteoalarm</p></div><div class="feat"><div class="fi">🌍</div><h3>Online fallback</h3><p>missing values are loaded from Open-Meteo (free, no API key); warnings from DWD via Bright Sky</p></div><div class="feat"><div class="fi">🛰️</div><h3>Rain radar</h3><p>animated radar of the last hour (DWD in Germany, RainViewer worldwide)</p></div><div class="feat"><div class="fi">📰</div><h3>Weather report</h3><p>DWD text report from your HA sensor or generated automatically from the forecast</p></div><div class="feat"><div class="fi">☀️</div><h3>3D sun dome</h3><p>sun and moon path from the Sun Position Card, with animated weather effects</p></div><div class="feat"><div class="fi">🎞️</div><h3>Animated weather icons</h3><p>sun, clouds, rain, snow, thunderstorm, fog, wind</p></div><div class="feat"><div class="fi">🧊</div><h3>3D weather</h3><p>a diorama with clouds in several depths, rain, hail and snow falling into the scene, fog at the lake and a floating island with swaying trees and a wind turbine that turns with the real wind – the ground shows rain, drought, snow and frost</p></div><div class="feat"><div class="fi">🌍</div><h3>3D earth</h3><p>a globe with real satellite clouds, day and night with city lights, rain radar and your location – slowly turning or fixed on your home</p></div><div class="feat"><div class="fi">🌦️</div><h3>Real weather scene</h3><p>the current weather can be shown as an animated sky: realistic, self-shaded clouds (generated once, then only moved), sun with rays, moon in its real phase, stars, rain, snow, hail, lightning, fog and wind</p></div><div class="feat"><div class="fi">📈</div><h3>Temperature-colored curves</h3><p>forecast and trend lines change color smoothly with the temperature; optional animated low line, wind row and hourly chart</p></div><div class="feat"><div class="fi">👆</div><h3>Swipe</h3><p>daily forecast, hourly forecast and the trend chart scroll horizontally with the finger (or by dragging with the mouse) to show the following days / hours – no scrollbars, nothing to configure (<code>swipe: false</code> in YAML turns it off)</p></div><div class="feat"><div class="fi">📐</div><h3>Free grid</h3><p>any number of columns, rows and gaps; elements adapt to their size automatically</p></div><div class="feat"><div class="fi">🎨</div><h3>Follows your HA theme</h3><p>uses the Home Assistant theme variables (light &amp; dark), sections view support</p></div><div class="feat"><div class="fi">🔁</div><h3>Old configurations keep working</h3><p>v1 configs are converted to the new layout automatically</p></div></div>
+</section>
+
+<section class="page" id="installation">
+  <h2>Installation</h2>
+  <p class="lead">The card is installed through HACS as a custom repository – or manually as a JavaScript resource.</p>
+  <div class="cols2">
+    <div class="box">
+      <h3>HACS (recommended)</h3>
+      <p>Open the repository directly in HACS with this button and click <b>Download</b>:</p>
+      <p><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=jayjojayson&amp;repository=flexible-weather-card&amp;category=plugin"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS"></a></p>
+      <p>Or add it by hand:</p>
+      <ol>
+        <li>Open <b>HACS</b> in Home Assistant.</li>
+        <li>Click the three dots in the top right corner → <b>Custom repositories</b>.</li>
+        <li>Enter <code>https://github.com/jayjojayson/flexible-weather-card</code> and choose the type <b>Dashboard</b> (Lovelace).</li>
+        <li>Click <b>Add</b>, search for <i>Flexible Weather Card</i> and click <b>Download</b>.</li>
+        <li>Reload the browser. The resource is added automatically.</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h3>Manual</h3>
+      <ol>
+        <li>Download <code>flexible-weather-card.js</code> from the <a href="https://github.com/jayjojayson/flexible-weather-card/releases">latest release</a>.</li>
+        <li>Copy it to <code>config/www/community/flexible-weather-card/</code>.</li>
+        <li><b>Settings → Dashboards → ⋮ → Resources → Add resource</b></li>
+        <li>URL <code>/local/community/flexible-weather-card/flexible-weather-card.js</code>, type <b>JavaScript module</b>.</li>
+        <li>Reload the browser (clear the cache if the card doesn't show up).</li>
+      </ol>
+    </div>
+  </div>
+  <h3>First steps</h3>
+  <ol class="steps">
+    <li>Edit a dashboard → <b>Add card</b> → search for <b>Flexible Weather Card</b>.</li>
+    <li>Choose your <b>weather entity</b> in the card editor (optional – without one, all data comes from Open-Meteo).</li>
+    <li>Click <b>Open layout designer</b>, pick a template or start with an empty grid and drag the elements you want onto it.</li>
+    <li>Click <b>Done</b> and save the card.</li>
+  </ol>
+</section>
+
+<section class="page md" id="designer">
+  <h2>Layout designer</h2>
+  <p>Add the card to a dashboard and open the card editor. At the top you will find the button <strong>“Open layout designer”</strong>.</p>
+<ol>
+<li><strong>Pick a template</strong> (Compact, Standard, Detailed, Sun &amp; moon, 3D weather detailed, Dashboard page) or start with an empty grid. <em>Dashboard page</em> is a complete page for the full width of a dashboard (12 columns, designed at 1280 px) with weather map, warning map, 3D island, forecast, weather report, chart and rain radar – on phones it is shown in two columns automatically.</li>
+<li><strong>Drag elements</strong> from the palette on the left onto the grid – or tap them to append them at the bottom.</li>
+<li><strong>Move</strong> elements by dragging them. If you drop an element on another element of the same size, the two swap places; otherwise the elements below move down.</li>
+<li><strong>Resize</strong> with the handle in the bottom-right corner of the selected element.</li>
+<li><strong>Edit properties</strong> on the right: position &amp; size, data source, element options, label, style and accent color.</li>
+<li>Without a selection, the right pane shows the <strong>card settings</strong>: columns, row height, gap, padding, tile style, background, font size, animations and the list of all elements.</li>
+</ol>
+<p>The preview width can be switched between 360 / 480 / 640 / 900 / 1280 / 1600 px to check how the card looks on a phone or on a large screen. The card remembers the chosen width (<code>design_width</code>) and the designer opens with it next time. Large previews can be <strong>zoomed</strong> in the header (− / + / <em>Fit</em>) or with <strong>Ctrl + mouse wheel</strong> (Ctrl + / − / 0), so you see the whole card without scrolling.</p>
+<blockquote>
+<p><strong>Full width on large screens:</strong> design the card at the width you use (e.g. 1280 for a full-width dashboard) – or at a smaller width: with <code>keep_proportions</code> (default) the card then grows proportionally on wider screens and keeps the look from the designer. For more elements side by side you can use up to 24 columns.</p>
+</blockquote>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Shortcut</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>←</code> <code>→</code> <code>↑</code> <code>↓</code></td>
+<td>Move the selected element by one cell</td>
+</tr>
+<tr>
+<td><code>Shift</code> + arrows</td>
+<td>Resize the selected element</td>
+</tr>
+<tr>
+<td><code>Ctrl</code> + <code>D</code></td>
+<td>Duplicate</td>
+</tr>
+<tr>
+<td><code>Del</code> / <code>Backspace</code></td>
+<td>Delete</td>
+</tr>
+<tr>
+<td><code>Ctrl</code> + <code>Z</code></td>
+<td>Undo</td>
+</tr>
+<tr>
+<td><code>Esc</code></td>
+<td>Deselect / close the designer</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="page md" id="configuration">
+  <h2>Configuration</h2>
+  <p>The card is fully configurable via the visual editor and the layout designer. You can also configure it in YAML:</p>
+<h3>Card options</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>string</code></td>
+<td></td>
+<td><code>custom:flexible-weather-card</code></td>
+</tr>
+<tr>
+<td><code>weather_entity</code></td>
+<td><code>string</code></td>
+<td></td>
+<td>Weather entity, e.g. <code>weather.home</code></td>
+</tr>
+<tr>
+<td><code>online_fallback</code></td>
+<td><code>boolean</code></td>
+<td><code>true</code></td>
+<td>Load missing values from Open-Meteo</td>
+</tr>
+<tr>
+<td><code>sensors</code></td>
+<td><code>map</code></td>
+<td></td>
+<td>Own sensors for <code>temperature</code>, <code>temperature_min</code>, <code>temperature_max</code>, <code>apparent_temperature</code>, <code>dew_point</code>, <code>humidity</code>, <code>pressure</code>, <code>wind_speed</code>, <code>wind_gust</code>, <code>wind_bearing</code>, <code>visibility</code>, <code>uv_index</code>, <code>cloud_coverage</code>, <code>precipitation</code>, <code>precipitation_probability</code>, <code>solar_radiation</code></td>
+</tr>
+<tr>
+<td><code>sun_entity</code></td>
+<td><code>string</code></td>
+<td><code>sun.sun</code></td>
+<td>Sun entity</td>
+</tr>
+<tr>
+<td><code>moon_entity</code></td>
+<td><code>string</code></td>
+<td><code>sensor.moon_phase</code></td>
+<td>Moon phase sensor</td>
+</tr>
+<tr>
+<td><code>warning_entities</code></td>
+<td><code>list</code></td>
+<td>automatic</td>
+<td>Warning sensors (DWD Weather Warnings, Meteoalarm)</td>
+</tr>
+<tr>
+<td><code>warnings_online</code></td>
+<td><code>boolean</code></td>
+<td><code>true</code></td>
+<td>DWD warnings via Bright Sky if there is no warning entity</td>
+</tr>
+<tr>
+<td><code>location</code></td>
+<td><code>map</code></td>
+<td>HA location</td>
+<td><code>latitude</code> / <code>longitude</code> for online data and calculations</td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td><code>string</code></td>
+<td>HA language</td>
+<td><code>de</code> or <code>en</code></td>
+</tr>
+<tr>
+<td><code>columns</code></td>
+<td><code>number</code></td>
+<td><code>6</code></td>
+<td>Number of grid columns (1 – 24)</td>
+</tr>
+<tr>
+<td><code>row_height</code></td>
+<td><code>number</code></td>
+<td><code>56</code></td>
+<td>Height of a grid row in px (like the HA sections grid)</td>
+</tr>
+<tr>
+<td><code>gap</code></td>
+<td><code>number</code></td>
+<td><code>8</code></td>
+<td>Gap between elements in px</td>
+</tr>
+<tr>
+<td><code>padding</code></td>
+<td><code>number</code></td>
+<td><code>12</code></td>
+<td>Inner padding of the card in px</td>
+</tr>
+<tr>
+<td><code>tile_style</code></td>
+<td><code>string</code></td>
+<td><code>tile</code></td>
+<td>Default style of all elements: <code>tile</code>, <code>outline</code>, <code>flat</code></td>
+</tr>
+<tr>
+<td><code>card_style</code></td>
+<td><code>string</code></td>
+<td></td>
+<td><code>transparent</code> removes the card background (e.g. inside other cards)</td>
+</tr>
+<tr>
+<td><code>font_scale</code></td>
+<td><code>number</code></td>
+<td><code>1</code></td>
+<td>Scales all fonts (0.8 – 1.3)</td>
+</tr>
+<tr>
+<td><code>element_radius</code></td>
+<td><code>number</code></td>
+<td>theme</td>
+<td>Corner radius of all elements in px (an element's own <code>radius</code> wins)</td>
+</tr>
+<tr>
+<td><code>animations</code></td>
+<td><code>boolean</code></td>
+<td><code>true</code></td>
+<td>Animated icons and effects</td>
+</tr>
+<tr>
+<td><code>respect_reduced_motion</code></td>
+<td><code>boolean</code></td>
+<td><code>true</code></td>
+<td>Turn animations off automatically if the device has <em>reduce motion</em> enabled</td>
+</tr>
+<tr>
+<td><code>mobile_layout</code></td>
+<td><code>boolean</code></td>
+<td><code>true</code></td>
+<td>Cards with more than 6 columns (e.g. a full dashboard page) are rearranged into <strong>at most two columns</strong> on phones: wide elements use the full width, small ones stand in pairs, in the order of the grid. <code>false</code> = keep the grid</td>
+</tr>
+<tr>
+<td><code>mobile_breakpoint</code></td>
+<td><code>number</code></td>
+<td><code>600</code></td>
+<td>Card width in px below which the phone layout is used</td>
+</tr>
+<tr>
+<td><code>design_width</code></td>
+<td><code>number</code></td>
+<td></td>
+<td>Preview width chosen in the designer (360 – 1600 px). Saved automatically; the designer opens with it again</td>
+</tr>
+<tr>
+<td><code>keep_proportions</code></td>
+<td><code>boolean</code></td>
+<td><code>true</code></td>
+<td>If the card is wider than <code>design_width</code> (e.g. <em>Full width</em> on a large screen), it grows proportionally – rows, gaps and text scale with it – so it looks like in the designer instead of being stretched. <code>false</code> = stretch only the width (old behaviour)</td>
+</tr>
+<tr>
+<td><code>show_attribution</code></td>
+<td><code>boolean</code></td>
+<td><code>true</code></td>
+<td>Show the online data source at the bottom of the card</td>
+</tr>
+<tr>
+<td><code>elements</code></td>
+<td><code>list</code></td>
+<td></td>
+<td>The elements of the layout (see above)</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Simple example</h3>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
+<span class="y-k">weather_entity</span>: <span class="y-s">weather.home</span>
+<span class="y-k">elements</span>:
+  - <span class="y-k">type</span>: <span class="y-s">header</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">0</span>
+    <span class="y-k">w</span>: <span class="y-n">6</span>
+    <span class="y-k">h</span>: <span class="y-n">1</span>
+  - <span class="y-k">type</span>: <span class="y-s">current</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">1</span>
+    <span class="y-k">w</span>: <span class="y-n">6</span>
+    <span class="y-k">h</span>: <span class="y-n">3</span>
+  - <span class="y-k">type</span>: <span class="y-s">forecast_daily</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">4</span>
+    <span class="y-k">w</span>: <span class="y-n">6</span>
+    <span class="y-k">h</span>: <span class="y-n">4</span>
+</code></pre></div>
+<h3>Advanced example</h3>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
+<span class="y-k">weather_entity</span>: <span class="y-s">weather.dwd_berlin</span>
+<span class="y-k">sensors</span>:
+  <span class="y-k">temperature</span>: <span class="y-s">sensor.balcony_temperature</span>
+  <span class="y-k">humidity</span>: <span class="y-s">sensor.balcony_humidity</span>
+<span class="y-k">warning_entities</span>:
+  - sensor.berlin_current_warning_level
+<span class="y-k">columns</span>: <span class="y-n">6</span>
+<span class="y-k">elements</span>:
+  - <span class="y-k">type</span>: <span class="y-s">current</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">0</span>
+    <span class="y-k">w</span>: <span class="y-n">6</span>
+    <span class="y-k">h</span>: <span class="y-n">3</span>
+  - <span class="y-k">type</span>: <span class="y-s">warnings</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">3</span>
+    <span class="y-k">w</span>: <span class="y-n">6</span>
+    <span class="y-k">h</span>: <span class="y-n">2</span>
+    <span class="y-k">hide_when_empty</span>: <span class="y-b">true</span>
+  - <span class="y-k">type</span>: <span class="y-s">wind</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">5</span>
+    <span class="y-k">w</span>: <span class="y-n">3</span>
+    <span class="y-k">h</span>: <span class="y-n">3</span>
+  - <span class="y-k">type</span>: <span class="y-s">pressure</span>
+    <span class="y-k">x</span>: <span class="y-n">3</span>
+    <span class="y-k">y</span>: <span class="y-n">5</span>
+    <span class="y-k">w</span>: <span class="y-n">3</span>
+    <span class="y-k">h</span>: <span class="y-n">3</span>
+  - <span class="y-k">type</span>: <span class="y-s">sun</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">8</span>
+    <span class="y-k">w</span>: <span class="y-n">6</span>
+    <span class="y-k">h</span>: <span class="y-n">4</span>
+  - <span class="y-k">type</span>: <span class="y-s">chart</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">12</span>
+    <span class="y-k">w</span>: <span class="y-n">6</span>
+    <span class="y-k">h</span>: <span class="y-n">3</span>
+    <span class="y-k">range</span>: <span class="y-s">&quot;24&quot;</span>
+  - <span class="y-k">type</span>: <span class="y-s">image</span>
+    <span class="y-k">x</span>: <span class="y-n">0</span>
+    <span class="y-k">y</span>: <span class="y-n">15</span>
+    <span class="y-k">w</span>: <span class="y-n">6</span>
+    <span class="y-k">h</span>: <span class="y-n">4</span>
+    <span class="y-k">url</span>: <span class="y-s">https://www.dwd.de/DWD/wetter/radar/radfilm_ber_akt.gif</span>
+    <span class="y-k">refresh</span>: <span class="y-n">300</span>
+</code></pre></div>
+<h3>Image presets</h3>
+<p>The <em>Image / iFrame</em> element has presets for Windy, WetterOnline, the radar loop of wetterdienst.de and the DWD warning map – see the <a href="#el-image">element reference</a>.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>  - <span class="y-k">type</span>: <span class="y-s">image</span>
+    <span class="y-k">preset</span>: <span class="y-s">windy</span>
+    <span class="y-k">overlay</span>: <span class="y-s">rain</span>
+    <span class="y-k">zoom</span>: <span class="y-n">6</span>
+</code></pre></div>
+<h3>Upgrading from v1</h3>
+<p>Old configurations (<code>weather_source</code>, <code>temp_entity</code>, <code>entities</code>, <code>iframes</code>, <code>cards</code>, …) are converted to elements automatically when the card loads. As soon as you save the card in the editor, the new format is written.</p>
+</section>
+
+<section class="page md" id="data-sources">
+  <h2>Data sources</h2>
+  <p>The card collects every value from the first source that has it:</p>
+<ol>
+<li><strong>Own sensor</strong> of the element (e.g. a temperature sensor on the balcony)</li>
+<li><strong>Own sensors</strong> of the card (<code>sensors:</code> – override the weather entity for the whole card)</li>
+<li><strong>Own sensor of another element</strong> – if no card sensor is set, a sensor you gave one element (e.g. your humidity sensor in the <em>Humidity</em> element) is used by all other elements of the card too, so <em>3D weather</em>, <em>Current weather</em> and the humidity tile always show the same value</li>
+<li><strong>Weather entity</strong> (<code>weather_entity</code>) – current values and the forecast (via <code>weather/subscribe_forecast</code>)</li>
+<li><strong>Open-Meteo</strong> (online, if <code>online_fallback</code> is not <code>false</code>) – only for values that are still missing, e.g. visibility or the hourly forecast if your weather entity doesn't provide them. Without a weather entity, all weather data comes from Open-Meteo.</li>
+</ol>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sun position, sunrise / sunset</td>
+<td><code>sun.sun</code> (or <code>sun_entity</code>), otherwise calculated from your HA location</td>
+</tr>
+<tr>
+<td>Moon phase, illumination, moonrise / moonset</td>
+<td><code>sensor.moon_phase</code> (or <code>moon_entity</code>) for the phase, the rest is calculated</td>
+</tr>
+<tr>
+<td>Weather warnings</td>
+<td><code>warning_entities</code>, otherwise DWD Weather Warnings sensors are detected automatically; Meteoalarm binary sensors are supported. Without an entity: DWD warnings online via Bright Sky (Germany only)</td>
+</tr>
+<tr>
+<td>Solar radiation</td>
+<td><code>sensors.solar_radiation</code> or element sensor, otherwise Open-Meteo (current value, day curve, day total)</td>
+</tr>
+<tr>
+<td>Low / high today</td>
+<td><code>sensors.temperature_min</code> / <code>sensors.temperature_max</code>, otherwise the entities of a <code>minmax</code> element, otherwise the forecast – used by <em>Current weather</em> and <em>Min / max today</em></td>
+</tr>
+<tr>
+<td>Pollen</td>
+<td>Your pollen sensors (e.g. DWD Pollenflug, index 0–3) or online via the Open-Meteo air quality API (CAMS, Europe only)</td>
+</tr>
+<tr>
+<td>Weather report</td>
+<td>A text sensor (e.g. the DWD weather report sensor, attribute <code>data</code>), otherwise generated from the forecast</td>
+</tr>
+<tr>
+<td>3D earth</td>
+<td>Always online: satellite pictures from <a href="https://github.com/matteason/live-cloud-maps">Live Cloud Maps</a>, rain radar from RainViewer and optional wind streams from Open-Meteo – details in the next section</td>
+</tr>
+<tr>
+<td>Rain radar</td>
+<td>DWD radar (GeoServer, Germany) or RainViewer (worldwide, max. zoom 7, last 2 hours). Base map: Esri Canvas light/dark (no key, place names as separate layer above the radar), alternatively OpenStreetMap or CARTO with your own free API key (<code>map_key</code>, <a href="https://carto.com/basemaps/apikey/">request here</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Entities you set in the card editor (own sensors, sun, moon, warnings) are shown in the designer as the element's entity with the hint <em>“From the card settings”</em>, as long as the element has no entity of its own.</p>
+<p>When online data is used, the card shows the source at the bottom (can be switched off with <code>show_attribution: false</code>). Online data is cached for 15 minutes (warnings: 10 minutes) and shared by all cards.</p>
+<h3 id="earth-data">3D earth – where the data comes from</h3>
+<p>The <em>3D earth</em> element is the only element that <strong>always</strong> needs the internet: the globe is made of pictures that are downloaded by your browser. Everything else (turning, day/night line, marker) is calculated in your browser.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Where it comes from</th>
+<th>How fresh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Earth by day with clouds</td>
+<td><code>earth.jpg</code> from <a href="https://github.com/matteason/live-cloud-maps">Live Cloud Maps</a>: cloud picture from weather satellites (data: <strong>EUMETSAT</strong>) placed on NASA's <em>Blue Marble</em> picture of the earth</td>
+<td>new picture every 3 hours (8 times a day)</td>
+</tr>
+<tr>
+<td>Earth at night with city lights</td>
+<td><code>earth-night.jpg</code> from Live Cloud Maps: the same clouds on NASA's <em>Earth at Night</em> picture</td>
+<td>every 3 hours</td>
+</tr>
+<tr>
+<td>Rain and snow</td>
+<td><a href="https://www.rainviewer.com/">RainViewer</a> – composite of the national weather radars, newest picture. The card asks every 5 minutes which picture is the newest and then loads it as a world map of small tiles (16 tiles, from 250 % zoom 64 tiles in a finer resolution)</td>
+<td>RainViewer renews the radar every 5 minutes</td>
+</tr>
+<tr>
+<td>Day/night line</td>
+<td>calculated from date and time (position of the sun)</td>
+<td>always current</td>
+</tr>
+<tr>
+<td>Wind streams (optional, <code>show_wind</code>)</td>
+<td><a href="https://open-meteo.com/">Open-Meteo</a> forecast API – wind speed and direction 10 m above the ground on a grid of <strong>423 points</strong> (306 points every 10° × 20° around the whole earth plus 117 points every 4° × 5° around your region). Between the points and between the hours the card interpolates; the moving lines are calculated in your browser</td>
+<td>the forecast models are updated several times a day; the card loads the grid <strong>at most every 6 hours</strong> (12 hours ahead) and follows the wind hour by hour</td>
+</tr>
+<tr>
+<td>Your location (marker, view)</td>
+<td>the location of your Home Assistant instance or <code>location:</code> of the card</td>
+<td>–</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Addresses the browser loads from:</strong></p>
+<ul>
+<li><code>https://clouds.matteason.co.uk/images/&lt;size&gt;/earth.jpg</code> and <code>…/earth-night.jpg</code> – <code>&lt;size&gt;</code> is 1024x512, 2048x1024 or 4096x2048. The card takes the smallest picture that is sharp enough for the shown size of the globe (<code>quality</code>: <code>low</code> max. 1024, <code>normal</code> max. 2048 – from 200 % zoom 4096 –, <code>high</code> max. 4096).</li>
+<li><code>https://api.rainviewer.com/public/weather-maps.json</code> (list of the newest radar pictures) and <code>https://tilecache.rainviewer.com/…</code> (the radar tiles).</li>
+<li>Only with <code>show_wind: true</code>: <code>https://api.open-meteo.com/v1/forecast?latitude=…&amp;longitude=…&amp;hourly=wind_speed_10m,wind_direction_10m…</code> – 3 requests with up to 150 grid points each.</li>
+</ul>
+<p><strong>What is sent – privacy:</strong> the satellite pictures and radar tiles are the same for every user – for them the card does <strong>not send your location</strong> or any other data about you; your location is only used inside your browser to turn the globe and to place the marker. <strong>Exception wind streams:</strong> the finer regional grid is placed around your location (rounded to 2°, i.e. a box of about 32° × 60°, in Central Europe roughly 3,500 × 4,000 km), so Open-Meteo can see the rough region you are in from the coordinates of the request – but never your exact location. The global grid is the same for everybody. The servers only see what every web request shows (IP address, browser). Pictures are only loaded while the element is shown and are kept in the browser cache; the satellite pictures are loaded again at most every 3 hours.</p>
+<p><strong>Licenses and credits:</strong> Live Cloud Maps releases its pictures into the public domain (CC0 1.0). The cloud data comes from EUMETSAT, which asks for the note <em>“Contains modified EUMETSAT data”</em>. The NASA pictures of the earth are in the public domain (works of the US government). RainViewer's free API may be used for personal and educational use with a visible credit. The wind data from Open-Meteo is licensed under CC BY 4.0; the free API is for non-commercial use. The globe therefore always shows <em>NASA · EUMETSAT · RainViewer</em> (and <em>· Open-Meteo</em> with wind streams) in the corner.</p>
+<p><strong>Good to know</strong></p>
+<ul>
+<li>The clouds are <strong>observed</strong>, not the forecast – what the globe shows is what the satellites saw, up to 3 hours ago. The rain is the measured radar of the last minutes.</li>
+<li>Satellites don't see the polar regions; Live Cloud Maps fills them with a mirrored strip. Now and then a satellite misses an area, which shows up as a small gap.</li>
+<li>Rain radar only exists where countries run weather radars (mainly Europe, North America, parts of Asia and Australia) – over the oceans no rain is shown.</li>
+<li>Live Cloud Maps is a free private project without guarantee. If it can't be reached, the globe shows <em>“Satellite image not reachable”</em>. You can host the pictures yourself (e.g. downloaded every 3 hours by an automation into your <code>www</code> folder) and use them with <code>day_image</code> / <code>night_image</code>.</li>
+<li>Wind streams are a <strong>forecast</strong> (weather models, current hour), not a measurement – unlike clouds and rain. Speed is shown by brightness and color: faint white = light wind, brighter white = stronger, yellow from 15 m/s (54 km/h, gale), orange from 22 m/s (79 km/h, storm). On the day side every line gets a thin dark edge, so the streams stay visible over bright clouds, snow and deserts.</li>
+<li><strong>Open-Meteo limits for the free API:</strong> 10,000 calls per day, 5,000 per hour, 600 per minute. A request with many points is counted like many calls – one wind update (423 points) therefore counts as roughly 423 calls. The card keeps the data in the browser (<code>localStorage</code>) and loads it again only after 6 hours, so one device needs at most about 1,700 per day; all globes of one dashboard share the same data. After an error (e.g. <em>429 – too many requests</em>) the card waits 3 hours (other errors 30 minutes) and keeps this pause also after reloading the page. The layer is <strong>off by default</strong> – if many devices in your home show it, or other integrations also use Open-Meteo from the same internet connection, the shared limit can be reached.</li>
+<li>Ad blockers, Pi-hole or a firewall must allow <code>clouds.matteason.co.uk</code>, <code>api.rainviewer.com</code> and <code>tilecache.rainviewer.com</code> (with wind streams also <code>api.open-meteo.com</code>).</li>
+<li>The globe is drawn with WebGL on the graphics chip. It only animates while it turns and is visible; without WebGL a simple globe is shown.</li>
+</ul>
+</section>
+
+<section class="page" id="elements">
+  <h2>Elements</h2>
+  <p class="lead">Every piece of the card is an element. Each one adapts its content to the size you give it. Below you find every element with screenshots, what it shows, where its data comes from and all settings – the settings are on the right, exactly as they appear in the designer and in YAML.</p>
+  <div class="ovs"><a class="ov" href="#el-header"><span class="ovimg"><img src="img/header.png" alt="" loading="lazy"></span><span class="ovn">Title &amp; date</span><code>header</code></a><a class="ov" href="#el-current"><span class="ovimg"><img src="img/current.png" alt="" loading="lazy"></span><span class="ovn">Current weather</span><code>current</code></a><a class="ov" href="#el-weather3d"><span class="ovimg"><img src="img/weather3d.png" alt="" loading="lazy"></span><span class="ovn">3D weather</span><code>weather3d</code></a><a class="ov" href="#el-earth"><span class="ovimg"><img src="img/earth.png" alt="" loading="lazy"></span><span class="ovn">3D earth</span><code>earth</code></a><a class="ov" href="#el-warnings"><span class="ovimg"><img src="img/warnings.png" alt="" loading="lazy"></span><span class="ovn">Weather warnings</span><code>warnings</code></a><a class="ov" href="#el-temperature"><span class="ovimg"><img src="img/temperature.png" alt="" loading="lazy"></span><span class="ovn">Temperature</span><code>temperature</code></a><a class="ov" href="#el-minmax"><span class="ovimg"><img src="img/minmax.png" alt="" loading="lazy"></span><span class="ovn">Min / max today</span><code>minmax</code></a><a class="ov" href="#el-humidity"><span class="ovimg"><img src="img/humidity.png" alt="" loading="lazy"></span><span class="ovn">Humidity</span><code>humidity</code></a><a class="ov" href="#el-pressure"><span class="ovimg"><img src="img/pressure.png" alt="" loading="lazy"></span><span class="ovn">Air pressure</span><code>pressure</code></a><a class="ov" href="#el-wind"><span class="ovimg"><img src="img/wind.png" alt="" loading="lazy"></span><span class="ovn">Wind compass</span><code>wind</code></a><a class="ov" href="#el-visibility"><span class="ovimg"><img src="img/visibility.png" alt="" loading="lazy"></span><span class="ovn">Visibility</span><code>visibility</code></a><a class="ov" href="#el-precipitation"><span class="ovimg"><img src="img/precipitation.png" alt="" loading="lazy"></span><span class="ovn">Precipitation</span><code>precipitation</code></a><a class="ov" href="#el-uv"><span class="ovimg"><img src="img/uv.png" alt="" loading="lazy"></span><span class="ovn">UV index</span><code>uv</code></a><a class="ov" href="#el-solar"><span class="ovimg"><img src="img/solar.png" alt="" loading="lazy"></span><span class="ovn">Solar radiation</span><code>solar</code></a><a class="ov" href="#el-pollen"><span class="ovimg"><img src="img/pollen.png" alt="" loading="lazy"></span><span class="ovn">Pollen</span><code>pollen</code></a><a class="ov" href="#el-report"><span class="ovimg"><img src="img/report.png" alt="" loading="lazy"></span><span class="ovn">Weather report</span><code>report</code></a><a class="ov" href="#el-value"><span class="ovimg"><img src="img/value.png" alt="" loading="lazy"></span><span class="ovn">Single value</span><code>value</code></a><a class="ov" href="#el-sun"><span class="ovimg"><img src="img/sun.png" alt="" loading="lazy"></span><span class="ovn">Sun position 3D</span><code>sun</code></a><a class="ov" href="#el-sun_times"><span class="ovimg"><img src="img/sun_times.png" alt="" loading="lazy"></span><span class="ovn">Sunrise &amp; sunset</span><code>sun_times</code></a><a class="ov" href="#el-moon"><span class="ovimg"><img src="img/moon.png" alt="" loading="lazy"></span><span class="ovn">Moon</span><code>moon</code></a><a class="ov" href="#el-forecast_daily"><span class="ovimg"><img src="img/forecast_daily.png" alt="" loading="lazy"></span><span class="ovn">Daily forecast</span><code>forecast_daily</code></a><a class="ov" href="#el-forecast_hourly"><span class="ovimg"><img src="img/forecast_hourly.png" alt="" loading="lazy"></span><span class="ovn">Hourly forecast</span><code>forecast_hourly</code></a><a class="ov" href="#el-chart"><span class="ovimg"><img src="img/chart.png" alt="" loading="lazy"></span><span class="ovn">Temperature &amp; humidity trend</span><code>chart</code></a><a class="ov" href="#el-radar"><span class="ovimg"><img src="img/radar.png" alt="" loading="lazy"></span><span class="ovn">Rain radar</span><code>radar</code></a><a class="ov" href="#el-sensor"><span class="ovimg"><img src="img/sensor.png" alt="" loading="lazy"></span><span class="ovn">Any entity</span><code>sensor</code></a><a class="ov" href="#el-image"><span class="ovimg"><img src="img/image-windy.png" alt="" loading="lazy"></span><span class="ovn">Image / iFrame</span><code>image</code></a><a class="ov" href="#el-card"><span class="ovimg"><span class="ovph">Any card</span></span><span class="ovn">Any Lovelace card</span><code>card</code></a></div>
+  <div class="md callout"><h3>Swipe</h3><p><em>Daily forecast</em>, <em>Hourly forecast</em> and <em>Temperature &amp; humidity trend</em> load more data than they show (16 days / 48 hours). Swipe sideways with the finger – or drag with the mouse – to see the following days or hours. There is nothing to switch on and there are no scrollbars. The option <code>days</code> / <code>hours</code> / <code>range</code> decides how much is visible at once. If you don't want swiping, set <code>swipe: false</code> on the element in YAML.</p></div>
+  <p class="noresult" id="noresult">No element matches your search.</p>
+  <h2 class="grp" id="grp-current">Current</h2>
+<section class="el" id="el-header" data-name="title &amp; date header" data-opts="text show_date show_time show_condition align">
+  <header class="el-head">
+    <h3>Title &amp; date</h3>
+    <code class="type">type: header</code>
+    <div class="chips"><span class="chip">Current</span><span class="chip">Default size 6×1</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/header.png" alt="Title &amp; date – Title with date, time and the current weather" loading="lazy"><figcaption>Title with date, time and the current weather</figcaption></figure></div>
+      <p>A heading for the card: title plus date and time. Optionally shows the current weather icon and temperature on the right.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>text</code><span class="def"><em>(your HA location name)</em></span></div><div class="od">Own title</div></div><div class="opt"><div class="on"><code>show_date</code><span class="def"><code>true</code></span></div><div class="od">Show the date</div></div><div class="opt"><div class="on"><code>show_time</code><span class="def"><code>true</code></span></div><div class="od">Show the time</div></div><div class="opt"><div class="on"><code>show_condition</code><span class="def"><code>false</code></span></div><div class="od">Show the weather icon and temperature</div></div><div class="opt"><div class="on"><code>align</code><span class="def"><code>left</code></span></div><div class="od"><code>left</code> / <code>center</code> / <code>right</code></div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-current" data-name="current weather current" data-opts="display entity show_condition show_feels_like show_minmax show_details temp_colors animated">
+  <header class="el-head">
+    <h3>Current weather</h3>
+    <code class="type">type: current</code>
+    <div class="chips"><span class="chip">Current</span><span class="chip">Default size 6×3</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/current.png" alt="Current weather – Icon display" loading="lazy"><figcaption>Icon display</figcaption></figure><figure><img src="img/current-scene.png" alt="Current weather – Weather scene (display: scene)" loading="lazy"><figcaption>Weather scene (<code>display: scene</code>)</figcaption></figure></div>
+      <p>The big "now" element: temperature, condition, feels-like temperature, low / high of the day and a row of details (humidity, wind, rain probability).</p>
+<p class="data"><span class="lbl">Data</span> weather entity or <code>sensors.temperature</code>; low / high from <code>sensors.temperature_min</code> / <code>temperature_max</code>, from the entities of a <code>minmax</code> element, otherwise from the forecast.</p>
+
+<p><strong>Weather scene</strong> (<code>display: scene</code>): a sky that matches the current weather and time of day – realistic clouds (generated once and only moved afterwards, so it stays light on the browser), sun with rays, moon in its real phase, stars, rain, snow, hail, lightning, fog and wind. While the sun is close to the horizon (sunrise / sunset), the sky turns warm purple-pink-orange with a soft glow; the sun stays in its place. Clouds and weather effects are drawn <em>behind</em> the text.</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
+- <span class="y-k">type</span>: <span class="y-s">current</span>
+  <span class="y-k">display</span>: <span class="y-s">scene</span>
+  <span class="y-k">x</span>: <span class="y-n">0</span>
+  <span class="y-k">y</span>: <span class="y-n">0</span>
+  <span class="y-k">w</span>: <span class="y-n">6</span>
+  <span class="y-k">h</span>: <span class="y-n">3</span>
+</code></pre></div>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>display</code><span class="def"><code>icon</code></span></div><div class="od"><code>icon</code> = animated weather icon · <code>scene</code> = the whole element becomes an <strong>animated weather scene</strong> (see below)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(weather entity)</em></span></div><div class="od">Own temperature sensor</div></div><div class="opt"><div class="on"><code>show_condition</code><span class="def"><code>true</code></span></div><div class="od">Show the condition as text</div></div><div class="opt"><div class="on"><code>show_feels_like</code><span class="def"><code>true</code></span></div><div class="od">Show the feels-like temperature</div></div><div class="opt"><div class="on"><code>show_minmax</code><span class="def"><code>true</code></span></div><div class="od">Show low / high of the day</div></div><div class="opt"><div class="on"><code>show_details</code><span class="def"><code>true</code></span></div><div class="od">Show humidity, wind and rain probability</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>false</code></span></div><div class="od">Color the temperature by its value</div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>true</code></span></div><div class="od">Animate the icon</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-weather3d" data-name="3d weather weather3d" data-opts="entity show_scene show_landscape show_values wind_object season show_temp show_condition show_feels_like show_minmax temp_colors show_wind show_humidity show_pressure show_precip show_uv show_sun show_visibility show_dew_point show_clouds animated">
+  <header class="el-head">
+    <h3>3D weather</h3>
+    <code class="type">type: weather3d</code>
+    <div class="chips"><span class="chip">Current</span><span class="chip">Default size 6×5</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/weather3d.png" alt="3D weather – Rain with glass cards" loading="lazy"><figcaption>Rain with glass cards</figcaption></figure></div>
+      <p>An animated <strong>3D diorama</strong> of the current weather with all important values – the scene stays calm and flat, no tilting with mouse or finger.</p>
+<p>What you see:</p>
+<ul>
+<li><strong>Sky</strong> that matches the weather and the time of day (warm sunrise / sunset colors when the sun is close to the horizon), with sun (rays) or moon (real phase) and stars at night. Sky, stars and sun / moon stand still (the sun / moon always sits right of the wind turbine); only clouds, island and weather move in front of them. The weather scene in the background can be switched off (<code>show_scene</code>).</li>
+<li><strong>Clouds in several depths</strong> (the same realistic clouds as the weather scene), a dark cloud deck for rain and storm. The scene is kept subtle and fades out softly towards the bottom (like in the <em>Temperature</em> element), so the island and the cards stay in focus.</li>
+<li><strong>Rain, hail and snow</strong> fall <em>into</em> the 3D scene – drops close to you are bigger and faster than far ones. Ripples on the pond when it rains, lightning with flash for thunderstorms.</li>
+<li><strong>Fog</strong> hangs over the lake and between the trees.</li>
+<li><strong>Floating island</strong> with a natural lake (irregular shore, stones, reeds), pines, round trees, bushes and a prominent <strong>wind turbine</strong>. The rotor turns the faster the stronger the real wind blows and the turbine faces the wind direction. From a fresh breeze on, the <strong>trees sway</strong> back and forth – the stronger the wind, the wider.</li>
+<li><strong>More life on the island:</strong> a <strong>windsock</strong> behind the hut, left of the wind turbine, that hangs down in calm air, stands out straight in a storm and points with the wind · a small <strong>hut at the lake</strong> whose windows glow after sunset, in thunderstorms and on fully overcast days (≥ 95 % cloud cover) and whose chimney smokes when it is cold (the smoke drifts with the wind) · a red <strong>aviation light</strong> blinking on the wind turbine at night · <strong>puddles</strong> with rain rings when it rains or the ground is still wet · a <strong>snowman</strong> when there is snow · <strong>leaves</strong> whirling across the island in a storm · <strong>ground fog</strong> over the meadow and the lake · a <strong>lightning strike</strong> next to the wind turbine that lights up the island · <strong>ducks</strong> on the lake and <strong>birds</strong> in the sky in nice weather, <strong>butterflies</strong> on warm days · a <strong>rainbow</strong> when the sun shines during or right after rain.</li>
+<li><strong>Seasons:</strong> the deciduous trees blossom in spring, are green in summer (the lawn looks a bit drier then), turn yellow-red in autumn and are bare in winter (pines stay green). Set automatically from the date (southern hemisphere reversed) or fixed with <code>season</code>.</li>
+<li><strong>The lake freezes</strong> at temperatures below 0 °C – light ice with cracks and snow drifts.</li>
+<li><strong>The ground shows the weather:</strong> snow-covered when it snows or is freezing, wet and dark in rain, dry and yellowish in drought / heat, frozen soil in winter (ground frost) and darker at night.</li>
+<li><strong>Glass cards</strong> with the values: the big temperature (colored by temperature), condition, feels like, low / high and one card per value. Each card is only tinted very lightly with its color (no colored border), and values and labels always shrink to stay inside their card.</li>
+</ul>
+<p class="data">Minimum size 3×3. In small elements fewer cards are shown, so nothing gets cramped. If you switch off the temperature field and all value cards, the island fills the whole element.</p>
+
+<blockquote>
+<p><strong>Tip:</strong> with 7 or more cards they are shown in three columns. The cards use your own sensors (<code>sensors:</code> in the card editor) first, then the weather entity, then Open-Meteo – like every other element.</p>
+</blockquote>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
+- <span class="y-k">type</span>: <span class="y-s">weather3d</span>
+  <span class="y-k">show_visibility</span>: <span class="y-b">true</span>
+  <span class="y-k">show_dew_point</span>: <span class="y-b">true</span>
+  <span class="y-k">x</span>: <span class="y-n">0</span>
+  <span class="y-k">y</span>: <span class="y-n">0</span>
+  <span class="y-k">w</span>: <span class="y-n">6</span>
+  <span class="y-k">h</span>: <span class="y-n">5</span>
+</code></pre></div>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(<code>sensors.temperature</code> of the card / weather entity)</em></span></div><div class="od">Own temperature sensor. The sensor from the card editor is used automatically if you leave this empty</div></div><div class="opt"><div class="on"><code>show_scene</code><span class="def"><code>true</code></span></div><div class="od">Weather scene (sky, clouds, sun / moon) in the background</div></div><div class="opt"><div class="on"><code>show_landscape</code><span class="def"><code>true</code></span></div><div class="od">Island with trees, lake and wind turbine (off = only sky, clouds and weather)</div></div><div class="opt"><div class="on"><code>show_values</code><span class="def"><code>false</code></span></div><div class="od"><strong>Values in the graphic:</strong> the temperature stands free at the top left (only if the temperature field is off) and <em>wind</em> (arrow in wind direction), <em>humidity</em> and <em>air pressure</em> in one free row below the island – no lines, no boxes, the island keeps its size and the sun / moon stays free. Values that are already shown as cards are not repeated. Ideal if you only use the island (switch off the temperature field and all cards)</div></div><div class="opt"><div class="on"><code>wind_object</code><span class="def"><code>both</code></span></div><div class="od">Wind turbine and / or windsock on the island: <code>both</code>, <code>turbine</code>, <code>windsock</code></div></div><div class="opt"><div class="on"><code>season</code><span class="def"><code>auto</code></span></div><div class="od">Season of the trees: <code>auto</code> (from the date), <code>spring</code>, <code>summer</code>, <code>autumn</code>, <code>winter</code></div></div><div class="opt"><div class="on"><code>show_temp</code><span class="def"><code>true</code></span></div><div class="od">Big temperature field (off = only the value cards)</div></div><div class="opt"><div class="on"><code>show_condition</code><span class="def"><code>true</code></span></div><div class="od">Show the condition as text</div></div><div class="opt"><div class="on"><code>show_feels_like</code><span class="def"><code>true</code></span></div><div class="od">Show the feels-like temperature</div></div><div class="opt"><div class="on"><code>show_minmax</code><span class="def"><code>true</code></span></div><div class="od">Show low / high of the day</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>true</code></span></div><div class="od">Color the big temperature by its value</div></div><div class="opt"><div class="on"><code>show_wind</code><span class="def"><code>true</code></span></div><div class="od">Card <em>Wind</em> – arrow in wind direction, colored by strength, speed, gusts and direction</div></div><div class="opt"><div class="on"><code>show_humidity</code><span class="def"><code>true</code></span></div><div class="od">Card <em>Humidity</em></div></div><div class="opt"><div class="on"><code>show_pressure</code><span class="def"><code>true</code></span></div><div class="od">Card <em>Air pressure</em> (always in hPa)</div></div><div class="opt"><div class="on"><code>show_precip</code><span class="def"><code>true</code></span></div><div class="od">Card <em>Precipitation</em> – probability and amount of today</div></div><div class="opt"><div class="on"><code>show_uv</code><span class="def"><code>true</code></span></div><div class="od">Card <em>UV index</em> with rating</div></div><div class="opt"><div class="on"><code>show_sun</code><span class="def"><code>true</code></span></div><div class="od">Card <em>Sunrise / sunset</em></div></div><div class="opt"><div class="on"><code>show_visibility</code><span class="def"><code>false</code></span></div><div class="od">Card <em>Visibility</em></div></div><div class="opt"><div class="on"><code>show_dew_point</code><span class="def"><code>false</code></span></div><div class="od">Card <em>Dew point</em></div></div><div class="opt"><div class="on"><code>show_clouds</code><span class="def"><code>false</code></span></div><div class="od">Card <em>Cloud cover</em></div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>true</code></span></div><div class="od">Animations (drifting clouds, rain, swaying trees, rotor). Off = still image</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-earth" data-name="3d earth earth" data-opts="view speed zoom show_radar show_wind show_night show_marker show_stars interactive show_temp show_condition show_values quality animated day_image / night_image">
+  <header class="el-head">
+    <h3>3D earth</h3>
+    <code class="type">type: earth</code>
+    <div class="chips"><span class="chip">Current</span><span class="chip">Default size 6×6</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/earth.png" alt="3D earth – Fixed view at night with rain radar and wind streams (zoom 180 %)" loading="lazy"><figcaption>Fixed view at night with rain radar and wind streams (zoom 180 %)</figcaption></figure></div>
+      <p>A globe like a weather satellite view: real cloud pictures from weather satellites, the day/night line at the current position of the sun with city lights on the night side, precipitation from the rain radar and a marker at your location. The globe can turn slowly or look at your location all the time.</p>
+<p class="data"><span class="lbl">Data (online)</span> cloud and earth pictures from <a href="https://github.com/matteason/live-cloud-maps">Live Cloud Maps</a> (clouds: EUMETSAT, renewed every 3 hours; earth: NASA Blue Marble / Earth at Night), precipitation from RainViewer (only where rain radar exists – mainly Europe, North America, parts of Asia and Australia), optional wind from Open-Meteo. Location from the card / Home Assistant.</p>
+
+<p><strong>Good to know</strong></p>
+<ul>
+<li>The globe is drawn with WebGL on the graphics chip, about 30 frames per second while turning. It pauses as soon as the card is not visible (other dashboard view, browser tab in the background, scrolled away). With <code>view: home</code> (and without wind streams) there is no animation at all – the picture is only redrawn once a minute, when the day/night line moves on. Animated wind streams cost about 1 ms per frame.</li>
+<li>Satellites cannot see wind. Wind on the globe (<code>show_wind</code>) therefore comes from a weather model (Open-Meteo forecast for the current hour), not from the satellite pictures; the current value of your station is shown with <code>show_values</code>.</li>
+<li>The clouds are <strong>real satellite pictures</strong> (observed, up to 3 hours old) – not the forecast. The rain is the measured radar of the last minutes. So the globe shows what is really there, also when the forecast says something else. At the poles the satellites leave small gaps.</li>
+<li>Without WebGL a simple flat-shaded globe is shown.</li>
+</ul>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
+- <span class="y-k">type</span>: <span class="y-s">earth</span>
+  <span class="y-k">view</span>: <span class="y-s">home</span>
+  <span class="y-k">zoom</span>: <span class="y-n">160</span>
+  <span class="y-k">show_values</span>: <span class="y-b">true</span>
+  <span class="y-k">show_wind</span>: <span class="y-b">true</span>
+  <span class="y-k">x</span>: <span class="y-n">0</span>
+  <span class="y-k">y</span>: <span class="y-n">0</span>
+  <span class="y-k">w</span>: <span class="y-n">6</span>
+  <span class="y-k">h</span>: <span class="y-n">6</span>
+</code></pre></div>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>view</code><span class="def"><code>rotate</code></span></div><div class="od"><code>rotate</code> – the earth turns slowly; <code>home</code> – fixed view centered on your location</div></div><div class="opt"><div class="on"><code>speed</code><span class="def"><code>medium</code></span></div><div class="od">Rotation speed: <code>slow</code> (3 min per turn) / <code>medium</code> (90 s) / <code>fast</code> (40 s)</div></div><div class="opt"><div class="on"><code>zoom</code><span class="def"><code>100</code></span></div><div class="od">Size of the globe in % (60–450). Above 100 % you look closer at the region around your location (with <code>view: home</code>); from 250 % the rain radar is loaded in a finer resolution</div></div><div class="opt"><div class="on"><code>show_radar</code><span class="def"><code>true</code></span></div><div class="od">Precipitation from the rain radar on the globe (rain blue/green, snow light)</div></div><div class="opt"><div class="on"><code>show_wind</code><span class="def"><code>false</code></span></div><div class="od"><strong>Wind streams</strong> as an extra layer: animated air currents showing direction and speed (faint white = light, brighter = stronger, yellow from 54 km/h, orange from 79 km/h; on the day side with a thin dark edge so they stay visible over clouds). Data: Open-Meteo wind forecast 10 m above ground on 423 grid points (whole earth + finer around your region), loaded at most every 6 hours and kept in the browser – see <a href="#earth-data">README</a> for limits and privacy. With <code>animated: false</code> the streams are drawn as still lines</div></div><div class="opt"><div class="on"><code>show_night</code><span class="def"><code>true</code></span></div><div class="od">Day/night line with city lights on the night side – clouds, coasts and land stay faintly visible like in moonlight; off = whole earth in daylight</div></div><div class="opt"><div class="on"><code>show_marker</code><span class="def"><code>true</code></span></div><div class="od">Pulsing dot at your location</div></div><div class="opt"><div class="on"><code>show_stars</code><span class="def"><code>true</code></span></div><div class="od">Starry sky as background; off = the tile background of your theme</div></div><div class="opt"><div class="on"><code>interactive</code><span class="def"><code>true</code></span></div><div class="od">Turn the globe with the mouse (in all directions) or with a finger (left / right, so the dashboard can still be scrolled). After letting go it keeps turning a little; with <code>view: home</code> it turns back to your location after 8 seconds, a turning earth simply continues from the new position</div></div><div class="opt"><div class="on"><code>show_temp</code><span class="def"><code>true</code></span></div><div class="od">Current temperature at the top left</div></div><div class="opt"><div class="on"><code>show_condition</code><span class="def"><code>true</code></span></div><div class="od">Condition text below the temperature</div></div><div class="opt"><div class="on"><code>show_values</code><span class="def"><code>false</code></span></div><div class="od">Air pressure, wind (with direction) and humidity at the bottom left</div></div><div class="opt"><div class="on"><code>quality</code><span class="def"><code>normal</code></span></div><div class="od">Size of the pictures: <code>low</code> (1024 px, for weak devices) / <code>normal</code> (up to 2048 px) / <code>high</code> (up to 4096 px, for large or zoomed views). The card only loads as much as the shown size needs</div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>true</code></span></div><div class="od">Rotation and pulsing marker</div></div><div class="opt"><div class="on"><code>day_image</code> / <code>night_image</code><span class="def"><em>(online)</em></span></div><div class="od">Own pictures (equirectangular, 2:1) instead of the online ones – e.g. copies in your <code>www</code> folder</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-warnings" data-name="weather warnings warnings" data-opts="entities online max expanded hide_when_empty show_region">
+  <header class="el-head">
+    <h3>Weather warnings</h3>
+    <code class="type">type: warnings</code>
+    <div class="chips"><span class="chip">Current</span><span class="chip">Default size 6×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/warnings.png" alt="Weather warnings – Two active DWD warnings" loading="lazy"><figcaption>Two active DWD warnings</figcaption></figure></div>
+      <p>Shows the active weather warnings. A colored badge in the heading shows how many warnings are active (color = highest severity).</p>
+<p class="data"><span class="lbl">Data</span> DWD Weather Warnings or Meteoalarm entities (detected automatically). Without an entity the DWD warnings are loaded online via Bright Sky (Germany only).</p>
+
+<p>Click a warning to open its full text. If the text doesn't fit, the element grows until everything can be read: the elements below it move down, elements next to it keep their size; click again to close it. So the element can stay flat – e.g. 6×1 or 6×2 for the line <em>No weather warnings</em> – and still shows long warnings completely.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entities</code><span class="def"><em>(automatic)</em></span></div><div class="od">Warning sensors / binary sensors</div></div><div class="opt"><div class="on"><code>online</code><span class="def"><code>true</code></span></div><div class="od">Load DWD warnings online if there is no entity</div></div><div class="opt"><div class="on"><code>max</code><span class="def"><code>3</code></span></div><div class="od">Maximum number of warnings shown</div></div><div class="opt"><div class="on"><code>expanded</code><span class="def"><code>false</code></span></div><div class="od">Show the full description of each warning</div></div><div class="opt"><div class="on"><code>hide_when_empty</code><span class="def"><code>false</code></span></div><div class="od">Hide the element while there is no warning</div></div><div class="opt"><div class="on"><code>show_region</code><span class="def"><code>true</code></span></div><div class="od">Show the region name</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section><h2 class="grp" id="grp-measurements">Measurements</h2>
+<section class="el" id="el-temperature" data-name="temperature temperature" data-opts="entity metric show_feels_like temp_colors show_thermometer decimals show_scene">
+  <header class="el-head">
+    <h3>Temperature</h3>
+    <code class="type">type: temperature</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 2×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/temperature.png" alt="Temperature – With thermometer" loading="lazy"><figcaption>With thermometer</figcaption></figure></div>
+      <p>The temperature as a large value with an optional <strong>thermometer</strong>.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(weather entity / <code>sensors.temperature</code>)</em></span></div><div class="od">Own sensor</div></div><div class="opt"><div class="on"><code>metric</code><span class="def"><code>temperature</code></span></div><div class="od"><code>temperature</code> / <code>apparent_temperature</code> (feels like) / <code>dew_point</code></div></div><div class="opt"><div class="on"><code>show_feels_like</code><span class="def"><code>true</code></span></div><div class="od">Show the feels-like temperature below</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>true</code></span></div><div class="od">Color the value by its temperature</div></div><div class="opt"><div class="on"><code>show_thermometer</code><span class="def"><code>true</code></span></div><div class="od">Show the thermometer. Its fill level <strong>and</strong> color follow the temperature (scale −15 … 40 °C)</div></div><div class="opt"><div class="on"><code>decimals</code><span class="def"><code>1</code></span></div><div class="od">Decimal places (0–2)</div></div><div class="opt"><div class="on"><code>show_scene</code><span class="def"><code>false</code></span></div><div class="od">Fills the background with the animated <strong>weather scene</strong> (like in <em>Current weather</em>). The layout of the values stays the same</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-minmax" data-name="min / max today minmax" data-opts="min_entity max_entity entity show_current show_label show_times">
+  <header class="el-head">
+    <h3>Min / max today</h3>
+    <code class="type">type: minmax</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 3×1</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/minmax.png" alt="Min / max today – Low and high of the day" loading="lazy"><figcaption>Low and high of the day</figcaption></figure></div>
+      <p>Today's lowest and highest temperature, optionally with the current temperature marked in between.</p>
+<p class="data"><span class="lbl">Data</span> <code>min_entity</code> / <code>max_entity</code> (e.g. your own min / max sensors), otherwise the forecast. From 2 rows on, the times of the low and the high are shown.</p>
+
+<blockquote>
+<p>If you set <code>min_entity</code> / <code>max_entity</code> here (or <code>sensors.temperature_min</code> / <code>temperature_max</code> in the card editor), the <em>Current weather</em> element uses the same values.</p>
+</blockquote>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>min_entity</code><span class="def"><em>(<code>sensors.temperature_min</code>)</em></span></div><div class="od">Sensor for today's low – any <code>sensor</code> / <code>input_number</code> is selectable</div></div><div class="opt"><div class="on"><code>max_entity</code><span class="def"><em>(<code>sensors.temperature_max</code>)</em></span></div><div class="od">Sensor for today's high</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(weather entity)</em></span></div><div class="od">Sensor for the current temperature</div></div><div class="opt"><div class="on"><code>show_current</code><span class="def"><code>true</code></span></div><div class="od">Mark the current temperature</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Show the label</div></div><div class="opt"><div class="on"><code>show_times</code><span class="def"><code>true</code></span></div><div class="od">Show the times of low and high (needs a larger element)</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-humidity" data-name="humidity humidity" data-opts="entity show_dew_point show_comfort view hours show_bars show_gauge">
+  <header class="el-head">
+    <h3>Humidity</h3>
+    <code class="type">type: humidity</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 2×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/humidity.png" alt="Humidity – Ring gauge and column view" loading="lazy"><figcaption>Ring gauge and column view</figcaption></figure></div>
+      <p>Relative humidity as a ring gauge with a rating (dry … humid) and the dew point.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own humidity sensor</div></div><div class="opt"><div class="on"><code>show_dew_point</code><span class="def"><code>true</code></span></div><div class="od">Show the dew point</div></div><div class="opt"><div class="on"><code>show_comfort</code><span class="def"><code>true</code></span></div><div class="od">Show a rating (dry … humid)</div></div><div class="opt"><div class="on"><code>view</code><span class="def"><code>ring</code></span></div><div class="od"><code>ring</code> = ring gauge · <code>column</code> = <strong>column view like <em>Precipitation</em></strong> – gauge column, big value, humidity in % (dew point as extra value, comfort rating, hourly humidity bars). Put <em>Precipitation</em>, <em>Wind</em>, <em>Humidity</em> and <em>Air pressure</em> side by side and they all share the same look</div></div><div class="opt"><div class="on"><code>hours</code><span class="def"><code>12</code></span></div><div class="od">Column view: number of hours for the bars (3 – 24)</div></div><div class="opt"><div class="on"><code>show_bars</code><span class="def"><code>true</code></span></div><div class="od">Column view: show the hourly bars</div></div><div class="opt"><div class="on"><code>show_gauge</code><span class="def"><code>true</code></span></div><div class="od">Column view: show the gauge column</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-pressure" data-name="air pressure pressure" data-opts="entity min / max show_label show_normal view hours show_bars show_gauge">
+  <header class="el-head">
+    <h3>Air pressure</h3>
+    <code class="type">type: pressure</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 2×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/pressure.png" alt="Air pressure – Ring gauge and column view" loading="lazy"><figcaption>Ring gauge and column view</figcaption></figure></div>
+      <p>Air pressure on a ring gauge in the same style and size as <em>Humidity</em> – colored zones (low … high pressure), scale ticks and a pointer, the value in the middle. Next to it (wide) or below it (tall): the rating and the difference to normal pressure (1013 hPa). Humidity and air pressure side by side now look like a pair.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own pressure sensor</div></div><div class="opt"><div class="on"><code>min</code> / <code>max</code><span class="def"><code>960</code> / <code>1060</code></span></div><div class="od">Scale of the gauge in hPa</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Show the text rating</div></div><div class="opt"><div class="on"><code>show_normal</code><span class="def"><code>true</code></span></div><div class="od">Show the difference to normal pressure, e.g. <em>Normal +3 hPa</em></div></div><div class="opt"><div class="on"><code>view</code><span class="def"><code>ring</code></span></div><div class="od"><code>ring</code> = ring gauge · <code>column</code> = <strong>column view like <em>Precipitation</em></strong> – gauge column, big value, air pressure (trend of the next 3 hours as extra value, weather rating and difference to normal pressure, hourly pressure bars). Put <em>Precipitation</em>, <em>Wind</em>, <em>Humidity</em> and <em>Air pressure</em> side by side and they all share the same look</div></div><div class="opt"><div class="on"><code>hours</code><span class="def"><code>12</code></span></div><div class="od">Column view: number of hours for the bars (3 – 24)</div></div><div class="opt"><div class="on"><code>show_bars</code><span class="def"><code>true</code></span></div><div class="od">Column view: show the hourly bars</div></div><div class="opt"><div class="on"><code>show_gauge</code><span class="def"><code>true</code></span></div><div class="od">Column view: show the gauge column</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-wind" data-name="wind compass wind" data-opts="entity direction_entity gust_entity show_gust show_beaufort show_details">
+  <header class="el-head">
+    <h3>Wind compass</h3>
+    <code class="type">type: wind</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 3×3</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/wind.png" alt="Wind compass – Compass with direction and speed" loading="lazy"><figcaption>Compass with direction and speed</figcaption></figure></div>
+      <p>A compass with the wind direction, speed in the middle, gusts and the Beaufort scale.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own wind speed sensor</div></div><div class="opt"><div class="on"><code>direction_entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own wind direction sensor (degrees)</div></div><div class="opt"><div class="on"><code>gust_entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own gust sensor</div></div><div class="opt"><div class="on"><code>show_gust</code><span class="def"><code>true</code></span></div><div class="od">Show gusts</div></div><div class="opt"><div class="on"><code>show_beaufort</code><span class="def"><code>true</code></span></div><div class="od">Show the Beaufort scale and description</div></div><div class="opt"><div class="on"><code>show_details</code><span class="def"><code>true</code></span></div><div class="od">Show the side details</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-visibility" data-name="visibility visibility" data-opts="entity show_label">
+  <header class="el-head">
+    <h3>Visibility</h3>
+    <code class="type">type: visibility</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 3×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/visibility.png" alt="Visibility – Landscape fading into haze" loading="lazy"><figcaption>Landscape fading into haze</figcaption></figure></div>
+      <p>Visibility in km / mi, drawn as a landscape that fades into haze the shorter the visibility is.</p>
+<p class="data"><span class="lbl">Data</span> weather entity, own sensor or Open-Meteo (many integrations don't provide it).</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own visibility sensor</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Show the label</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-precipitation" data-name="precipitation precipitation" data-opts="entity mode hours show_bars show_gauge">
+  <header class="el-head">
+    <h3>Precipitation</h3>
+    <code class="type">type: precipitation</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 3×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/precipitation.png" alt="Precipitation – Rain gauge and hourly bars" loading="lazy"><figcaption>Rain gauge and hourly bars</figcaption></figure></div>
+      <p>Rain amount as a <strong>rain gauge</strong> with waves, the rain probability and little bars for the next hours.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own precipitation sensor (e.g. rain gauge)</div></div><div class="opt"><div class="on"><code>mode</code><span class="def"><code>today</code></span></div><div class="od"><code>today</code> = sum of today · <code>current</code> = current intensity</div></div><div class="opt"><div class="on"><code>hours</code><span class="def"><code>12</code></span></div><div class="od">Number of hours in the bar chart (3–24)</div></div><div class="opt"><div class="on"><code>show_bars</code><span class="def"><code>true</code></span></div><div class="od">Show the hourly bars (opacity = rain probability)</div></div><div class="opt"><div class="on"><code>show_gauge</code><span class="def"><code>true</code></span></div><div class="od">Show the rain gauge</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-uv" data-name="uv index uv" data-opts="entity show_hint show_max">
+  <header class="el-head">
+    <h3>UV index</h3>
+    <code class="type">type: uv</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 3×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/uv.png" alt="UV index – Value, rating and scale" loading="lazy"><figcaption>Value, rating and scale</figcaption></figure></div>
+      <p>UV index with color scale, a hint ("Sun protection needed") and today's maximum.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own UV sensor</div></div><div class="opt"><div class="on"><code>show_hint</code><span class="def"><code>true</code></span></div><div class="od">Show the protection hint</div></div><div class="opt"><div class="on"><code>show_max</code><span class="def"><code>true</code></span></div><div class="od">Show the maximum of today</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-solar" data-name="solar radiation solar" data-opts="entity show_curve show_sum max">
+  <header class="el-head">
+    <h3>Solar radiation</h3>
+    <code class="type">type: solar</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 3×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/solar.png" alt="Solar radiation – Current value and day total" loading="lazy"><figcaption>Current value and day total</figcaption></figure></div>
+      <p>Current solar radiation in W/m², the curve of the day and the day total.</p>
+<p class="data"><span class="lbl">Data</span> your sensor (<code>sensors.solar_radiation</code>) or Open-Meteo.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own radiation sensor</div></div><div class="opt"><div class="on"><code>show_curve</code><span class="def"><code>true</code></span></div><div class="od">Show the curve of the day</div></div><div class="opt"><div class="on"><code>show_sum</code><span class="def"><code>true</code></span></div><div class="od">Show the day total</div></div><div class="opt"><div class="on"><code>max</code><span class="def"><code>1000</code></span></div><div class="od">Top of the scale in W/m²</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-pollen" data-name="pollen pollen" data-opts="entities online hide_zero show_tomorrow">
+  <header class="el-head">
+    <h3>Pollen</h3>
+    <code class="type">type: pollen</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 3×3</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/pollen.png" alt="Pollen – Load per plant with trend" loading="lazy"><figcaption>Load per plant with trend</figcaption></figure></div>
+      <p>Pollen load per plant as a 4-step bar, sorted by load, with a rating text.</p>
+<p class="data"><span class="lbl">Data</span> your pollen sensors (e.g. DWD Pollenflug) or online via the Open-Meteo air quality API (CAMS, Europe only).</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entities</code><span class="def"><em>(none)</em></span></div><div class="od">Your pollen sensors</div></div><div class="opt"><div class="on"><code>online</code><span class="def"><code>true</code></span></div><div class="od">Use online data if there are no sensors</div></div><div class="opt"><div class="on"><code>hide_zero</code><span class="def"><code>true</code></span></div><div class="od">Hide plants without load</div></div><div class="opt"><div class="on"><code>show_tomorrow</code><span class="def"><code>true</code></span></div><div class="od">Show the load for tomorrow (if available)</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-report" data-name="weather report report" data-opts="entity attribute range length show_tabs show_headline show_meta">
+  <header class="el-head">
+    <h3>Weather report</h3>
+    <code class="type">type: report</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 6×4</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/report.png" alt="Weather report – Generated report with day tabs" loading="lazy"><figcaption>Generated report with day tabs</figcaption></figure></div>
+      <p>A weather report as text, with tabs for today, tomorrow and the day after.</p>
+<p class="data"><span class="lbl">Data</span> a text sensor (e.g. the DWD weather report sensor, attribute <code>data</code>); without a sensor the text is <strong>generated from the forecast</strong>.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(none)</em></span></div><div class="od">Text sensor</div></div><div class="opt"><div class="on"><code>attribute</code><span class="def"><code>data</code></span></div><div class="od">Attribute that contains the text</div></div><div class="opt"><div class="on"><code>range</code><span class="def"><code>today</code></span></div><div class="od"><code>today</code> / <code>tomorrow</code> / <code>day3</code> / <code>all</code></div></div><div class="opt"><div class="on"><code>length</code><span class="def"><code>long</code></span></div><div class="od"><code>short</code> or <code>long</code> (5–7 sentences)</div></div><div class="opt"><div class="on"><code>show_tabs</code><span class="def"><code>true</code></span></div><div class="od">Show the day tabs</div></div><div class="opt"><div class="on"><code>show_headline</code><span class="def"><code>true</code></span></div><div class="od">Show the headline</div></div><div class="opt"><div class="on"><code>show_meta</code><span class="def"><code>true</code></span></div><div class="od">Show the info line below the text</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-value" data-name="single value value" data-opts="metric entity icon decimals temp_colors">
+  <header class="el-head">
+    <h3>Single value</h3>
+    <code class="type">type: value</code>
+    <div class="chips"><span class="chip">Measurements</span><span class="chip">Default size 2×1</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/value.png" alt="Single value – Three single values" loading="lazy"><figcaption>Three single values</figcaption></figure></div>
+      <p>One number with an icon – ideal for small extra values next to the big elements.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>metric</code><span class="def"><code>humidity</code></span></div><div class="od">Which value to show (temperature, humidity, pressure, wind speed, gusts, UV index, cloud cover, …)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own sensor</div></div><div class="opt"><div class="on"><code>icon</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own icon, e.g. <code>mdi:water</code></div></div><div class="opt"><div class="on"><code>decimals</code><span class="def"><em>(automatic)</em></span></div><div class="od">Decimal places (0–3)</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>false</code></span></div><div class="od">Color the value by temperature (for temperature metrics)</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section><h2 class="grp" id="grp-sun-moon">Sun & moon</h2>
+<section class="el" id="el-sun" data-name="sun position 3d sun" data-opts="show_times show_track show_moon weather_overlay show_info show_island wind_object show_values season">
+  <header class="el-head">
+    <h3>Sun position 3D</h3>
+    <code class="type">type: sun</code>
+    <div class="chips"><span class="chip">Sun & moon</span><span class="chip">Default size 6×4</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/sun.png" alt="Sun position 3D – Sky dome with 3D island and values" loading="lazy"><figcaption>Sky dome with 3D island and values</figcaption></figure></div>
+      <p>A 3D sky dome with the path of the sun (and the moon at night), based on my <em>Sun Position Card</em>. Clouds, rain, snow and lightning of the current weather can be shown inside the dome.</p>
+<p class="data"><span class="lbl">Data</span> <code>sun.sun</code> (or <code>sun_entity</code>), otherwise calculated from your HA location.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>show_times</code><span class="def"><code>true</code></span></div><div class="od">Show sunrise / sunset times</div></div><div class="opt"><div class="on"><code>show_track</code><span class="def"><code>true</code></span></div><div class="od">Show the path of the sun</div></div><div class="opt"><div class="on"><code>show_moon</code><span class="def"><code>true</code></span></div><div class="od">Show the moon at night</div></div><div class="opt"><div class="on"><code>weather_overlay</code><span class="def"><code>true</code></span></div><div class="od">Show weather effects (clouds, rain, …)</div></div><div class="opt"><div class="on"><code>show_info</code><span class="def"><code>false</code></span></div><div class="od">Show elevation and azimuth</div></div><div class="opt"><div class="on"><code>show_island</code><span class="def"><code>false</code></span></div><div class="od">Fill the ground of the dome with the <strong>3D island</strong> from <em>3D weather</em> – green lawn (or snow, frost, drought) over the whole ground with trees, lake, house, wind turbine / windsock standing on it, with all its weather details (house, wind turbine / windsock, trees, seasons, snow, frost …). Clouds and rain are shown by the dome itself</div></div><div class="opt"><div class="on"><code>wind_object</code><span class="def"><code>both</code></span></div><div class="od">With island: wind turbine, windsock or both</div></div><div class="opt"><div class="on"><code>show_values</code><span class="def"><code>false</code></span></div><div class="od">Weather values in the free top corners next to the dome – temperature top left, air pressure, wind (arrow in wind direction) and humidity top right. The dome keeps its size</div></div><div class="opt"><div class="on"><code>season</code><span class="def"><code>auto</code></span></div><div class="od">With island: season of the trees</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-sun_times" data-name="sunrise &amp; sunset sun_times" data-opts="show_day_length show_remaining sun_size animate_sun">
+  <header class="el-head">
+    <h3>Sunrise &amp; sunset</h3>
+    <code class="type">type: sun_times</code>
+    <div class="chips"><span class="chip">Sun & moon</span><span class="chip">Default size 3×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/sun_times.png" alt="Sunrise &amp; sunset – Sun arc and day length" loading="lazy"><figcaption>Sun arc and day length</figcaption></figure></div>
+      <p>A small sun arc with sunrise, sunset, day length and remaining daylight. At night a faint sun at the horizon shows where the sun will come up next (no moon here – the moon has its own element).</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>show_day_length</code><span class="def"><code>true</code></span></div><div class="od">Show the length of the day</div></div><div class="opt"><div class="on"><code>show_remaining</code><span class="def"><code>true</code></span></div><div class="od">Show the remaining daylight</div></div><div class="opt"><div class="on"><code>sun_size</code><span class="def"><code>100</code></span></div><div class="od">Size of the sun on the arc in % (50 – 250)</div></div><div class="opt"><div class="on"><code>animate_sun</code><span class="def"><code>false</code></span></div><div class="od">Animate the sun (rotating rays, pulsing glow)</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-moon" data-name="moon moon" data-opts="entity show_times show_next">
+  <header class="el-head">
+    <h3>Moon</h3>
+    <code class="type">type: moon</code>
+    <div class="chips"><span class="chip">Sun & moon</span><span class="chip">Default size 3×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/moon.png" alt="Moon – Phase, illumination, moonrise / moonset" loading="lazy"><figcaption>Phase, illumination, moonrise / moonset</figcaption></figure></div>
+      <p>The moon in its real phase with illumination, moonrise / moonset and the next full / new moon.</p>
+<p class="data"><span class="lbl">Data</span> <code>sensor.moon_phase</code> (or <code>moon_entity</code>) for the phase; illumination and times are calculated.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><code>sensor.moon_phase</code></span></div><div class="od">Moon phase sensor</div></div><div class="opt"><div class="on"><code>show_times</code><span class="def"><code>true</code></span></div><div class="od">Show moonrise and moonset</div></div><div class="opt"><div class="on"><code>show_next</code><span class="def"><code>true</code></span></div><div class="od">Show the next full / new moon</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section><h2 class="grp" id="grp-forecast">Forecast</h2>
+<section class="el" id="el-forecast_daily" data-name="daily forecast forecast_daily" data-opts="days variant show_precip show_bars show_temp_line show_humidity_line animate_low show_rain_bars show_pop show_wind animated">
+  <header class="el-head">
+    <h3>Daily forecast</h3>
+    <code class="type">type: forecast_daily</code>
+    <div class="chips"><span class="chip">Forecast</span><span class="chip">Default size 6×4</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/forecast_daily.png" alt="Daily forecast – Columns" loading="lazy"><figcaption>Columns</figcaption></figure></div>
+      <p>The forecast for the next days. Two views:</p>
+<ul>
+<li><strong>List</strong> – one row per day: icon, rain probability, low, a temperature bar, high.</li>
+<li><strong>Columns</strong> – one column per day with a <strong>temperature curve</strong>, optional humidity curve, rain bars, rain probability and a wind row. The curve changes color with the temperature (see <a href="https://github.com/jayjojayson/flexible-weather-card/blob/main/docs/color-scales.md">Color scales</a>), so a rise from −1 °C to 4 °C is visible at once.</li>
+</ul>
+<p><strong>Swipe:</strong> the card loads up to <strong>16 days</strong>. <code>days</code> is the number of days that are visible at once – wipe left / right (or drag with the mouse) to see the following days. No scrollbars, nothing to switch on.</p>
+<blockquote>
+<p>With many visible days (more than 10 / 13) the card automatically switches to a denser layout and hides the wind values.</p>
+</blockquote>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
+- <span class="y-k">type</span>: <span class="y-s">forecast_daily</span>
+  <span class="y-k">variant</span>: <span class="y-s">columns</span>
+  <span class="y-k">days</span>: <span class="y-n">7</span>
+  <span class="y-k">show_temp_line</span>: <span class="y-b">true</span>
+  <span class="y-k">animate_low</span>: <span class="y-b">true</span>
+  <span class="y-k">show_wind</span>: <span class="y-b">true</span>
+  <span class="y-k">x</span>: <span class="y-n">0</span>
+  <span class="y-k">y</span>: <span class="y-n">4</span>
+  <span class="y-k">w</span>: <span class="y-n">6</span>
+  <span class="y-k">h</span>: <span class="y-n">5</span>
+</code></pre></div>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>days</code><span class="def"><code>5</code></span></div><div class="od">Days visible at once (2–16). More days are reached by swiping</div></div><div class="opt"><div class="on"><code>variant</code><span class="def"><code>auto</code></span></div><div class="od"><code>list</code> / <code>columns</code> / <code>auto</code> (list in compact elements, columns in wide, flat elements)</div></div><div class="opt"><div class="on"><code>show_precip</code><span class="def"><code>true</code></span></div><div class="od">Show the rain probability</div></div><div class="opt"><div class="on"><code>show_bars</code><span class="def"><code>true</code></span></div><div class="od"><em>List:</em> show the temperature bars</div></div><div class="opt"><div class="on"><code>show_temp_line</code><span class="def"><code>false</code></span></div><div class="od"><em>Columns:</em> show the temperature curve</div></div><div class="opt"><div class="on"><code>show_humidity_line</code><span class="def"><code>false</code></span></div><div class="od"><em>Columns:</em> show a humidity curve</div></div><div class="opt"><div class="on"><code>animate_low</code><span class="def"><code>false</code></span></div><div class="od"><em>Columns:</em> the dashed low-temperature line runs like a train (needs <code>show_temp_line</code>)</div></div><div class="opt"><div class="on"><code>show_rain_bars</code><span class="def"><code>true</code></span></div><div class="od"><em>Columns:</em> show the rain bars</div></div><div class="opt"><div class="on"><code>show_pop</code><span class="def"><code>true</code></span></div><div class="od"><em>Columns:</em> show the rain probability (needs <code>show_precip</code>)</div></div><div class="opt"><div class="on"><code>show_wind</code><span class="def"><code>false</code></span></div><div class="od"><em>Columns:</em> show a wind row – an arrow in the wind direction, colored by wind strength, with the speed</div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>false</code></span></div><div class="od">Animate the weather icons</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-forecast_hourly" data-name="hourly forecast forecast_hourly" data-opts="hours step show_precip show_chart show_humidity_line show_rain_bars show_pop show_wind animated">
+  <header class="el-head">
+    <h3>Hourly forecast</h3>
+    <code class="type">type: forecast_hourly</code>
+    <div class="chips"><span class="chip">Forecast</span><span class="chip">Default size 6×2</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/forecast_hourly.png" alt="Hourly forecast – Hourly chart (show_chart: true)" loading="lazy"><figcaption>Hourly chart (<code>show_chart: true</code>)</figcaption></figure></div>
+      <p>The next hours as a row of icons and temperatures. With <code>show_chart</code> it becomes a temperature chart like the daily forecast.</p>
+<p><strong>Swipe:</strong> up to <strong>48 hours</strong> are loaded, <code>hours</code> is the number of visible hours – wipe to see later hours.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>hours</code><span class="def"><code>12</code></span></div><div class="od">Hours visible at once (3–48)</div></div><div class="opt"><div class="on"><code>step</code><span class="def"><code>1</code></span></div><div class="od">Show every n-th hour (1–6)</div></div><div class="opt"><div class="on"><code>show_precip</code><span class="def"><code>true</code></span></div><div class="od">Show the rain probability</div></div><div class="opt"><div class="on"><code>show_chart</code><span class="def"><code>false</code></span></div><div class="od">Show the temperature curve (temperature-colored)</div></div><div class="opt"><div class="on"><code>show_humidity_line</code><span class="def"><code>false</code></span></div><div class="od"><em>With chart:</em> humidity curve</div></div><div class="opt"><div class="on"><code>show_rain_bars</code><span class="def"><code>true</code></span></div><div class="od"><em>With chart:</em> rain bars</div></div><div class="opt"><div class="on"><code>show_pop</code><span class="def"><code>true</code></span></div><div class="od"><em>With chart:</em> rain probability (needs <code>show_precip</code>)</div></div><div class="opt"><div class="on"><code>show_wind</code><span class="def"><code>false</code></span></div><div class="od"><em>With chart:</em> wind row</div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>false</code></span></div><div class="od">Animate the weather icons</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-chart" data-name="temperature &amp; humidity trend chart" data-opts="series range show_precip show_values show_now">
+  <header class="el-head">
+    <h3>Temperature &amp; humidity trend</h3>
+    <code class="type">type: chart</code>
+    <div class="chips"><span class="chip">Forecast</span><span class="chip">Default size 6×3</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/chart.png" alt="Temperature &amp; humidity trend – Temperature curve with rain bars" loading="lazy"><figcaption>Temperature curve with rain bars</figcaption></figure></div>
+      <p>A line chart of the temperature (optionally with humidity) over the next hours or days, with rain bars and a "now" marker.</p>
+<p><strong>Swipe:</strong> the chart holds up to 48 hours (or 16 days); <code>range</code> is the visible window.</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>series</code><span class="def"><code>temperature</code></span></div><div class="od"><code>temperature</code> or <code>temperature_humidity</code></div></div><div class="opt"><div class="on"><code>range</code><span class="def"><code>24</code></span></div><div class="od">Visible window: <code>12</code> / <code>24</code> / <code>48</code> hours or <code>daily</code> (days)</div></div><div class="opt"><div class="on"><code>show_precip</code><span class="def"><code>true</code></span></div><div class="od">Show rain bars</div></div><div class="opt"><div class="on"><code>show_values</code><span class="def"><code>true</code></span></div><div class="od">Show the values in the chart</div></div><div class="opt"><div class="on"><code>show_now</code><span class="def"><code>true</code></span></div><div class="od">Mark "now"</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-radar" data-name="rain radar radar" data-opts="provider zoom frames speed map_style map_source map_key show_labels show_marker show_time">
+  <header class="el-head">
+    <h3>Rain radar</h3>
+    <code class="type">type: radar</code>
+    <div class="chips"><span class="chip">Forecast</span><span class="chip">Default size 6×5</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/radar.png" alt="Rain radar – Animated rain radar on the map" loading="lazy"><figcaption>Animated rain radar on the map</figcaption></figure></div>
+      <p>An animated radar loop over a map, centered on your location.</p>
+<p class="data"><span class="lbl">Data</span> DWD radar (Germany) or RainViewer (worldwide, max. zoom 7). Base map: Esri (no key needed), OpenStreetMap or CARTO (own free API key).</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>provider</code><span class="def"><code>auto</code></span></div><div class="od"><code>auto</code> / <code>dwd</code> / <code>rainviewer</code></div></div><div class="opt"><div class="on"><code>zoom</code><span class="def"><code>7</code></span></div><div class="od">Map zoom (4–10)</div></div><div class="opt"><div class="on"><code>frames</code><span class="def"><code>7</code></span></div><div class="od">Number of radar images</div></div><div class="opt"><div class="on"><code>speed</code><span class="def"><code>600</code></span></div><div class="od">Time per image in ms</div></div><div class="opt"><div class="on"><code>map_style</code><span class="def"><code>auto</code></span></div><div class="od"><code>auto</code> (follows the HA theme) / <code>light</code> / <code>dark</code></div></div><div class="opt"><div class="on"><code>map_source</code><span class="def"><code>esri</code></span></div><div class="od"><code>esri</code> / <code>osm</code> / <code>carto</code></div></div><div class="opt"><div class="on"><code>map_key</code><span class="def"><em>(none)</em></span></div><div class="od">CARTO API key (only for <code>carto</code>, <a href="https://carto.com/basemaps/apikey/">request here</a>)</div></div><div class="opt"><div class="on"><code>show_labels</code><span class="def"><code>true</code></span></div><div class="od">Place names above the radar</div></div><div class="opt"><div class="on"><code>show_marker</code><span class="def"><code>true</code></span></div><div class="od">Marker for your location</div></div><div class="opt"><div class="on"><code>show_time</code><span class="def"><code>true</code></span></div><div class="od">Time of the shown image</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section><h2 class="grp" id="grp-other">Other</h2>
+<section class="el" id="el-sensor" data-name="any entity sensor" data-opts="entity name icon tap">
+  <header class="el-head">
+    <h3>Any entity</h3>
+    <code class="type">type: sensor</code>
+    <div class="chips"><span class="chip">Other</span><span class="chip">Default size 2×1</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/sensor.png" alt="Any entity – Two sensors" loading="lazy"><figcaption>Two sensors</figcaption></figure></div>
+      <p>A small tile for any Home Assistant entity (switch, light, sensor, …).</p>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(none)</em></span></div><div class="od">The entity</div></div><div class="opt"><div class="on"><code>name</code><span class="def"><em>(entity name)</em></span></div><div class="od">Own name</div></div><div class="opt"><div class="on"><code>icon</code><span class="def"><em>(entity icon)</em></span></div><div class="od">Own icon</div></div><div class="opt"><div class="on"><code>tap</code><span class="def"><code>auto</code></span></div><div class="od"><code>auto</code> (toggle for switches / lights, otherwise more-info) / <code>more-info</code> / <code>toggle</code> / <code>none</code></div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-image" data-name="image / iframe image" data-opts="preset overlay zoom url mode fit refresh">
+  <header class="el-head">
+    <h3>Image / iFrame</h3>
+    <code class="type">type: image</code>
+    <div class="chips"><span class="chip">Other</span><span class="chip">Default size 6×4</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><figure><img src="img/image-windy.png" alt="Image / iFrame – Preset Windy" loading="lazy"><figcaption>Preset Windy</figcaption></figure><figure><img src="img/image-dwd.png" alt="Image / iFrame – Preset DWD warning map" loading="lazy"><figcaption>Preset DWD warning map</figcaption></figure></div>
+      <p>Shows a picture (updated regularly) or embeds a web page. Many weather pages are available as <strong>presets</strong>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>windy</code></td>
+<td>Windy weather map – centered on your location, layer selectable with <code>overlay</code></td>
+</tr>
+<tr>
+<td><code>wetteronline</code></td>
+<td>WetterOnline rain radar – centered on your location</td>
+</tr>
+<tr>
+<td><code>radarfilm_de</code></td>
+<td>Radar loop for Germany from wetterdienst.de (GIF, reloads every 5 minutes)</td>
+</tr>
+<tr>
+<td><code>dwd_warnings</code></td>
+<td>DWD warning map (<code>SchilderPD.jpg</code>) – replace the <code>PD</code> in the file name with the code of your region</td>
+</tr>
+<tr>
+<td><code>custom</code></td>
+<td>Your own <code>url</code></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>Good to know:</strong> some websites do not allow being embedded in an iFrame. In that case use the picture URL of the page instead.</p>
+</blockquote>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
+- <span class="y-k">type</span>: <span class="y-s">image</span>
+  <span class="y-k">preset</span>: <span class="y-s">windy</span>
+  <span class="y-k">overlay</span>: <span class="y-s">rain</span>
+  <span class="y-k">zoom</span>: <span class="y-n">6</span>
+  <span class="y-k">x</span>: <span class="y-n">0</span>
+  <span class="y-k">y</span>: <span class="y-n">9</span>
+  <span class="y-k">w</span>: <span class="y-n">6</span>
+  <span class="y-k">h</span>: <span class="y-n">5</span>
+</code></pre></div>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>preset</code><span class="def"><code>custom</code></span></div><div class="od">See table above</div></div><div class="opt"><div class="on"><code>overlay</code><span class="def"><code>temp</code></span></div><div class="od"><em>Windy:</em> <code>temp</code> / <code>rain</code> / <code>wind</code> / <code>clouds</code> / <code>pressure</code></div></div><div class="opt"><div class="on"><code>zoom</code><span class="def"><code>6</code> (Windy) / <code>8</code> (WetterOnline)</span></div><div class="od"><em>Windy / WetterOnline:</em> map zoom (3–12)</div></div><div class="opt"><div class="on"><code>url</code><span class="def"><em>(none)</em></span></div><div class="od">Image or page address (<code>custom</code> and the static presets)</div></div><div class="opt"><div class="on"><code>mode</code><span class="def"><code>auto</code></span></div><div class="od"><code>auto</code> (image files are shown as image, everything else as iFrame) / <code>image</code> / <code>iframe</code></div></div><div class="opt"><div class="on"><code>fit</code><span class="def"><code>cover</code></span></div><div class="od"><code>cover</code> (fill) or <code>contain</code> (show completely)</div></div><div class="opt"><div class="on"><code>refresh</code><span class="def"><code>0</code></span></div><div class="od">Reload every n seconds (0 = never)</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section>
+<section class="el" id="el-card" data-name="any lovelace card card" data-opts="card">
+  <header class="el-head">
+    <h3>Any Lovelace card</h3>
+    <code class="type">type: card</code>
+    <div class="chips"><span class="chip">Other</span><span class="chip">Default size 6×4</span></div>
+  </header>
+  <div class="el-grid">
+    <div class="el-main md">
+      <div class="shots"><div class="noshot">Shows the Lovelace card you choose – any card of Home Assistant or HACS.</div></div>
+      <p>Embeds any other Lovelace card inside the layout (e.g. a graph, a button or a camera card).</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
+- <span class="y-k">type</span>: <span class="y-s">card</span>
+  <span class="y-k">card</span>:
+    <span class="y-k">type</span>: <span class="y-s">history-graph</span>
+    <span class="y-k">entities</span>:
+      - sensor.balcony_temperature
+  <span class="y-k">x</span>: <span class="y-n">0</span>
+  <span class="y-k">y</span>: <span class="y-n">14</span>
+  <span class="y-k">w</span>: <span class="y-n">6</span>
+  <span class="y-k">h</span>: <span class="y-n">4</span>
+</code></pre></div>
+    </div>
+    <aside class="el-opts">
+      <h4>Settings</h4>
+      <div class="opt"><div class="on"><code>card</code></div><div class="od">The configuration of the embedded card (YAML)</div></div>
+      <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
+    </aside>
+  </div>
+</section><h2 class="grp" id="grp-more-life-on-the-island">More life on the island</h2><h2 class="grp" id="grp-seasons">Seasons</h2><h2 class="grp" id="grp-the-ground-shows-the-weather">The ground shows the weather</h2>
+</section>
+
+<section class="page" id="common">
+  <h2>Options of every element</h2>
+  <p class="lead">These options work for all elements. Position and size are set in the designer by dragging; label, style, accent color and tap action in the right pane.</p>
+  <div class="opts"><div class="opt"><div class="on"><code>id</code>, <code>type</code></div><div class="od">Unique id and element type (set by the designer)</div></div><div class="opt"><div class="on"><code>x</code>, <code>y</code>, <code>w</code>, <code>h</code></div><div class="od">Position and size in grid cells</div></div><div class="opt"><div class="on"><code>show_title</code> / <code>title</code></div><div class="od">Show the label of the element / use your own text</div></div><div class="opt"><div class="on"><code>style</code></div><div class="od"><code>tile</code> (filled tile), <code>outline</code>, <code>flat</code> (no background), <code>accent</code> (tinted with the accent color), <code>none</code></div></div><div class="opt"><div class="on"><code>color</code></div><div class="od">Accent color of the element</div></div><div class="opt"><div class="on"><code>radius</code></div><div class="od">Corner radius in px (overrides the card's <code>element_radius</code>)</div></div><div class="opt"><div class="on"><code>tap_action</code></div><div class="od">Any Home Assistant action (more-info, navigate, call-service, …)</div></div></div>
+</section>
+
+<section class="page md" id="styling">
+  <h2>Styling</h2>
+  <p>The card uses the Home Assistant theme variables (<code>--ha-card-background</code>, <code>--ha-card-border-radius</code>, <code>--primary-text-color</code>, <code>--secondary-text-color</code>, <code>--divider-color</code>, <code>--primary-color</code>, <code>--rgb-primary-text-color</code> and the HA color variables like <code>--blue-color</code>, <code>--teal-color</code>, <code>--orange-color</code>). Additional variables of the card:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--fwc-tile-background</code></td>
+<td>Background of the element tiles</td>
+</tr>
+</tbody>
+</table></div>
+<h3>CSS elements you can target with card-mod</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Selector</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ha-card</code></td>
+<td>The entire card</td>
+</tr>
+<tr>
+<td><code>.fwc-grid</code></td>
+<td>The layout grid</td>
+</tr>
+<tr>
+<td><code>.fwc-el</code></td>
+<td>Every element (tile)</td>
+</tr>
+<tr>
+<td><code>.fwc-el.t-&lt;type&gt;</code></td>
+<td>Element of one type, e.g. <code>.fwc-el.t-wind</code></td>
+</tr>
+<tr>
+<td><code>.fwc-head</code></td>
+<td>Label row of an element</td>
+</tr>
+<tr>
+<td><code>.cur-temp</code></td>
+<td>Large temperature of the current weather</td>
+</tr>
+<tr>
+<td><code>.fwc-attrib</code></td>
+<td>Data source line at the bottom</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
+<span class="y-k">weather_entity</span>: <span class="y-s">weather.home</span>
+<span class="y-k">card_mod</span>:
+  <span class="y-k">style</span>: <span class="y-s">|</span>
+    .fwc-el.t-current {
+      <span class="y-k">background</span>: <span class="y-s">linear-gradient(135deg, rgba(3,169,244,.25), transparent);</span>
+    }
+    .cur-temp {
+      <span class="y-k">color</span>: <span class="y-s">dodgerblue;</span>
+    }
+</code></pre></div>
+</section>
+
+<section class="page md" id="troubleshooting">
+  <h2>Troubleshooting</h2>
+  <div class="tbl"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The card says there is no data</td>
+<td>Select a <code>weather_entity</code> in the card editor – or leave it empty and the data is loaded online from Open-Meteo (needs the location of your HA instance or <code>location:</code>).</td>
+</tr>
+<tr>
+<td>My own min / max sensor can't be selected</td>
+<td>In the card editor (<em>Low today</em> / <em>High today</em>) and in the <em>Min / max today</em> element all <code>sensor</code> and <code>input_number</code> entities are offered. Reload the page (<code>Ctrl</code> + <code>F5</code>) after updating the card.</td>
+</tr>
+<tr>
+<td><em>Current weather</em> shows other low / high values than my sensor</td>
+<td>Set the sensors in the card editor (<code>sensors.temperature_min</code> / <code>temperature_max</code>) or as <code>min_entity</code> / <code>max_entity</code> of a <em>Min / max today</em> element.</td>
+</tr>
+<tr>
+<td>An iFrame stays empty</td>
+<td>Some websites forbid being embedded. Use a preset or the picture URL of the page (<code>mode: image</code>).</td>
+</tr>
+<tr>
+<td>The rain radar shows no map</td>
+<td>Use the default Esri map. For CARTO you need your own free API key in <code>map_key</code>.</td>
+</tr>
+<tr>
+<td>No swiping</td>
+<td>The element shows all days / hours already. Increase the size of the element or reduce <code>days</code> / <code>hours</code> so that there is more data than visible. Swiping can be switched off with <code>swipe: false</code>.</td>
+</tr>
+<tr>
+<td>The card does not update after an update</td>
+<td>Clear the browser cache (<code>Ctrl</code> + <code>F5</code>), in the HA companion app reset the frontend cache in its settings.</td>
+</tr>
+<tr>
+<td>Missing values (visibility, pollen, …)</td>
+<td>Many integrations don't provide them. The card loads them from Open-Meteo – the source is shown at the bottom (<code>show_attribution</code>).</td>
+</tr>
+<tr>
+<td><em>3D earth</em> shows <em>“Satellite image not reachable”</em></td>
+<td>The browser can't load the pictures. Check ad blocker / Pi-hole / firewall for <code>clouds.matteason.co.uk</code>, or use your own pictures (<code>day_image</code> / <code>night_image</code>), see <a href="#earth-data">3D earth – where the data comes from</a>.</td>
+</tr>
+<tr>
+<td><em>3D earth</em> shows no rain</td>
+<td>Rain radar only exists over land with weather radars, and <code>api.rainviewer.com</code> / <code>tilecache.rainviewer.com</code> must be reachable.</td>
+</tr>
+<tr>
+<td><em>3D earth</em> shows no wind streams</td>
+<td><code>show_wind</code> must be on and <code>api.open-meteo.com</code> reachable. After <em>too many requests</em> (429) the card pauses for 3 hours.</td>
+</tr>
+<tr>
+<td><em>3D earth</em> can't be turned</td>
+<td>Turning is off in the layout designer (so you can move the element) and with <code>interactive: false</code>. With a finger the globe turns left / right, so the dashboard can still be scrolled up and down.</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="page md" id="credits">
+  <h2>Credits</h2>
+  <ul>
+<li>Weather, solar and pollen data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0, pollen: CAMS) · DWD warnings via <a href="https://brightsky.dev/">Bright Sky</a></li>
+<li>Rain radar: <a href="https://maps.dwd.de/">DWD GeoServer</a> · <a href="https://www.rainviewer.com/">RainViewer</a> · map tiles © Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (optional © CARTO)</li>
+<li>3D earth: satellite pictures from <a href="https://github.com/matteason/live-cloud-maps">Live Cloud Maps</a> by Matt Eason (CC0) – contains modified EUMETSAT data; earth pictures NASA <em>Blue Marble</em> and <em>Earth at Night</em>; precipitation by <a href="https://www.rainviewer.com/">RainViewer</a>; wind streams by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)</li>
+<li>3D sun dome and weather effects from my Sun Position Card</li>
+</ul>
+</section>
+
+<footer>
+  <span>Flexible Weather Card v2.3 · by <a href="https://github.com/jayjojayson">jayjojayson</a></span>
+  <span><a href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/issues">Issues</a></span>
+</footer>
+</div>
+</main>
+
+<div class="lb" id="lb"><img alt=""></div>
+
+<script>
+(() => {
+  // Kopieren der Code-Beispiele
+  document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', () => {
+    const t = b.parentElement.querySelector('code').innerText;
+    navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1400); }).catch(() => {});
+  }));
+  // Bilder groß anzeigen
+  const lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+  document.querySelectorAll('.shots img').forEach((i) => i.addEventListener('click', () => { lbi.src = i.src; lbi.alt = i.alt; lb.classList.add('open'); }));
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  // Menü auf dem Handy schließen
+  document.querySelectorAll('.nav a').forEach((a) => a.addEventListener('click', () => document.body.classList.remove('nav-open')));
+  // Suche: Navigation und Elemente filtern
+  const q = document.getElementById('q'), els = [...document.querySelectorAll('section.el')], grps = [...document.querySelectorAll('h2.grp')];
+  const navEls = [...document.querySelectorAll('.nav a[data-k]')], ovs = [...document.querySelectorAll('.ov')];
+  q.addEventListener('input', () => {
+    const s = q.value.trim().toLowerCase();
+    let n = 0;
+    els.forEach((e) => { const hit = !s || e.dataset.name.includes(s) || e.dataset.opts.includes(s); e.style.display = hit ? '' : 'none'; if (hit) n++; });
+    navEls.forEach((a) => a.classList.toggle('hide', !!s && !a.dataset.k.includes(s) && document.getElementById(a.getAttribute('href').slice(1)).style.display === 'none'));
+    ovs.forEach((o) => { o.style.display = document.getElementById(o.getAttribute('href').slice(1)).style.display; });
+    grps.forEach((g) => { let x = g.nextElementSibling, any = false; while (x && x.classList.contains('el')) { if (x.style.display !== 'none') any = true; x = x.nextElementSibling; } g.style.display = any ? '' : 'none'; });
+    document.getElementById('noresult').style.display = n ? 'none' : 'block';
+    if (s) document.getElementById('elements').scrollIntoView({ block: 'start' });
+  });
+  // aktiven Abschnitt in der Navigation markieren
+  const links = new Map([...document.querySelectorAll('.nav a')].map((a) => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver((en) => en.forEach((e) => {
+    if (!e.isIntersecting) return;
+    links.forEach((a) => a.classList.remove('on'));
+    const a = links.get(e.target.id);
+    if (a) { a.classList.add('on'); a.scrollIntoView({ block: 'nearest' }); }
+  }), { rootMargin: '-15% 0px -75% 0px' });
+  document.querySelectorAll('section[id]').forEach((s) => io.observe(s));
+})();
+</script>
+</body>
+</html>

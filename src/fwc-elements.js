@@ -2136,10 +2136,16 @@ const FWC_EL = (() => {
       const anim = ctx.anim && el.animated === true;
       const lat = m.loc ? m.loc.lat : 50, lon = m.loc ? m.loc.lon : 10;
       const isDay = h => (m.loc ? A.sunPosition(h.t, lat, lon).alt > -0.8 : true);
-      const label = (h, i) => (i === 0 && Math.abs(h.t - m.now) < 3600e3 ? ctx.t('w.now') : ctx.f.hour(h.t));
+      // 12-Stunden-Format: „10 AM“ passt nicht in schmale Spalten – AM/PM klein hinter die Zahl
+      const label = (h, i) => {
+        if (i === 0 && Math.abs(h.t - m.now) < 3600e3) return ctx.t('w.now');
+        const s = ctx.f.hour(h.t).replace(/:00(?=\s|$)/, '');
+        const ap = /^(\d{1,2})\s?([^\d\s:]{1,4})$/.exec(s);
+        return ap ? html`${ap[1]}<small class="ap">${ap[2]}</small>` : s;
+      };
       if (el.show_chart === true) {
         return columnsView({ ...el, show_temp_line: true, visible: vis }, m, ctx, hrs.map((h, i) => ({
-          label: label(h, i).replace(/:00(?=\s|$)/, ''), cond: h.cond, day: isDay(h), temp: h.temp, low: null, hum: h.hum, precip: h.precip, pop: h.pop, wind: h.wind, bearing: h.bearing,
+          label: label(h, i), cond: h.cond, day: isDay(h), temp: h.temp, low: null, hum: h.hum, precip: h.precip, pop: h.pop, wind: h.wind, bearing: h.bearing,
         })), anim);
       }
       return html`<div class="fh fwc-swipe ${el.swipe !== false && hrs.length > vis ? 'sw' : ''}" style="--vis:${vis}">${hrs.map((h, i) => html`<div class="fh-col">
@@ -3831,6 +3837,7 @@ const FWC_EL = (() => {
     .fh-col { flex: 1 0 44px; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; scroll-snap-align: start; font-variant-numeric: tabular-nums; font-size: calc(clamp(12px, 10cqh, 15px) * var(--fwc-scale, 1)); }
     .fh.sw .fh-col { flex: 0 0 max(44px, calc((100% - (var(--vis) - 1) * 2px) / var(--vis))); }
     .fh-t { font-size: .85em; color: var(--secondary-text-color); white-space: nowrap; }
+    small.ap { font-size: .72em; margin-left: 1px; letter-spacing: -.02em; }
     .fh-col .fd-ic { width: min(32px, 36cqh); }
     .fh-col .fd-ic .fwc-wi { max-width: none; }
     .fh-temp { font-weight: 500; }

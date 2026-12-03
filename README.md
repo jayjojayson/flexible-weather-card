@@ -19,7 +19,7 @@ German and English are included.
 
 If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
-**📖 Documentation:** [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
+**📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/docs/) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
 
 ### ✨ New in v2.2
 - **New element “3D earth”** – a globe like a weather satellite view: real satellite clouds, day and night with city lights, rain radar and your location. It turns slowly or looks at your home, can be turned with the mouse or a finger and zoomed up to 450 %. Optional **wind streams** layer: animated air currents with direction and speed from Open-Meteo (see [where the data comes from](#3d-earth--where-the-data-comes-from)).
