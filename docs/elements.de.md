@@ -1,0 +1,622 @@
+# Elemente
+
+Jeder Baustein der Card ist ein **Element**. Du platzierst Elemente im [Layout-Designer](../README.md#the-layout-designer) (oder in YAML unter `elements:`). Diese Seite erklärt, was jedes Element zeigt, woher seine Daten kommen und welche Optionen es hat.
+
+- [Optionen aller Elemente](#optionen-aller-elemente)
+- **Aktuell:** [Titel & Datum](#header) · [Aktuelles Wetter](#current) · [3D Wetter](#weather3d) · [3D Erde](#earth) · [Wetterwarnungen](#warnings)
+- **Messwerte:** [Temperatur](#temperature) · [Min / Max heute](#minmax) · [Luftfeuchte](#humidity) · [Luftdruck](#pressure) · [Windkompass](#wind) · [Sichtweite](#visibility) · [Niederschlag](#precipitation) · [UV-Index](#uv) · [Solarstrahlung](#solar) · [Pollenflug](#pollen) · [Wetterbericht](#report) · [Messwert](#value)
+- **Sonne & Mond:** [Sonnenstand 3D](#sun) · [Sonnenauf- & -untergang](#sun_times) · [Mond](#moon)
+- **Vorhersage:** [Tagesvorhersage](#forecast_daily) · [Stundenvorhersage](#forecast_hourly) · [Temp.- & Luftfeuchteverlauf](#chart) · [Regenradar](#radar)
+- **Sonstiges:** [Entität](#sensor) · [Bild / iFrame](#image) · [HA-Karte](#card)
+
+> **Woher kommen die Werte?** Jedes Element nimmt die erste Quelle, die einen Wert hat: eigene Entität → `sensors:` der Card → deine Wetter-Entität → Open-Meteo (online). Details unter [Datenquellen](../README.md#data-sources).
+>
+> **Größen** sind in Rasterzellen angegeben (Spalten × Zeilen). Die Elemente passen ihren Inhalt an den Platz an, den sie bekommen – du kannst sie also beliebig kleiner oder größer ziehen.
+
+---
+
+## Optionen aller Elemente
+
+| Option | Beschreibung |
+| --- | --- |
+| `id`, `type` | Eindeutige ID und Elementtyp (setzt der Designer) |
+| `x`, `y`, `w`, `h` | Position und Größe in Rasterzellen |
+| `show_title` / `title` | Beschriftung des Elements anzeigen / eigenen Text verwenden |
+| `style` | `tile` (gefüllte Kachel), `outline` (Rahmen), `flat` (ohne Hintergrund), `accent` (mit Akzentfarbe getönt), `none` |
+| `color` | Akzentfarbe des Elements |
+| `radius` | Eckenradius in px (überschreibt `element_radius` der Card) |
+| `tap_action` | Jede Home-Assistant-Aktion (more-info, navigate, call-service, …) |
+
+---
+
+## `header` – Titel & Datum
+
+Eine Überschrift für die Card: Titel mit Datum und Uhrzeit. Auf Wunsch rechts das aktuelle Wettersymbol mit Temperatur.
+
+**Standardgröße:** 6×1
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `text` | *(Name deines HA-Standorts)* | Eigener Titel |
+| `show_date` | `true` | Datum anzeigen |
+| `show_time` | `true` | Uhrzeit anzeigen |
+| `show_condition` | `false` | Wettersymbol und Temperatur anzeigen |
+| `align` | `left` | `left` / `center` / `right` |
+
+---
+
+## `current` – Aktuelles Wetter
+
+Das große „Jetzt“-Element: Temperatur, Wetterzustand, gefühlte Temperatur, Tief / Hoch des Tages und eine Zeile mit Details (Luftfeuchte, Wind, Regenwahrscheinlichkeit).
+
+**Standardgröße:** 6×3 · **Daten:** Wetter-Entität oder `sensors.temperature`; Tief / Hoch aus `sensors.temperature_min` / `temperature_max`, aus den Entitäten eines `minmax`-Elements, sonst aus der Vorhersage.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `display` | `icon` | `icon` = animiertes Wettersymbol · `scene` = das ganze Element wird zur **animierten Wetterszene** (siehe unten) |
+| `entity` | *(Wetter-Entität)* | Eigener Temperatursensor |
+| `show_condition` | `true` | Wetterzustand als Text anzeigen |
+| `show_feels_like` | `true` | Gefühlte Temperatur anzeigen |
+| `show_minmax` | `true` | Tief / Hoch des Tages anzeigen |
+| `show_details` | `true` | Luftfeuchte, Wind und Regenwahrscheinlichkeit anzeigen |
+| `temp_colors` | `false` | Temperatur nach ihrem Wert einfärben |
+| `animated` | `true` | Symbol animieren |
+
+**Wetterszene** (`display: scene`): ein Himmel passend zum aktuellen Wetter und zur Tageszeit – realistische Wolken (einmal erzeugt und danach nur bewegt, das schont den Browser), Sonne mit Strahlen, Mond in seiner echten Phase, Sterne, Regen, Schnee, Hagel, Blitze, Nebel und Wind. Steht die Sonne nah am Horizont (Sonnenauf- / -untergang), wird der Himmel warm lila-rosa-orange mit sanftem Leuchten; die Sonne bleibt an ihrem Platz. Wolken und Wettereffekte liegen *hinter* dem Text.
+
+```yaml
+- type: current
+  display: scene
+  x: 0
+  y: 0
+  w: 6
+  h: 3
+```
+
+---
+
+## `weather3d` – 3D Wetter
+
+Ein animiertes **3D-Diorama** des aktuellen Wetters mit allen wichtigen Werten – die Szene bleibt ruhig und flach, nichts kippt mit Maus oder Finger.
+
+Was du siehst:
+
+- **Himmel** passend zu Wetter und Tageszeit (warme Farben bei Sonnenauf- und -untergang), mit Sonne (Strahlen) oder Mond (echte Phase) und nachts Sternen. Himmel, Sterne und Sonne / Mond stehen still (Sonne / Mond immer rechts vom Windrad); nur Wolken, Insel und Wetter bewegen sich davor. Die Wetterszene im Hintergrund lässt sich abschalten (`show_scene`).
+- **Wolken in mehreren Ebenen** (dieselben realistischen Wolken wie in der Wetterszene), bei Regen und Sturm eine dunkle Wolkendecke. Die Szene bleibt dezent und läuft nach unten weich aus (wie im Element *Temperatur*), damit Insel und Karten im Mittelpunkt stehen.
+- **Regen, Hagel und Schnee** fallen *in* die 3D-Szene – nahe Tropfen sind größer und schneller als ferne. Ringe auf dem Teich bei Regen, Blitze mit Lichtschein bei Gewitter.
+- **Nebel** hängt über dem See und zwischen den Bäumen.
+- **Schwebende Insel** mit natürlichem See (unregelmäßiges Ufer, Steine, Schilf), Kiefern, runden Bäumen, Büschen und einem markanten **Windrad**. Der Rotor dreht sich umso schneller, je stärker der echte Wind weht, und das Windrad steht im Wind. Ab einer frischen Brise **wiegen sich die Bäume** – je stärker der Wind, desto weiter.
+- **Mehr Leben auf der Insel:** ein **Windsack** hinter der Hütte, links vom Windrad, der bei Flaute herunterhängt, bei Sturm waagerecht steht und mit dem Wind zeigt · eine kleine **Hütte am See**, deren Fenster nach Sonnenuntergang, bei Gewitter und an ganz bedeckten Tagen (≥ 95 % Bewölkung) leuchten und deren Schornstein bei Kälte raucht (der Rauch treibt mit dem Wind) · ein rotes **Flugbefeuerungslicht**, das nachts am Windrad blinkt · **Pfützen** mit Regenringen, wenn es regnet oder der Boden noch nass ist · ein **Schneemann** bei Schnee · **Blätter**, die bei Sturm über die Insel wirbeln · **Bodennebel** über Wiese und See · ein **Blitzeinschlag** neben dem Windrad, der die Insel erhellt · **Enten** auf dem See und **Vögel** am Himmel bei schönem Wetter, **Schmetterlinge** an warmen Tagen · ein **Regenbogen**, wenn während oder kurz nach Regen die Sonne scheint.
+- **Jahreszeiten:** Die Laubbäume blühen im Frühling, sind im Sommer grün (der Rasen ist dann etwas trockener), färben sich im Herbst gelb-rot und sind im Winter kahl (Kiefern bleiben grün). Automatisch nach Datum (Südhalbkugel umgekehrt) oder fest mit `season`.
+- **Der See friert zu** bei Temperaturen unter 0 °C – helles Eis mit Rissen und Schneeverwehungen.
+- **Der Boden zeigt das Wetter:** verschneit bei Schnee oder Frost, nass und dunkel bei Regen, trocken und gelblich bei Dürre / Hitze, gefrorener Boden im Winter (Bodenfrost) und nachts dunkler.
+- **Glaskarten** mit den Werten: die große Temperatur (nach Temperatur eingefärbt), Wetterzustand, gefühlte Temperatur, Tief / Hoch und eine Karte pro Wert. Jede Karte ist nur ganz leicht in ihrer Farbe getönt (kein farbiger Rand), Werte und Beschriftungen werden immer so verkleinert, dass sie in ihrer Karte bleiben.
+
+**Standardgröße:** 6×5 (minimum 3×3). In kleinen Elementen werden weniger Karten gezeigt, damit nichts gedrängt wirkt. Schaltest du das Temperaturfeld und alle Wertekarten ab, füllt die Insel das ganze Element.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(`sensors.temperature` der Card / Wetter-Entität)* | Eigener Temperatursensor. Bleibt das Feld leer, wird automatisch der Sensor aus dem Card-Editor verwendet |
+| `show_scene` | `true` | Wetterszene (Himmel, Wolken, Sonne / Mond) im Hintergrund |
+| `show_landscape` | `true` | Insel mit Bäumen, See und Windrad (aus = nur Himmel, Wolken und Wetter) |
+| `show_values` | `false` | **Werte in der Grafik:** Die Temperatur steht frei oben links (nur wenn das Temperaturfeld aus ist), *Wind* (Pfeil in Windrichtung), *Luftfeuchte* und *Luftdruck* in einer freien Zeile unter der Insel – ohne Linien und Kästen, die Insel behält ihre Größe und Sonne / Mond bleiben frei. Werte, die schon als Karte zu sehen sind, werden nicht wiederholt. Ideal, wenn du nur die Insel nutzt (Temperaturfeld und alle Karten aus) |
+| `wind_object` | `both` | Windrad und / oder Windsack auf der Insel: `both`, `turbine`, `windsock` |
+| `season` | `auto` | Jahreszeit der Bäume: `auto` (nach Datum), `spring`, `summer`, `autumn`, `winter` |
+| `show_temp` | `true` | Großes Temperaturfeld (aus = nur die Wertekarten) |
+| `show_condition` | `true` | Wetterzustand als Text anzeigen |
+| `show_feels_like` | `true` | Gefühlte Temperatur anzeigen |
+| `show_minmax` | `true` | Tief / Hoch des Tages anzeigen |
+| `temp_colors` | `true` | Große Temperatur nach ihrem Wert einfärben |
+| `show_wind` | `true` | Karte *Wind* – Pfeil in Windrichtung, nach Stärke eingefärbt, Geschwindigkeit, Böen und Richtung |
+| `show_humidity` | `true` | Karte *Luftfeuchte* |
+| `show_pressure` | `true` | Karte *Luftdruck* (immer in hPa) |
+| `show_precip` | `true` | Karte *Niederschlag* – Wahrscheinlichkeit und Menge von heute |
+| `show_uv` | `true` | Karte *UV-Index* mit Einstufung |
+| `show_sun` | `true` | Karte *Sonnenauf- / -untergang* |
+| `show_visibility` | `false` | Karte *Sichtweite* |
+| `show_dew_point` | `false` | Karte *Taupunkt* |
+| `show_clouds` | `false` | Karte *Bewölkung* |
+| `animated` | `true` | Animationen (ziehende Wolken, Regen, wiegende Bäume, Rotor). Aus = Standbild |
+
+> **Tipp:** Ab 7 Karten werden sie in drei Spalten angezeigt. Die Karten nutzen zuerst deine eigenen Sensoren (`sensors:` im Card-Editor), dann die Wetter-Entität, dann Open-Meteo – wie jedes andere Element.
+
+```yaml
+- type: weather3d
+  show_visibility: true
+  show_dew_point: true
+  x: 0
+  y: 0
+  w: 6
+  h: 5
+```
+
+---
+
+## `earth` – 3D Erde
+
+Eine Erdkugel wie aus dem Wettersatelliten: echte Wolkenbilder von Wettersatelliten, die Tag-/Nachtgrenze am aktuellen Sonnenstand mit Stadtlichtern auf der Nachtseite, Niederschlag aus dem Regenradar und eine Markierung an deinem Standort. Die Kugel kann sich langsam drehen oder immer auf deinen Standort schauen.
+
+**Standardgröße:** 6×6 · **Daten (online):** Wolken- und Erdbilder von [Live Cloud Maps](https://github.com/matteason/live-cloud-maps) (Wolken: EUMETSAT, alle 3 Stunden neu; Erde: NASA Blue Marble / Earth at Night), Niederschlag von RainViewer (nur wo es Regenradar gibt – vor allem Europa, Nordamerika, Teile Asiens und Australien), optional Wind von Open-Meteo. Standort aus der Card / Home Assistant.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `view` | `rotate` | `rotate` – die Erde dreht sich langsam; `home` – feste Ansicht mit deinem Standort in der Mitte |
+| `speed` | `medium` | Drehgeschwindigkeit: `slow` (3 min pro Umdrehung) / `medium` (90 s) / `fast` (40 s) |
+| `zoom` | `100` | Größe der Kugel in % (60–450). Über 100 % schaust du näher auf die Region um deinen Standort (mit `view: home`); ab 250 % wird das Regenradar feiner geladen |
+| `show_radar` | `true` | Niederschlag aus dem Regenradar auf der Kugel (Regen blau/grün, Schnee hell) |
+| `show_wind` | `false` | **Windströme** als zusätzliche Ebene: animierte Luftströmungen mit Richtung und Stärke (blass weiß = schwach, heller = stärker, gelb ab 54 km/h, orange ab 79 km/h; auf der Tagseite mit dünnem dunklem Rand, damit sie über Wolken sichtbar bleiben). Daten: Windvorhersage von Open-Meteo 10 m über dem Boden an 423 Rasterpunkten (ganze Erde + feiner um deine Region), höchstens alle 6 Stunden geladen und im Browser gespeichert – Grenzen und Datenschutz siehe [README](../README.md#3d-earth--where-the-data-comes-from). Mit `animated: false` werden die Ströme als ruhende Linien gezeichnet |
+| `show_night` | `true` | Tag-/Nachtgrenze mit Stadtlichtern auf der Nachtseite – Wolken, Küsten und Land bleiben wie im Mondlicht schwach sichtbar; aus = ganze Erde im Tageslicht |
+| `show_marker` | `true` | Pulsierender Punkt an deinem Standort |
+| `show_stars` | `true` | Sternenhimmel als Hintergrund; aus = Kachelhintergrund deines Themes |
+| `interactive` | `true` | Kugel mit der Maus (in alle Richtungen) oder mit dem Finger (links / rechts, damit das Dashboard weiter scrollbar bleibt) drehen. Nach dem Loslassen dreht sie noch etwas nach; mit `view: home` dreht sie nach 8 Sekunden zurück zu deinem Standort, eine drehende Erde läuft einfach von der neuen Position weiter |
+| `show_temp` | `true` | Aktuelle Temperatur oben links |
+| `show_condition` | `true` | Wetterzustand unter der Temperatur |
+| `show_values` | `false` | Luftdruck, Wind (mit Richtung) und Luftfeuchte unten links |
+| `quality` | `normal` | Größe der Bilder: `low` (1024 px, für schwache Geräte) / `normal` (bis 2048 px) / `high` (bis 4096 px, für große oder gezoomte Ansichten). Die Card lädt nur so viel, wie die angezeigte Größe braucht |
+| `animated` | `true` | Drehung und pulsierende Markierung |
+| `day_image` / `night_image` | *(online)* | Eigene Bilder (equirektangular, 2:1) statt der Online-Bilder – z. B. Kopien in deinem `www`-Ordner |
+
+**Gut zu wissen**
+- Die Kugel wird per WebGL auf dem Grafikchip gezeichnet, beim Drehen mit etwa 30 Bildern pro Sekunde. Sie pausiert, sobald die Card nicht zu sehen ist (andere Dashboard-Ansicht, Browser-Tab im Hintergrund, weggescrollt). Mit `view: home` (und ohne Windströme) gibt es gar keine Animation – das Bild wird nur einmal pro Minute neu gezeichnet, wenn die Tag-/Nachtgrenze weiterwandert. Animierte Windströme kosten etwa 1 ms pro Bild.
+- Satelliten können Wind nicht sehen. Der Wind auf der Kugel (`show_wind`) kommt deshalb aus einem Wettermodell (Open-Meteo-Vorhersage für die aktuelle Stunde), nicht aus den Satellitenbildern; den aktuellen Wert deiner Station zeigt `show_values`.
+- Die Wolken sind **echte Satellitenbilder** (beobachtet, bis zu 3 Stunden alt) – keine Vorhersage. Der Regen ist das gemessene Radar der letzten Minuten. Die Kugel zeigt also, was wirklich da ist, auch wenn die Vorhersage etwas anderes sagt. An den Polen lassen die Satelliten kleine Lücken.
+- Ohne WebGL wird eine einfache, flach schattierte Kugel gezeigt.
+
+```yaml
+- type: earth
+  view: home
+  zoom: 160
+  show_values: true
+  show_wind: true
+  x: 0
+  y: 0
+  w: 6
+  h: 6
+```
+
+---
+
+## `warnings` – Wetterwarnungen
+
+Zeigt die aktiven Wetterwarnungen. Ein farbiges Abzeichen in der Überschrift zeigt, wie viele Warnungen aktiv sind (Farbe = höchste Warnstufe).
+
+**Standardgröße:** 6×2 · **Daten:** Entitäten von DWD Weather Warnings oder Meteoalarm (werden automatisch erkannt). Ohne Entität werden die DWD-Warnungen online über Bright Sky geladen (nur Deutschland).
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entities` | *(automatisch)* | Warn-Sensoren / Binärsensoren |
+| `online` | `true` | DWD-Warnungen online laden, wenn es keine Entität gibt |
+| `max` | `3` | Höchstzahl angezeigter Warnungen |
+| `expanded` | `false` | Die vollständige Beschreibung jeder Warnung anzeigen |
+| `hide_when_empty` | `false` | Element ausblenden, solange es keine Warnung gibt |
+| `show_region` | `true` | Namen der Region anzeigen |
+
+Ein Klick auf eine Warnung öffnet ihren vollständigen Text. Passt der Text nicht, wächst das Element, bis alles zu lesen ist: Die Elemente darunter rutschen nach unten, Elemente daneben behalten ihre Größe; ein weiterer Klick schließt sie wieder. So kann das Element flach bleiben – z. B. 6×1 oder 6×2 für die Zeile *Keine Wetterwarnungen* – und zeigt lange Warnungen trotzdem vollständig.
+
+---
+
+## `temperature` – Temperatur
+
+Die Temperatur als großer Wert mit optionalem **Thermometer**.
+
+**Standardgröße:** 2×2
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(Wetter-Entität / `sensors.temperature`)* | Eigener Sensor |
+| `metric` | `temperature` | `temperature` / `apparent_temperature` (gefühlt) / `dew_point` (Taupunkt) |
+| `show_feels_like` | `true` | Gefühlte Temperatur darunter anzeigen |
+| `temp_colors` | `true` | Wert nach seiner Temperatur einfärben |
+| `show_thermometer` | `true` | Thermometer anzeigen. Füllstand **und** Farbe folgen der Temperatur (Skala −15 … 40 °C) |
+| `decimals` | `1` | Nachkommastellen (0–2) |
+| `show_scene` | `false` | Füllt den Hintergrund mit der animierten **Wetterszene** (wie in *Aktuelles Wetter*). Die Anordnung der Werte bleibt gleich |
+
+---
+
+## `minmax` – Min / Max heute
+
+Tiefst- und Höchsttemperatur von heute, auf Wunsch mit der aktuellen Temperatur dazwischen markiert.
+
+**Standardgröße:** 3×1 · **Daten:** `min_entity` / `max_entity` (z. B. deine eigenen Min-/Max-Sensoren), sonst die Vorhersage. Ab 2 Zeilen werden die Uhrzeiten von Tief und Hoch angezeigt.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `min_entity` | *(`sensors.temperature_min`)* | Sensor für das heutige Tief – jeder `sensor` / `input_number` ist auswählbar |
+| `max_entity` | *(`sensors.temperature_max`)* | Sensor für das heutige Hoch |
+| `entity` | *(Wetter-Entität)* | Sensor für die aktuelle Temperatur |
+| `show_current` | `true` | Aktuelle Temperatur markieren |
+| `show_label` | `true` | Beschriftung anzeigen |
+| `show_times` | `true` | Uhrzeiten von Tief und Hoch anzeigen (braucht ein größeres Element) |
+
+> Setzt du hier `min_entity` / `max_entity` (oder im Card-Editor `sensors.temperature_min` / `temperature_max`), nutzt das Element *Aktuelles Wetter* dieselben Werte.
+
+---
+
+## `humidity` – Luftfeuchte
+
+Relative Luftfeuchte als Ringanzeige mit Einstufung (trocken … feucht) und dem Taupunkt.
+
+**Standardgröße:** 2×2
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(automatisch)* | Eigener Feuchtesensor |
+| `show_dew_point` | `true` | Taupunkt anzeigen |
+| `show_comfort` | `true` | Einstufung anzeigen (trocken … feucht) |
+| `view` | `ring` | `ring` = Ringanzeige · `column` = **Säulenansicht wie *Niederschlag*** – Messsäule, großer Wert, Luftfeuchte in % (Taupunkt als Zusatzwert, Komfort-Einstufung, stündliche Feuchtebalken). Stellst du *Niederschlag*, *Wind*, *Luftfeuchte* und *Luftdruck* nebeneinander, sehen alle gleich aus |
+| `hours` | `12` | Säulenansicht: Anzahl der Stunden für die Balken (3 – 24) |
+| `show_bars` | `true` | Säulenansicht: Stundenbalken anzeigen |
+| `show_gauge` | `true` | Säulenansicht: Messsäule anzeigen |
+
+---
+
+## `pressure` – Luftdruck
+
+Der Luftdruck auf einer Ringanzeige im gleichen Stil und in gleicher Größe wie *Luftfeuchte* – farbige Zonen (Tief … Hoch), Skalenstriche und ein Zeiger, der Wert in der Mitte. Daneben (breit) oder darunter (hoch): die Einstufung und die Abweichung vom Normaldruck (1013 hPa). Luftfeuchte und Luftdruck nebeneinander wirken so wie ein Paar.
+
+**Standardgröße:** 2×2
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(automatisch)* | Eigener Drucksensor |
+| `min` / `max` | `960` / `1060` | Skala der Anzeige in hPa |
+| `show_label` | `true` | Einstufung als Text anzeigen |
+| `show_normal` | `true` | Abweichung vom Normaldruck anzeigen, z. B. *Normal +3 hPa* |
+| `view` | `ring` | `ring` = Ringanzeige · `column` = **Säulenansicht wie *Niederschlag*** – Messsäule, großer Wert, Luftdruck (Tendenz der nächsten 3 Stunden als Zusatzwert, Wetter-Einstufung und Abweichung vom Normaldruck, stündliche Druckbalken). Stellst du *Niederschlag*, *Wind*, *Luftfeuchte* und *Luftdruck* nebeneinander, sehen alle gleich aus |
+| `hours` | `12` | Säulenansicht: Anzahl der Stunden für die Balken (3 – 24) |
+| `show_bars` | `true` | Säulenansicht: Stundenbalken anzeigen |
+| `show_gauge` | `true` | Säulenansicht: Messsäule anzeigen |
+
+---
+
+## `wind` – Windkompass
+
+Ein Kompass mit Windrichtung, der Geschwindigkeit in der Mitte, Böen und der Beaufort-Skala.
+
+**Standardgröße:** 3×3
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(automatisch)* | Eigener Sensor für die Windgeschwindigkeit |
+| `direction_entity` | *(automatisch)* | Eigener Sensor für die Windrichtung (Grad) |
+| `gust_entity` | *(automatisch)* | Eigener Böen-Sensor |
+| `show_gust` | `true` | Böen anzeigen |
+| `show_beaufort` | `true` | Beaufort-Stufe und Beschreibung anzeigen |
+| `show_details` | `true` | Details an der Seite anzeigen |
+
+---
+
+## `visibility` – Sichtweite
+
+Sichtweite in km / mi, gezeichnet als Landschaft, die umso mehr im Dunst verschwindet, je kürzer die Sicht ist.
+
+**Standardgröße:** 3×2 · **Daten:** Wetter-Entität, eigener Sensor oder Open-Meteo (viele Integrationen liefern den Wert nicht).
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(automatisch)* | Eigener Sichtweiten-Sensor |
+| `show_label` | `true` | Beschriftung anzeigen |
+
+---
+
+## `precipitation` – Niederschlag
+
+Die Regenmenge als **Regenmesser** mit Wellen, die Regenwahrscheinlichkeit und kleine Balken für die nächsten Stunden.
+
+**Standardgröße:** 3×2
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(automatisch)* | Eigener Niederschlagssensor (z. B. Regenmesser) |
+| `mode` | `today` | `today` = Summe von heute · `current` = aktuelle Intensität |
+| `hours` | `12` | Anzahl der Stunden im Balkendiagramm (3–24) |
+| `show_bars` | `true` | Stundenbalken anzeigen (Deckkraft = Regenwahrscheinlichkeit) |
+| `show_gauge` | `true` | Regenmesser anzeigen |
+
+---
+
+## `uv` – UV-Index
+
+UV-Index mit Farbskala, einem Hinweis („Sonnenschutz nötig“) und dem heutigen Höchstwert.
+
+**Standardgröße:** 3×2
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(automatisch)* | Eigener UV-Sensor |
+| `show_hint` | `true` | Schutzhinweis anzeigen |
+| `show_max` | `true` | Höchstwert von heute anzeigen |
+
+---
+
+## `solar` – Solarstrahlung
+
+Die aktuelle Sonneneinstrahlung in W/m², die Tageskurve und die Tagessumme.
+
+**Standardgröße:** 3×2 · **Daten:** dein Sensor (`sensors.solar_radiation`) oder Open-Meteo.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(automatisch)* | Eigener Strahlungssensor |
+| `show_curve` | `true` | Tageskurve anzeigen |
+| `show_sum` | `true` | Tagessumme anzeigen |
+| `max` | `1000` | Obergrenze der Skala in W/m² |
+
+---
+
+## `pollen` – Pollenflug
+
+Die Pollenbelastung je Pflanze als 4-stufiger Balken, nach Belastung sortiert, mit einer Einstufung als Text.
+
+**Standardgröße:** 3×3 · **Daten:** deine Pollensensoren (z. B. DWD Pollenflug) oder online über die Luftqualitäts-API von Open-Meteo (CAMS, nur Europa).
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entities` | *(keine)* | Deine Pollensensoren |
+| `online` | `true` | Online-Daten nutzen, wenn es keine Sensoren gibt |
+| `hide_zero` | `true` | Pflanzen ohne Belastung ausblenden |
+| `show_tomorrow` | `true` | Belastung für morgen anzeigen (falls vorhanden) |
+
+---
+
+## `report` – Wetterbericht
+
+Ein Wetterbericht als Text, mit Reitern für heute, morgen und übermorgen.
+
+**Standardgröße:** 6×4 · **Daten:** ein Textsensor (z. B. der Wetterbericht-Sensor des DWD, Attribut `data`); ohne Sensor wird der Text **aus der Vorhersage erzeugt**.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(keine)* | Textsensor |
+| `attribute` | `data` | Attribut, das den Text enthält |
+| `range` | `today` | `today` / `tomorrow` / `day3` / `all` |
+| `length` | `long` | `short` oder `long` (5–7 Sätze) |
+| `show_tabs` | `true` | Tages-Reiter anzeigen |
+| `show_headline` | `true` | Überschrift anzeigen |
+| `show_meta` | `true` | Infozeile unter dem Text anzeigen |
+
+---
+
+## `value` – Messwert
+
+Eine Zahl mit Symbol – ideal für kleine Zusatzwerte neben den großen Elementen.
+
+**Standardgröße:** 2×1
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `metric` | `humidity` | Welcher Wert angezeigt wird (Temperatur, Luftfeuchte, Luftdruck, Windgeschwindigkeit, Böen, UV-Index, Bewölkung, …) |
+| `entity` | *(automatisch)* | Eigener Sensor |
+| `icon` | *(automatisch)* | Eigenes Symbol, z. B. `mdi:water` |
+| `decimals` | *(automatisch)* | Nachkommastellen (0–3) |
+| `temp_colors` | `false` | Wert nach Temperatur einfärben (bei Temperaturwerten) |
+
+---
+
+## `sun` – Sonnenstand 3D
+
+Eine 3D-Himmelskuppel mit der Bahn der Sonne (und nachts dem Mond), basierend auf meiner *Sun Position Card*. Wolken, Regen, Schnee und Blitze des aktuellen Wetters können in der Kuppel angezeigt werden.
+
+**Standardgröße:** 6×4 · **Daten:** `sun.sun` (oder `sun_entity`), sonst aus deinem HA-Standort berechnet.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `show_times` | `true` | Uhrzeiten von Sonnenauf- und -untergang anzeigen |
+| `show_track` | `true` | Bahn der Sonne anzeigen |
+| `show_moon` | `true` | Nachts den Mond anzeigen |
+| `weather_overlay` | `true` | Wettereffekte anzeigen (Wolken, Regen, …) |
+| `show_info` | `false` | Höhe und Azimut anzeigen |
+| `show_island` | `false` | Den Boden der Kuppel mit der **3D-Insel** aus *3D Wetter* füllen – grüner Rasen (oder Schnee, Frost, Dürre) über den ganzen Boden mit Bäumen, See, Haus, Windrad / Windsack darauf, mit allen Wetterdetails (Haus, Windrad / Windsack, Bäume, Jahreszeiten, Schnee, Frost …). Wolken und Regen zeigt die Kuppel selbst |
+| `wind_object` | `both` | Mit Insel: Windrad, Windsack oder beides |
+| `show_values` | `false` | Wetterwerte in den freien oberen Ecken neben der Kuppel – Temperatur oben links, Luftdruck, Wind (Pfeil in Windrichtung) und Luftfeuchte oben rechts. Die Kuppel behält ihre Größe |
+| `season` | `auto` | Mit Insel: Jahreszeit der Bäume |
+
+---
+
+## `sun_times` – Sonnenauf- & -untergang
+
+Ein kleiner Sonnenbogen mit Sonnenaufgang, Sonnenuntergang, Tageslänge und verbleibendem Tageslicht. Nachts zeigt eine blasse Sonne am Horizont, wo die Sonne als Nächstes aufgeht (hier kein Mond – der Mond hat sein eigenes Element).
+
+**Standardgröße:** 3×2
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `show_day_length` | `true` | Tageslänge anzeigen |
+| `show_remaining` | `true` | Verbleibendes Tageslicht anzeigen |
+| `sun_size` | `100` | Größe der Sonne auf dem Bogen in % (50 – 250) |
+| `animate_sun` | `false` | Sonne animieren (drehende Strahlen, pulsierendes Leuchten) |
+
+---
+
+## `moon` – Mond
+
+Der Mond in seiner echten Phase mit Beleuchtung, Mondauf- / -untergang und dem nächsten Voll- / Neumond.
+
+**Standardgröße:** 3×2 · **Daten:** `sensor.moon_phase` (oder `moon_entity`) für die Phase; Beleuchtung und Uhrzeiten werden berechnet.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | `sensor.moon_phase` | Mondphasen-Sensor |
+| `show_times` | `true` | Mondaufgang und -untergang anzeigen |
+| `show_next` | `true` | Nächsten Voll- / Neumond anzeigen |
+
+---
+
+## `forecast_daily` – Tagesvorhersage
+
+Die Vorhersage für die nächsten Tage. Zwei Ansichten:
+
+- **Liste** – eine Zeile pro Tag: Symbol, Regenwahrscheinlichkeit, Tief, ein Temperaturbalken, Hoch.
+- **Spalten** – eine Spalte pro Tag mit **Temperaturkurve**, optionaler Feuchtekurve, Regenbalken, Regenwahrscheinlichkeit und einer Windzeile. Die Kurve wechselt mit der Temperatur ihre Farbe (siehe [Farbskalen](color-scales.md)), so ist ein Anstieg von −1 °C auf 4 °C sofort zu sehen.
+
+**Wischen:** Die Card lädt bis zu **16 Tage**. `days` ist die Zahl der gleichzeitig sichtbaren Tage – wische nach links / rechts (oder ziehe mit der Maus), um die folgenden Tage zu sehen. Keine Scrollbalken, nichts einzuschalten.
+
+**Standardgröße:** 6×4
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `days` | `5` | Gleichzeitig sichtbare Tage (2–16). Weitere Tage erreichst du durch Wischen |
+| `variant` | `auto` | `list` / `columns` / `auto` (Liste in kompakten Elementen, Spalten in breiten, flachen Elementen) |
+| `show_precip` | `true` | Regenwahrscheinlichkeit anzeigen |
+| `show_bars` | `true` | *Liste:* Temperaturbalken anzeigen |
+| `show_temp_line` | `false` | *Spalten:* Temperaturkurve anzeigen |
+| `show_humidity_line` | `false` | *Spalten:* Feuchtekurve anzeigen |
+| `animate_low` | `false` | *Spalten:* Die gestrichelte Linie der Tiefstwerte läuft wie ein Zug (braucht `show_temp_line`) |
+| `show_rain_bars` | `true` | *Spalten:* Regenbalken anzeigen |
+| `show_pop` | `true` | *Spalten:* Regenwahrscheinlichkeit anzeigen (braucht `show_precip`) |
+| `show_wind` | `false` | *Spalten:* Windzeile anzeigen – ein Pfeil in Windrichtung, nach Windstärke eingefärbt, mit der Geschwindigkeit |
+| `animated` | `false` | Wettersymbole animieren |
+
+> Bei vielen sichtbaren Tagen (mehr als 10 / 13) wechselt die Card automatisch zu einer dichteren Anordnung und blendet die Windwerte aus.
+
+```yaml
+- type: forecast_daily
+  variant: columns
+  days: 7
+  show_temp_line: true
+  animate_low: true
+  show_wind: true
+  x: 0
+  y: 4
+  w: 6
+  h: 5
+```
+
+---
+
+## `forecast_hourly` – Stundenvorhersage
+
+Die nächsten Stunden als Reihe aus Symbolen und Temperaturen. Mit `show_chart` wird daraus ein Temperaturdiagramm wie bei der Tagesvorhersage.
+
+**Wischen:** Es werden bis zu **48 Stunden** geladen, `hours` ist die Zahl der sichtbaren Stunden – wische, um spätere Stunden zu sehen.
+
+**Standardgröße:** 6×2
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `hours` | `12` | Gleichzeitig sichtbare Stunden (3–48) |
+| `step` | `1` | Jede n-te Stunde anzeigen (1–6) |
+| `show_precip` | `true` | Regenwahrscheinlichkeit anzeigen |
+| `show_chart` | `false` | Temperaturkurve anzeigen (nach Temperatur eingefärbt) |
+| `show_humidity_line` | `false` | *Mit Diagramm:* Feuchtekurve |
+| `show_rain_bars` | `true` | *Mit Diagramm:* Regenbalken |
+| `show_pop` | `true` | *Mit Diagramm:* Regenwahrscheinlichkeit (braucht `show_precip`) |
+| `show_wind` | `false` | *Mit Diagramm:* Windzeile |
+| `animated` | `false` | Wettersymbole animieren |
+
+---
+
+## `chart` – Temp.- & Luftfeuchteverlauf
+
+Ein Liniendiagramm der Temperatur (auf Wunsch mit Luftfeuchte) über die nächsten Stunden oder Tage, mit Regenbalken und einer „Jetzt“-Markierung.
+
+**Wischen:** Das Diagramm enthält bis zu 48 Stunden (oder 16 Tage); `range` ist der sichtbare Ausschnitt.
+
+**Standardgröße:** 6×3
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `series` | `temperature` | `temperature` oder `temperature_humidity` |
+| `range` | `24` | Sichtbarer Ausschnitt: `12` / `24` / `48` Stunden oder `daily` (Tage) |
+| `show_precip` | `true` | Regenbalken anzeigen |
+| `show_values` | `true` | Werte im Diagramm anzeigen |
+| `show_now` | `true` | „Jetzt“ markieren |
+
+---
+
+## `radar` – Regenradar
+
+Ein animierter Radarfilm über einer Karte, mit deinem Standort in der Mitte.
+
+**Standardgröße:** 6×5 · **Daten:** DWD-Radar (Deutschland) oder RainViewer (weltweit, max. Zoom 7). Grundkarte: Esri (ohne Schlüssel), OpenStreetMap oder CARTO (eigener kostenloser API-Schlüssel).
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `provider` | `auto` | `auto` / `dwd` / `rainviewer` |
+| `zoom` | `7` | Kartenzoom (4–10) |
+| `frames` | `7` | Anzahl der Radarbilder |
+| `speed` | `600` | Zeit pro Bild in ms |
+| `map_style` | `auto` | `auto` (folgt dem HA-Theme) / `light` / `dark` |
+| `map_source` | `esri` | `esri` / `osm` / `carto` |
+| `map_key` | *(keiner)* | CARTO-API-Schlüssel (nur für `carto`, [hier anfordern](https://carto.com/basemaps/apikey/)) |
+| `show_labels` | `true` | Ortsnamen über dem Radar |
+| `show_marker` | `true` | Markierung deines Standorts |
+| `show_time` | `true` | Uhrzeit des angezeigten Bildes |
+
+---
+
+## `sensor` – Entität
+
+Eine kleine Kachel für jede beliebige Home-Assistant-Entität (Schalter, Licht, Sensor, …).
+
+**Standardgröße:** 2×1
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(keine)* | Die Entität |
+| `name` | *(Name der Entität)* | Eigener Name |
+| `icon` | *(Symbol der Entität)* | Eigenes Symbol |
+| `tap` | `auto` | `auto` (Umschalten bei Schaltern / Lichtern, sonst more-info) / `more-info` / `toggle` / `none` |
+
+---
+
+## `image` – Bild / iFrame
+
+Zeigt ein Bild (regelmäßig aktualisiert) oder bettet eine Webseite ein. Viele Wetterseiten gibt es als **Vorlagen**:
+
+| Vorlage | Was sie zeigt |
+| --- | --- |
+| `windy` | Windy-Wetterkarte – auf deinen Standort zentriert, Ebene wählbar mit `overlay` |
+| `wetteronline` | WetterOnline-Regenradar – auf deinen Standort zentriert |
+| `radarfilm_de` | Radarfilm für Deutschland von wetterdienst.de (GIF, lädt alle 5 Minuten neu) |
+| `dwd_warnings` | DWD-Warnkarte (`SchilderPD.jpg`) – ersetze das `PD` im Dateinamen durch das Kürzel deiner Region |
+| `custom` | Deine eigene `url` |
+
+**Standardgröße:** 6×4
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `preset` | `custom` | Siehe Tabelle oben |
+| `overlay` | `temp` | *Windy:* `temp` / `rain` / `wind` / `clouds` / `pressure` |
+| `zoom` | `6` (Windy) / `8` (WetterOnline) | *Windy / WetterOnline:* Kartenzoom (3–12) |
+| `url` | *(keine)* | Adresse des Bildes oder der Seite (`custom` und die statischen Vorlagen) |
+| `mode` | `auto` | `auto` (Bilddateien als Bild, alles andere als iFrame) / `image` / `iframe` |
+| `fit` | `cover` | `cover` (füllen) oder `contain` (ganz zeigen) |
+| `refresh` | `0` | Alle n Sekunden neu laden (0 = nie) |
+
+> **Gut zu wissen:** Manche Webseiten erlauben nicht, in einem iFrame eingebettet zu werden. Nimm dann die Bildadresse der Seite.
+
+```yaml
+- type: image
+  preset: windy
+  overlay: rain
+  zoom: 6
+  x: 0
+  y: 9
+  w: 6
+  h: 5
+```
+
+---
+
+## `card` – HA-Karte
+
+Bettet eine beliebige andere Lovelace-Card in das Layout ein (z. B. einen Graphen, einen Button oder eine Kamera-Card).
+
+**Standardgröße:** 6×4
+
+| Option | Beschreibung |
+| --- | --- |
+| `card` | Die Konfiguration der eingebetteten Card (YAML) |
+
+```yaml
+- type: card
+  card:
+    type: history-graph
+    entities:
+      - sensor.balcony_temperature
+  x: 0
+  y: 14
+  w: 6
+  h: 4
+```

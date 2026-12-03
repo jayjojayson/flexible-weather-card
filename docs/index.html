@@ -5,11 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flexible Weather Card – Documentation</title>
 <meta name="description" content="Documentation of the Flexible Weather Card for Home Assistant: features, installation, layout designer, configuration and every weather element with screenshots and settings.">
+<link rel="alternate" hreflang="en" href="index.html">
+<link rel="alternate" hreflang="de" href="de.html">
+<script>
+  // Hell ist Standard; die Wahl wird gemerkt. Englische Seite: beim ersten Besuch mit deutschem Browser auf Deutsch wechseln.
+  (function () {
+    var s = window.localStorage, theme = null, lang = null;
+    try { theme = s.getItem('fwc-doc-theme'); lang = s.getItem('fwc-doc-lang'); } catch (e) {}
+    if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    if ('en' === 'en' && !lang && /^de\b/i.test(navigator.language || '')) location.replace('de.html' + location.hash);
+  })();
+</script>
 <style>
   :root {
-    --bg: #0e1014; --panel: #161920; --panel2: #1b1f27; --line: #262b35; --text: #e7e9ee; --muted: #9aa1ae; --faint: #6c7381;
-    --accent: #ffcf5c; --accent-ink: #2a2006; --blue: #6cb6ff; --code: #12151b;
+    --bg: #f6f7f9; --panel: #ffffff; --panel2: #f1f3f6; --line: #e2e5ea; --line2: #cdd2da; --text: #1b1e24; --muted: #59606c; --faint: #8a909b;
+    --body: #2c3038; --soft: #3b404a;
+    --accent: #f5b938; --accent-ink: #2a2006; --acc-bg: #fff3d4; --acc-fg: #8a5a00; --blue: #1a66d2; --code: #f6f7f9; --code-fg: #2c3038;
+    --chip-code: #eef0f3; --inline-code: #8a4b00; --quote: #f1f3f6; --lbl-bg: #e5efff; --shot-bg: #0b0d11; --shadow: 0 24px 60px rgba(20, 30, 50, .18);
+    --y-k: #0b5cad; --y-s: #2f7d1f; --y-n: #b45309; --y-b: #8b2fc9; --y-c: #8a909b;
     --r: 14px; --side: 268px;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1014; --panel: #161920; --panel2: #1b1f27; --line: #262b35; --line2: #3a4150; --text: #e7e9ee; --muted: #9aa1ae; --faint: #6c7381;
+    --body: #d3d7de; --soft: #c6cad2;
+    --accent: #ffcf5c; --accent-ink: #2a2006; --acc-bg: #262116; --acc-fg: #ffcf5c; --blue: #6cb6ff; --code: #12151b; --code-fg: #d8dbe1;
+    --chip-code: #232833; --inline-code: #f0d79a; --quote: #1a1e26; --lbl-bg: #1d2a3a; --shot-bg: #000; --shadow: 0 30px 80px rgba(0, 0, 0, .5);
+    --y-k: #8fc3ff; --y-s: #b6e3a0; --y-n: #ffc178; --y-b: #e9a0ff; --y-c: #6c7381;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -17,7 +39,7 @@
   body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
   a { color: var(--blue); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  code { font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #232833; padding: 1px 6px; border-radius: 6px; color: #f0d79a; }
+  code { font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--chip-code); padding: 1px 6px; border-radius: 6px; color: var(--inline-code); }
   img { max-width: 100%; }
   h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; }
 
@@ -29,17 +51,25 @@
   .brand span { color: var(--muted); font-size: 12.5px; }
   .search { margin: 0 16px 10px; position: relative; }
   .search input { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px 12px 9px 34px; font: inherit; font-size: 14px; outline: none; }
-  .search input:focus { border-color: #4a5160; }
+  .search input:focus { border-color: var(--line2); }
   .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); opacity: .55; }
   .nav { overflow-y: auto; padding: 4px 10px 24px; flex: 1; scrollbar-width: thin; }
   .nav a { display: block; color: var(--muted); padding: 5px 10px; border-radius: 8px; font-size: 14px; }
   .nav a:hover { background: var(--panel2); color: var(--text); text-decoration: none; }
-  .nav a.on { background: #262116; color: var(--accent); }
+  .nav a.on { background: var(--acc-bg); color: var(--acc-fg); }
   .nav .sec { color: var(--text); font-weight: 500; }
   .ng { margin: 2px 0 6px 10px; }
   .ngt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); padding: 8px 10px 3px; }
   .nav .hide { display: none; }
   .menu { display: none; }
+
+  .tools { position: fixed; top: 14px; right: 18px; z-index: 25; display: flex; gap: 8px; }
+  .tool { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px; border-radius: 11px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font: 500 14px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .tool:hover { text-decoration: none; border-color: var(--line2); }
+  #themebtn { width: 38px; padding: 0; justify-content: center; }
+  .i-sun { display: none; }
+  [data-theme="dark"] .i-sun { display: block; }
+  [data-theme="dark"] .i-moon { display: none; }
 
   /* ---------- Inhalt ---------- */
   main { margin-left: var(--side); }
@@ -52,12 +82,12 @@
   .hero { padding: 64px 0 20px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; }
   .hero h1 { font-size: 46px; margin: 14px 0 14px; letter-spacing: -0.025em; }
   .hero p { color: var(--muted); font-size: 17.5px; margin: 0 0 24px; }
-  .pill { display: inline-flex; gap: 8px; align-items: center; background: #262116; color: var(--accent); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
+  .pill { display: inline-flex; gap: 8px; align-items: center; background: var(--acc-bg); color: var(--acc-fg); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
   .btns { display: flex; gap: 10px; flex-wrap: wrap; }
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 11px; font-weight: 500; font-size: 15px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
   .btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .btn:hover { text-decoration: none; filter: brightness(1.08); }
-  .hero-img { border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); display: block; }
+  .hero-img { border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
   .stats { display: flex; gap: 28px; margin-top: 28px; color: var(--muted); font-size: 14px; }
   .stats b { white-space: nowrap; display: block; color: var(--text); font-size: 22px; }
 
@@ -69,7 +99,7 @@
 
   .steps { counter-reset: s; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
   .steps li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px 14px 58px; position: relative; }
-  .steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: #262116; color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--acc-bg); color: var(--acc-fg); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
   .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; }
   .box h3 { margin-top: 0; }
@@ -77,10 +107,10 @@
   .box li { margin: 4px 0; }
 
   /* Markdown-Inhalte */
-  .md p, .md li { color: #d3d7de; }
+  .md p, .md li { color: var(--body); }
   .md ul, .md ol { padding-left: 22px; }
   .md li { margin: 5px 0; }
-  .md blockquote { margin: 16px 0; padding: 12px 16px; background: #1a1e26; border-radius: 12px; color: var(--muted); }
+  .md blockquote { margin: 16px 0; padding: 12px 16px; background: var(--quote); border-radius: 12px; color: var(--muted); }
   .md blockquote p { margin: 0; color: inherit; }
   .md details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin: 12px 0; }
   .md summary { cursor: pointer; }
@@ -89,21 +119,21 @@
   th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { background: var(--panel2); font-weight: 600; color: var(--text); }
   tr:last-child td { border-bottom: 0; }
-  td { color: #cfd3da; }
+  td { color: var(--body); }
   .md img { border-radius: 10px; }
 
   .code { position: relative; margin: 14px 0; }
   .code pre { margin: 0; background: var(--code); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
-  .code pre code { background: none; padding: 0; color: #d8dbe1; font-size: 13.2px; line-height: 1.55; }
+  .code pre code { background: none; padding: 0; color: var(--code-fg); font-size: 13.2px; line-height: 1.55; }
   .copy { position: absolute; top: 8px; right: 8px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; font: 12px/1 system-ui, sans-serif; padding: 6px 9px; cursor: pointer; opacity: 0; transition: opacity .15s; }
   .code:hover .copy, .copy:focus { opacity: 1; }
-  .y-k { color: #8fc3ff; } .y-s { color: #b6e3a0; } .y-n { color: #ffc178; } .y-b { color: #e9a0ff; } .y-c { color: var(--faint); }
+  .y-k { color: var(--y-k); } .y-s { color: var(--y-s); } .y-n { color: var(--y-n); } .y-b { color: var(--y-b); } .y-c { color: var(--y-c); }
 
   /* ---------- Elemente ---------- */
   .ovs { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin-bottom: 10px; }
   .ov { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 4px; color: var(--text); }
-  .ov:hover { text-decoration: none; border-color: #3a4150; }
-  .ovimg { height: 92px; border-radius: 8px; background: #0b0d11; display: grid; place-items: center; overflow: hidden; }
+  .ov:hover { text-decoration: none; border-color: var(--line2); }
+  .ovimg { height: 92px; border-radius: 8px; background: var(--shot-bg); display: grid; place-items: center; overflow: hidden; }
   .ovimg img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
   .ovph { color: var(--faint); font-size: 13px; }
   .ovn { font-weight: 500; font-size: 14px; padding: 2px 4px 0; }
@@ -119,25 +149,25 @@
   .chip { background: var(--panel2); border: 1px solid var(--line); color: var(--muted); font-size: 12.5px; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
   .el-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 30px; align-items: start; }
   .el-main > :first-child { margin-top: 0; }
-  .shots { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
-  .shots figure { margin: 0; flex: 1 1 260px; max-width: 100%; }
-  .shots img { display: block; border-radius: 14px; border: 1px solid var(--line); background: #000; cursor: zoom-in; width: 100%; height: auto; }
-  .shots figure:only-child { flex-basis: 100%; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: start; gap: 14px; margin-bottom: 14px; }
+  .shots figure { margin: 0; min-width: 0; }
+  .shots img { display: block; border-radius: 14px; border: 1px solid var(--line); background: var(--shot-bg); cursor: zoom-in; width: 100%; height: auto; }
+  .shots:has(> figure:only-child) { display: block; }
   .shots figure:only-child img { width: auto; max-width: 100%; max-height: 520px; }
   figcaption { color: var(--faint); font-size: 13px; margin-top: 6px; }
-  .noshot { background: var(--panel); border: 1px dashed #3a4150; border-radius: 14px; padding: 34px 20px; color: var(--muted); text-align: center; width: 100%; }
+  .noshot { background: var(--panel); border: 1px dashed var(--line2); border-radius: 14px; padding: 34px 20px; color: var(--muted); text-align: center; width: 100%; }
   .data { color: var(--muted); font-size: 14.2px; }
-  .data .lbl { display: inline-block; background: #1d2a3a; color: var(--blue); border-radius: 6px; padding: 0 7px; font-size: 12.5px; margin-right: 4px; }
-  .el-opts { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 0 10px; position: sticky; top: 18px; max-height: calc(100vh - 36px); overflow-y: auto; scrollbar-width: thin; }
+  .data .lbl { display: inline-block; background: var(--lbl-bg); color: var(--blue); border-radius: 6px; padding: 0 7px; font-size: 12.5px; margin-right: 4px; }
+  .el-opts { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 0 10px; position: sticky; top: 66px; max-height: calc(100vh - 84px); overflow-y: auto; scrollbar-width: thin; }
   .el-opts h4 { margin: 10px 18px 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
   .opt { padding: 10px 18px; border-top: 1px solid var(--line); }
   .opt:first-of-type { border-top: 0; }
   .on { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .on code { color: var(--accent); background: #262116; }
+  .on code { color: var(--acc-fg); background: var(--acc-bg); }
   .def { font-size: 12.5px; color: var(--muted); }
   .def::before { content: "default "; color: var(--faint); }
-  .def code { color: #cfd3da; background: #232833; }
-  .od { font-size: 14px; color: #c6cad2; margin-top: 3px; }
+  .def code { color: var(--body); background: var(--chip-code); }
+  .od { font-size: 14px; color: var(--soft); margin-top: 3px; }
   .common { font-size: 13px; color: var(--faint); margin: 10px 18px 2px; }
   .muted { color: var(--muted); padding: 0 18px; }
   #common .opts { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); max-width: 760px; }
@@ -148,7 +178,7 @@
   footer { border-top: 1px solid var(--line); margin-top: 60px; padding: 26px 0; color: var(--faint); font-size: 13.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 
   /* Lightbox */
-  .lb { position: fixed; inset: 0; background: rgba(5,6,8,.88); display: none; place-items: center; z-index: 50; cursor: zoom-out; padding: 30px; }
+  .lb { position: fixed; inset: 0; background: rgba(5,6,8,.85); display: none; place-items: center; z-index: 50; cursor: zoom-out; padding: 30px; }
   .lb.open { display: grid; }
   .lb img { max-width: 100%; max-height: 100%; border-radius: 12px; }
 
@@ -163,6 +193,11 @@
     body.nav-open .side { transform: none; box-shadow: 0 0 60px rgba(0,0,0,.6); }
     .menu { display: grid; place-items: center; position: fixed; top: 12px; left: 12px; z-index: 30; width: 42px; height: 42px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); cursor: pointer; }
     .wrap { padding: 0 18px 60px; }
+    .tools { top: 12px; right: 12px; }
+    .tool span { display: none; }
+    .tool.lang { width: 42px; padding: 0; justify-content: center; }
+    .tool { height: 42px; }
+    #themebtn { width: 42px; }
     .hero { padding-top: 70px; }
     .hero h1 { font-size: 36px; }
     .cols2 { grid-template-columns: 1fr; }
@@ -174,11 +209,18 @@
 <button class="menu" type="button" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
 </button>
+<div class="tools">
+  <a class="tool lang" id="langlink" href="de.html" hreflang="de" title="Diese Dokumentation auf Deutsch lesen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Deutsch</span></a>
+  <button class="tool" id="themebtn" type="button" title="Switch between light and dark mode" aria-label="Switch between light and dark mode">
+    <svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</div>
 <aside class="side">
   <div class="brand"><div class="logo">🌤️</div><div><b>Flexible Weather Card</b><span>Documentation · v2.3</span></div></div>
   <div class="search">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search elements or options …" autocomplete="off">
+    <input id="q" type="search" placeholder="Search elements, options …" autocomplete="off">
   </div>
   <nav class="nav" id="nav">
     <a class="sec" href="#top">Overview</a>
@@ -229,32 +271,15 @@
       <p>Open the repository directly in HACS with this button and click <b>Download</b>:</p>
       <p><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=jayjojayson&amp;repository=flexible-weather-card&amp;category=plugin"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS"></a></p>
       <p>Or add it by hand:</p>
-      <ol>
-        <li>Open <b>HACS</b> in Home Assistant.</li>
-        <li>Click the three dots in the top right corner → <b>Custom repositories</b>.</li>
-        <li>Enter <code>https://github.com/jayjojayson/flexible-weather-card</code> and choose the type <b>Dashboard</b> (Lovelace).</li>
-        <li>Click <b>Add</b>, search for <i>Flexible Weather Card</i> and click <b>Download</b>.</li>
-        <li>Reload the browser. The resource is added automatically.</li>
-      </ol>
+      <ol><li>Open <b>HACS</b> in Home Assistant.</li><li>Click the three dots in the top right corner → <b>Custom repositories</b>.</li><li>Enter <code>https://github.com/jayjojayson/flexible-weather-card</code> and choose the type <b>Dashboard</b> (Lovelace).</li><li>Click <b>Add</b>, search for <i>Flexible Weather Card</i> and click <b>Download</b>.</li><li>Reload the browser. The resource is added automatically.</li></ol>
     </div>
     <div class="box">
       <h3>Manual</h3>
-      <ol>
-        <li>Download <code>flexible-weather-card.js</code> from the <a href="https://github.com/jayjojayson/flexible-weather-card/releases">latest release</a>.</li>
-        <li>Copy it to <code>config/www/community/flexible-weather-card/</code>.</li>
-        <li><b>Settings → Dashboards → ⋮ → Resources → Add resource</b></li>
-        <li>URL <code>/local/community/flexible-weather-card/flexible-weather-card.js</code>, type <b>JavaScript module</b>.</li>
-        <li>Reload the browser (clear the cache if the card doesn't show up).</li>
-      </ol>
+      <ol><li>Download <code>flexible-weather-card.js</code> from the <a href="https://github.com/jayjojayson/flexible-weather-card/releases">latest release</a>.</li><li>Copy it to <code>config/www/community/flexible-weather-card/</code>.</li><li><b>Settings → Dashboards → ⋮ → Resources → Add resource</b></li><li>URL <code>/local/community/flexible-weather-card/flexible-weather-card.js</code>, type <b>JavaScript module</b>.</li><li>Reload the browser (clear the cache if the card doesn't show up).</li></ol>
     </div>
   </div>
   <h3>First steps</h3>
-  <ol class="steps">
-    <li>Edit a dashboard → <b>Add card</b> → search for <b>Flexible Weather Card</b>.</li>
-    <li>Choose your <b>weather entity</b> in the card editor (optional – without one, all data comes from Open-Meteo).</li>
-    <li>Click <b>Open layout designer</b>, pick a template or start with an empty grid and drag the elements you want onto it.</li>
-    <li>Click <b>Done</b> and save the card.</li>
-  </ol>
+  <ol class="steps"><li>Edit a dashboard → <b>Add card</b> → search for <b>Flexible Weather Card</b>.</li><li>Choose your <b>weather entity</b> in the card editor (optional – without one, all data comes from Open-Meteo).</li><li>Click <b>Open layout designer</b>, pick a template or start with an empty grid and drag the elements you want onto it.</li><li>Click <b>Done</b> and save the card.</li></ol>
 </section>
 
 <section class="page md" id="designer">
@@ -481,7 +506,7 @@
 </tbody>
 </table></div>
 <h3>Simple example</h3>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
 <span class="y-k">weather_entity</span>: <span class="y-s">weather.home</span>
 <span class="y-k">elements</span>:
   - <span class="y-k">type</span>: <span class="y-s">header</span>
@@ -501,7 +526,7 @@
     <span class="y-k">h</span>: <span class="y-n">4</span>
 </code></pre></div>
 <h3>Advanced example</h3>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
 <span class="y-k">weather_entity</span>: <span class="y-s">weather.dwd_berlin</span>
 <span class="y-k">sensors</span>:
   <span class="y-k">temperature</span>: <span class="y-s">sensor.balcony_temperature</span>
@@ -552,7 +577,7 @@
 </code></pre></div>
 <h3>Image presets</h3>
 <p>The <em>Image / iFrame</em> element has presets for Windy, WetterOnline, the radar loop of wetterdienst.de and the DWD warning map – see the <a href="#el-image">element reference</a>.</p>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>  - <span class="y-k">type</span>: <span class="y-s">image</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>  - <span class="y-k">type</span>: <span class="y-s">image</span>
     <span class="y-k">preset</span>: <span class="y-s">windy</span>
     <span class="y-k">overlay</span>: <span class="y-s">rain</span>
     <span class="y-k">zoom</span>: <span class="y-n">6</span>
@@ -689,7 +714,7 @@
   <div class="ovs"><a class="ov" href="#el-header"><span class="ovimg"><img src="img/header.png" alt="" loading="lazy"></span><span class="ovn">Title &amp; date</span><code>header</code></a><a class="ov" href="#el-current"><span class="ovimg"><img src="img/current.png" alt="" loading="lazy"></span><span class="ovn">Current weather</span><code>current</code></a><a class="ov" href="#el-weather3d"><span class="ovimg"><img src="img/weather3d.png" alt="" loading="lazy"></span><span class="ovn">3D weather</span><code>weather3d</code></a><a class="ov" href="#el-earth"><span class="ovimg"><img src="img/earth.png" alt="" loading="lazy"></span><span class="ovn">3D earth</span><code>earth</code></a><a class="ov" href="#el-warnings"><span class="ovimg"><img src="img/warnings.png" alt="" loading="lazy"></span><span class="ovn">Weather warnings</span><code>warnings</code></a><a class="ov" href="#el-temperature"><span class="ovimg"><img src="img/temperature.png" alt="" loading="lazy"></span><span class="ovn">Temperature</span><code>temperature</code></a><a class="ov" href="#el-minmax"><span class="ovimg"><img src="img/minmax.png" alt="" loading="lazy"></span><span class="ovn">Min / max today</span><code>minmax</code></a><a class="ov" href="#el-humidity"><span class="ovimg"><img src="img/humidity.png" alt="" loading="lazy"></span><span class="ovn">Humidity</span><code>humidity</code></a><a class="ov" href="#el-pressure"><span class="ovimg"><img src="img/pressure.png" alt="" loading="lazy"></span><span class="ovn">Air pressure</span><code>pressure</code></a><a class="ov" href="#el-wind"><span class="ovimg"><img src="img/wind.png" alt="" loading="lazy"></span><span class="ovn">Wind compass</span><code>wind</code></a><a class="ov" href="#el-visibility"><span class="ovimg"><img src="img/visibility.png" alt="" loading="lazy"></span><span class="ovn">Visibility</span><code>visibility</code></a><a class="ov" href="#el-precipitation"><span class="ovimg"><img src="img/precipitation.png" alt="" loading="lazy"></span><span class="ovn">Precipitation</span><code>precipitation</code></a><a class="ov" href="#el-uv"><span class="ovimg"><img src="img/uv.png" alt="" loading="lazy"></span><span class="ovn">UV index</span><code>uv</code></a><a class="ov" href="#el-solar"><span class="ovimg"><img src="img/solar.png" alt="" loading="lazy"></span><span class="ovn">Solar radiation</span><code>solar</code></a><a class="ov" href="#el-pollen"><span class="ovimg"><img src="img/pollen.png" alt="" loading="lazy"></span><span class="ovn">Pollen</span><code>pollen</code></a><a class="ov" href="#el-report"><span class="ovimg"><img src="img/report.png" alt="" loading="lazy"></span><span class="ovn">Weather report</span><code>report</code></a><a class="ov" href="#el-value"><span class="ovimg"><img src="img/value.png" alt="" loading="lazy"></span><span class="ovn">Single value</span><code>value</code></a><a class="ov" href="#el-sun"><span class="ovimg"><img src="img/sun.png" alt="" loading="lazy"></span><span class="ovn">Sun position 3D</span><code>sun</code></a><a class="ov" href="#el-sun_times"><span class="ovimg"><img src="img/sun_times.png" alt="" loading="lazy"></span><span class="ovn">Sunrise &amp; sunset</span><code>sun_times</code></a><a class="ov" href="#el-moon"><span class="ovimg"><img src="img/moon.png" alt="" loading="lazy"></span><span class="ovn">Moon</span><code>moon</code></a><a class="ov" href="#el-forecast_daily"><span class="ovimg"><img src="img/forecast_daily.png" alt="" loading="lazy"></span><span class="ovn">Daily forecast</span><code>forecast_daily</code></a><a class="ov" href="#el-forecast_hourly"><span class="ovimg"><img src="img/forecast_hourly.png" alt="" loading="lazy"></span><span class="ovn">Hourly forecast</span><code>forecast_hourly</code></a><a class="ov" href="#el-chart"><span class="ovimg"><img src="img/chart.png" alt="" loading="lazy"></span><span class="ovn">Temperature &amp; humidity trend</span><code>chart</code></a><a class="ov" href="#el-radar"><span class="ovimg"><img src="img/radar.png" alt="" loading="lazy"></span><span class="ovn">Rain radar</span><code>radar</code></a><a class="ov" href="#el-sensor"><span class="ovimg"><img src="img/sensor.png" alt="" loading="lazy"></span><span class="ovn">Any entity</span><code>sensor</code></a><a class="ov" href="#el-image"><span class="ovimg"><img src="img/image-windy.png" alt="" loading="lazy"></span><span class="ovn">Image / iFrame</span><code>image</code></a><a class="ov" href="#el-card"><span class="ovimg"><span class="ovph">Any card</span></span><span class="ovn">Any Lovelace card</span><code>card</code></a></div>
   <div class="md callout"><h3>Swipe</h3><p><em>Daily forecast</em>, <em>Hourly forecast</em> and <em>Temperature &amp; humidity trend</em> load more data than they show (16 days / 48 hours). Swipe sideways with the finger – or drag with the mouse – to see the following days or hours. There is nothing to switch on and there are no scrollbars. The option <code>days</code> / <code>hours</code> / <code>range</code> decides how much is visible at once. If you don't want swiping, set <code>swipe: false</code> on the element in YAML.</p></div>
   <p class="noresult" id="noresult">No element matches your search.</p>
-  <h2 class="grp" id="grp-current">Current</h2>
+  <h2 class="grp">Current</h2>
 <section class="el" id="el-header" data-name="title &amp; date header" data-opts="text show_date show_time show_condition align">
   <header class="el-head">
     <h3>Title &amp; date</h3>
@@ -721,8 +746,7 @@
 <p class="data"><span class="lbl">Data</span> weather entity or <code>sensors.temperature</code>; low / high from <code>sensors.temperature_min</code> / <code>temperature_max</code>, from the entities of a <code>minmax</code> element, otherwise from the forecast.</p>
 
 <p><strong>Weather scene</strong> (<code>display: scene</code>): a sky that matches the current weather and time of day – realistic clouds (generated once and only moved afterwards, so it stays light on the browser), sun with rays, moon in its real phase, stars, rain, snow, hail, lightning, fog and wind. While the sun is close to the horizon (sunrise / sunset), the sky turns warm purple-pink-orange with a soft glow; the sun stays in its place. Clouds and weather effects are drawn <em>behind</em> the text.</p>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
-- <span class="y-k">type</span>: <span class="y-s">current</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>- <span class="y-k">type</span>: <span class="y-s">current</span>
   <span class="y-k">display</span>: <span class="y-s">scene</span>
   <span class="y-k">x</span>: <span class="y-n">0</span>
   <span class="y-k">y</span>: <span class="y-n">0</span>
@@ -765,8 +789,7 @@
 <blockquote>
 <p><strong>Tip:</strong> with 7 or more cards they are shown in three columns. The cards use your own sensors (<code>sensors:</code> in the card editor) first, then the weather entity, then Open-Meteo – like every other element.</p>
 </blockquote>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
-- <span class="y-k">type</span>: <span class="y-s">weather3d</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>- <span class="y-k">type</span>: <span class="y-s">weather3d</span>
   <span class="y-k">show_visibility</span>: <span class="y-b">true</span>
   <span class="y-k">show_dew_point</span>: <span class="y-b">true</span>
   <span class="y-k">x</span>: <span class="y-n">0</span>
@@ -801,8 +824,7 @@
 <li>The clouds are <strong>real satellite pictures</strong> (observed, up to 3 hours old) – not the forecast. The rain is the measured radar of the last minutes. So the globe shows what is really there, also when the forecast says something else. At the poles the satellites leave small gaps.</li>
 <li>Without WebGL a simple flat-shaded globe is shown.</li>
 </ul>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
-- <span class="y-k">type</span>: <span class="y-s">earth</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>- <span class="y-k">type</span>: <span class="y-s">earth</span>
   <span class="y-k">view</span>: <span class="y-s">home</span>
   <span class="y-k">zoom</span>: <span class="y-n">160</span>
   <span class="y-k">show_values</span>: <span class="y-b">true</span>
@@ -840,7 +862,7 @@
       <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
     </aside>
   </div>
-</section><h2 class="grp" id="grp-measurements">Measurements</h2>
+</section><h2 class="grp">Measurements</h2>
 <section class="el" id="el-temperature" data-name="temperature temperature" data-opts="entity metric show_feels_like temp_colors show_thermometer decimals show_scene">
   <header class="el-head">
     <h3>Temperature</h3>
@@ -1065,7 +1087,7 @@
       <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
     </aside>
   </div>
-</section><h2 class="grp" id="grp-sun-moon">Sun & moon</h2>
+</section><h2 class="grp">Sun & moon</h2>
 <section class="el" id="el-sun" data-name="sun position 3d sun" data-opts="show_times show_track show_moon weather_overlay show_info show_island wind_object show_values season">
   <header class="el-head">
     <h3>Sun position 3D</h3>
@@ -1121,7 +1143,7 @@
       <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
     </aside>
   </div>
-</section><h2 class="grp" id="grp-forecast">Forecast</h2>
+</section><h2 class="grp">Forecast</h2>
 <section class="el" id="el-forecast_daily" data-name="daily forecast forecast_daily" data-opts="days variant show_precip show_bars show_temp_line show_humidity_line animate_low show_rain_bars show_pop show_wind animated">
   <header class="el-head">
     <h3>Daily forecast</h3>
@@ -1140,8 +1162,7 @@
 <blockquote>
 <p>With many visible days (more than 10 / 13) the card automatically switches to a denser layout and hides the wind values.</p>
 </blockquote>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
-- <span class="y-k">type</span>: <span class="y-s">forecast_daily</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>- <span class="y-k">type</span>: <span class="y-s">forecast_daily</span>
   <span class="y-k">variant</span>: <span class="y-s">columns</span>
   <span class="y-k">days</span>: <span class="y-n">7</span>
   <span class="y-k">show_temp_line</span>: <span class="y-b">true</span>
@@ -1216,7 +1237,7 @@
       <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
     </aside>
   </div>
-</section><h2 class="grp" id="grp-other">Other</h2>
+</section><h2 class="grp">Other</h2>
 <section class="el" id="el-sensor" data-name="any entity sensor" data-opts="entity name icon tap">
   <header class="el-head">
     <h3>Any entity</h3>
@@ -1243,7 +1264,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/image-windy.png" alt="Image / iFrame – Preset Windy" loading="lazy"><figcaption>Preset Windy</figcaption></figure><figure><img src="img/image-dwd.png" alt="Image / iFrame – Preset DWD warning map" loading="lazy"><figcaption>Preset DWD warning map</figcaption></figure></div>
+      <div class="shots"><figure><img src="img/image-windy.png" alt="Image / iFrame – Preset windy" loading="lazy"><figcaption>Preset <code>windy</code></figcaption></figure><figure><img src="img/image-wetteronline.png" alt="Image / iFrame – Preset wetteronline" loading="lazy"><figcaption>Preset <code>wetteronline</code></figcaption></figure><figure><img src="img/image-dwd.png" alt="Image / iFrame – Preset dwd_warnings" loading="lazy"><figcaption>Preset <code>dwd_warnings</code></figcaption></figure></div>
       <p>Shows a picture (updated regularly) or embeds a web page. Many weather pages are available as <strong>presets</strong>:</p>
 <div class="tbl"><table>
 <thead>
@@ -1278,8 +1299,7 @@
 <blockquote>
 <p><strong>Good to know:</strong> some websites do not allow being embedded in an iFrame. In that case use the picture URL of the page instead.</p>
 </blockquote>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
-- <span class="y-k">type</span>: <span class="y-s">image</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>- <span class="y-k">type</span>: <span class="y-s">image</span>
   <span class="y-k">preset</span>: <span class="y-s">windy</span>
   <span class="y-k">overlay</span>: <span class="y-s">rain</span>
   <span class="y-k">zoom</span>: <span class="y-n">6</span>
@@ -1306,8 +1326,7 @@
     <div class="el-main md">
       <div class="shots"><div class="noshot">Shows the Lovelace card you choose – any card of Home Assistant or HACS.</div></div>
       <p>Embeds any other Lovelace card inside the layout (e.g. a graph, a button or a camera card).</p>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code>
-- <span class="y-k">type</span>: <span class="y-s">card</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>- <span class="y-k">type</span>: <span class="y-s">card</span>
   <span class="y-k">card</span>:
     <span class="y-k">type</span>: <span class="y-s">history-graph</span>
     <span class="y-k">entities</span>:
@@ -1324,7 +1343,7 @@
       <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
     </aside>
   </div>
-</section><h2 class="grp" id="grp-more-life-on-the-island">More life on the island</h2><h2 class="grp" id="grp-seasons">Seasons</h2><h2 class="grp" id="grp-the-ground-shows-the-weather">The ground shows the weather</h2>
+</section><h2 class="grp">More life on the island</h2><h2 class="grp">Seasons</h2><h2 class="grp">The ground shows the weather</h2>
 </section>
 
 <section class="page" id="common">
@@ -1389,7 +1408,7 @@
 </tr>
 </tbody>
 </table></div>
-<div class="code"><button class="copy" type="button" aria-label="Copy">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
 <span class="y-k">weather_entity</span>: <span class="y-s">weather.home</span>
 <span class="y-k">card_mod</span>:
   <span class="y-k">style</span>: <span class="y-s">|</span>
@@ -1485,6 +1504,17 @@
 
 <script>
 (() => {
+  const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privat */ } };
+  // Hell / dunkel
+  document.getElementById('themebtn').addEventListener('click', () => {
+    const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    if (dark) document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
+    store('fwc-doc-theme', dark ? 'dark' : 'light');
+  });
+  // Sprache wechseln – an derselben Stelle der Seite bleiben
+  const ll = document.getElementById('langlink');
+  ll.addEventListener('click', (e) => { e.preventDefault(); store('fwc-doc-lang', 'de'); location.href = ll.getAttribute('href') + location.hash; });
+  if ('en' === 'de') store('fwc-doc-lang', 'de');
   // Kopieren der Code-Beispiele
   document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', () => {
     const t = b.parentElement.querySelector('code').innerText;
