@@ -87,7 +87,8 @@
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 11px; font-weight: 500; font-size: 15px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
   .btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .btn:hover { text-decoration: none; filter: brightness(1.08); }
-  .hero-img { border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); display: block; }
+  .hero-img { border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; line-height: 0; }
+  .hero-img img { display: block; width: 100%; height: auto; }
   .stats { display: flex; gap: 28px; margin-top: 28px; color: var(--muted); font-size: 14px; }
   .stats b { white-space: nowrap; display: block; color: var(--text); font-size: 22px; }
 
@@ -254,7 +255,7 @@
     </div>
     <div class="stats"><div><b>27</b>weather elements</div><div><b>DE · EN</b>languages</div><div><b>0 €</b>no API key needed</div></div>
   </div>
-  <img class="hero-img" src="img/designer.png" alt="The layout designer of the Flexible Weather Card">
+  <div class="hero-img"><img class="v-dk" src="img/designer.png" alt="The layout designer of the Flexible Weather Card"><img class="v-lt" src="img/light/designer.png" alt="The layout designer of the Flexible Weather Card"></div>
 </section>
 
 <section class="page" id="features">
