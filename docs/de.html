@@ -21,7 +21,7 @@
     --bg: #f6f7f9; --panel: #ffffff; --panel2: #f1f3f6; --line: #e2e5ea; --line2: #cdd2da; --text: #1b1e24; --muted: #59606c; --faint: #8a909b;
     --body: #2c3038; --soft: #3b404a;
     --accent: #f5b938; --accent-ink: #2a2006; --acc-bg: #fff3d4; --acc-fg: #8a5a00; --blue: #1a66d2; --code: #f6f7f9; --code-fg: #2c3038;
-    --chip-code: #eef0f3; --inline-code: #8a4b00; --quote: #f1f3f6; --lbl-bg: #e5efff; --shot-bg: #0b0d11; --shadow: 0 24px 60px rgba(20, 30, 50, .18);
+    --chip-code: #eef0f3; --inline-code: #8a4b00; --quote: #f1f3f6; --lbl-bg: #e5efff; --shot-bg: #e9ecf0; --shadow: 0 24px 60px rgba(20, 30, 50, .18);
     --y-k: #0b5cad; --y-s: #2f7d1f; --y-n: #b45309; --y-b: #8b2fc9; --y-c: #8a909b;
     --r: 14px; --side: 268px;
     color-scheme: light;
@@ -153,6 +153,7 @@
   .shots figure { margin: 0; min-width: 0; }
   .shots img { display: block; border-radius: 14px; border: 1px solid var(--line); background: var(--shot-bg); cursor: zoom-in; width: 100%; height: auto; }
   .shots:has(> figure:only-child) { display: block; }
+  :root:not([data-theme="dark"]) .v-dk, [data-theme="dark"] .v-lt { display: none !important; }
   .shots figure:only-child img { width: auto; max-width: 100%; max-height: 520px; }
   figcaption { color: var(--faint); font-size: 13px; margin-top: 6px; }
   .noshot { background: var(--panel); border: 1px dashed var(--line2); border-radius: 14px; padding: 34px 20px; color: var(--muted); text-align: center; width: 100%; }
@@ -711,7 +712,7 @@
 <section class="page" id="elements">
   <h2>Elemente</h2>
   <p class="lead">Jeder Baustein der Card ist ein Element. Jedes passt seinen Inhalt an die Größe an, die du ihm gibst. Hier findest du jedes Element mit Screenshots, was es zeigt, woher seine Daten kommen und alle Einstellungen – die Einstellungen stehen rechts, genau so, wie sie im Designer und in YAML heißen.</p>
-  <div class="ovs"><a class="ov" href="#el-header"><span class="ovimg"><img src="img/de/header.png" alt="" loading="lazy"></span><span class="ovn">Titel &amp; Datum</span><code>header</code></a><a class="ov" href="#el-current"><span class="ovimg"><img src="img/de/current.png" alt="" loading="lazy"></span><span class="ovn">Aktuelles Wetter</span><code>current</code></a><a class="ov" href="#el-weather3d"><span class="ovimg"><img src="img/de/weather3d.png" alt="" loading="lazy"></span><span class="ovn">3D Wetter</span><code>weather3d</code></a><a class="ov" href="#el-earth"><span class="ovimg"><img src="img/de/earth.png" alt="" loading="lazy"></span><span class="ovn">3D Erde</span><code>earth</code></a><a class="ov" href="#el-warnings"><span class="ovimg"><img src="img/de/warnings.png" alt="" loading="lazy"></span><span class="ovn">Wetterwarnungen</span><code>warnings</code></a><a class="ov" href="#el-temperature"><span class="ovimg"><img src="img/de/temperature.png" alt="" loading="lazy"></span><span class="ovn">Temperatur</span><code>temperature</code></a><a class="ov" href="#el-minmax"><span class="ovimg"><img src="img/de/minmax.png" alt="" loading="lazy"></span><span class="ovn">Min / Max heute</span><code>minmax</code></a><a class="ov" href="#el-humidity"><span class="ovimg"><img src="img/de/humidity.png" alt="" loading="lazy"></span><span class="ovn">Luftfeuchte</span><code>humidity</code></a><a class="ov" href="#el-pressure"><span class="ovimg"><img src="img/de/pressure.png" alt="" loading="lazy"></span><span class="ovn">Luftdruck</span><code>pressure</code></a><a class="ov" href="#el-wind"><span class="ovimg"><img src="img/de/wind.png" alt="" loading="lazy"></span><span class="ovn">Windkompass</span><code>wind</code></a><a class="ov" href="#el-visibility"><span class="ovimg"><img src="img/de/visibility.png" alt="" loading="lazy"></span><span class="ovn">Sichtweite</span><code>visibility</code></a><a class="ov" href="#el-precipitation"><span class="ovimg"><img src="img/de/precipitation.png" alt="" loading="lazy"></span><span class="ovn">Niederschlag</span><code>precipitation</code></a><a class="ov" href="#el-uv"><span class="ovimg"><img src="img/de/uv.png" alt="" loading="lazy"></span><span class="ovn">UV-Index</span><code>uv</code></a><a class="ov" href="#el-solar"><span class="ovimg"><img src="img/de/solar.png" alt="" loading="lazy"></span><span class="ovn">Solarstrahlung</span><code>solar</code></a><a class="ov" href="#el-pollen"><span class="ovimg"><img src="img/de/pollen.png" alt="" loading="lazy"></span><span class="ovn">Pollenflug</span><code>pollen</code></a><a class="ov" href="#el-report"><span class="ovimg"><img src="img/de/report.png" alt="" loading="lazy"></span><span class="ovn">Wetterbericht</span><code>report</code></a><a class="ov" href="#el-value"><span class="ovimg"><img src="img/de/value.png" alt="" loading="lazy"></span><span class="ovn">Messwert</span><code>value</code></a><a class="ov" href="#el-sun"><span class="ovimg"><img src="img/de/sun.png" alt="" loading="lazy"></span><span class="ovn">Sonnenstand 3D</span><code>sun</code></a><a class="ov" href="#el-sun_times"><span class="ovimg"><img src="img/de/sun_times.png" alt="" loading="lazy"></span><span class="ovn">Sonnenauf- &amp; -untergang</span><code>sun_times</code></a><a class="ov" href="#el-moon"><span class="ovimg"><img src="img/de/moon.png" alt="" loading="lazy"></span><span class="ovn">Mond</span><code>moon</code></a><a class="ov" href="#el-forecast_daily"><span class="ovimg"><img src="img/de/forecast_daily.png" alt="" loading="lazy"></span><span class="ovn">Tagesvorhersage</span><code>forecast_daily</code></a><a class="ov" href="#el-forecast_hourly"><span class="ovimg"><img src="img/de/forecast_hourly.png" alt="" loading="lazy"></span><span class="ovn">Stundenvorhersage</span><code>forecast_hourly</code></a><a class="ov" href="#el-chart"><span class="ovimg"><img src="img/de/chart.png" alt="" loading="lazy"></span><span class="ovn">Temp.- &amp; Luftfeuchteverlauf</span><code>chart</code></a><a class="ov" href="#el-radar"><span class="ovimg"><img src="img/de/radar.png" alt="" loading="lazy"></span><span class="ovn">Regenradar</span><code>radar</code></a><a class="ov" href="#el-sensor"><span class="ovimg"><img src="img/de/sensor.png" alt="" loading="lazy"></span><span class="ovn">Entität</span><code>sensor</code></a><a class="ov" href="#el-image"><span class="ovimg"><img src="img/de/image-windy.png" alt="" loading="lazy"></span><span class="ovn">Bild / iFrame</span><code>image</code></a><a class="ov" href="#el-card"><span class="ovimg"><span class="ovph">Beliebige Card</span></span><span class="ovn">HA-Karte</span><code>card</code></a></div>
+  <div class="ovs"><a class="ov" href="#el-header"><span class="ovimg"><img class="v-dk" src="img/de/header.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/header.png" alt="" loading="lazy"></span><span class="ovn">Titel &amp; Datum</span><code>header</code></a><a class="ov" href="#el-current"><span class="ovimg"><img class="v-dk" src="img/de/current.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/current.png" alt="" loading="lazy"></span><span class="ovn">Aktuelles Wetter</span><code>current</code></a><a class="ov" href="#el-weather3d"><span class="ovimg"><img class="v-dk" src="img/de/weather3d.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/weather3d.png" alt="" loading="lazy"></span><span class="ovn">3D Wetter</span><code>weather3d</code></a><a class="ov" href="#el-earth"><span class="ovimg"><img src="img/de/earth.png" alt="" loading="lazy"></span><span class="ovn">3D Erde</span><code>earth</code></a><a class="ov" href="#el-warnings"><span class="ovimg"><img class="v-dk" src="img/de/warnings.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/warnings.png" alt="" loading="lazy"></span><span class="ovn">Wetterwarnungen</span><code>warnings</code></a><a class="ov" href="#el-temperature"><span class="ovimg"><img class="v-dk" src="img/de/temperature.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/temperature.png" alt="" loading="lazy"></span><span class="ovn">Temperatur</span><code>temperature</code></a><a class="ov" href="#el-minmax"><span class="ovimg"><img class="v-dk" src="img/de/minmax.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/minmax.png" alt="" loading="lazy"></span><span class="ovn">Min / Max heute</span><code>minmax</code></a><a class="ov" href="#el-humidity"><span class="ovimg"><img class="v-dk" src="img/de/humidity.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/humidity.png" alt="" loading="lazy"></span><span class="ovn">Luftfeuchte</span><code>humidity</code></a><a class="ov" href="#el-pressure"><span class="ovimg"><img class="v-dk" src="img/de/pressure.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/pressure.png" alt="" loading="lazy"></span><span class="ovn">Luftdruck</span><code>pressure</code></a><a class="ov" href="#el-wind"><span class="ovimg"><img class="v-dk" src="img/de/wind.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/wind.png" alt="" loading="lazy"></span><span class="ovn">Windkompass</span><code>wind</code></a><a class="ov" href="#el-visibility"><span class="ovimg"><img class="v-dk" src="img/de/visibility.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/visibility.png" alt="" loading="lazy"></span><span class="ovn">Sichtweite</span><code>visibility</code></a><a class="ov" href="#el-precipitation"><span class="ovimg"><img class="v-dk" src="img/de/precipitation.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/precipitation.png" alt="" loading="lazy"></span><span class="ovn">Niederschlag</span><code>precipitation</code></a><a class="ov" href="#el-uv"><span class="ovimg"><img class="v-dk" src="img/de/uv.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/uv.png" alt="" loading="lazy"></span><span class="ovn">UV-Index</span><code>uv</code></a><a class="ov" href="#el-solar"><span class="ovimg"><img class="v-dk" src="img/de/solar.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/solar.png" alt="" loading="lazy"></span><span class="ovn">Solarstrahlung</span><code>solar</code></a><a class="ov" href="#el-pollen"><span class="ovimg"><img class="v-dk" src="img/de/pollen.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/pollen.png" alt="" loading="lazy"></span><span class="ovn">Pollenflug</span><code>pollen</code></a><a class="ov" href="#el-report"><span class="ovimg"><img class="v-dk" src="img/de/report.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/report.png" alt="" loading="lazy"></span><span class="ovn">Wetterbericht</span><code>report</code></a><a class="ov" href="#el-value"><span class="ovimg"><img class="v-dk" src="img/de/value.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/value.png" alt="" loading="lazy"></span><span class="ovn">Messwert</span><code>value</code></a><a class="ov" href="#el-sun"><span class="ovimg"><img class="v-dk" src="img/de/sun.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/sun.png" alt="" loading="lazy"></span><span class="ovn">Sonnenstand 3D</span><code>sun</code></a><a class="ov" href="#el-sun_times"><span class="ovimg"><img class="v-dk" src="img/de/sun_times.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/sun_times.png" alt="" loading="lazy"></span><span class="ovn">Sonnenauf- &amp; -untergang</span><code>sun_times</code></a><a class="ov" href="#el-moon"><span class="ovimg"><img class="v-dk" src="img/de/moon.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/moon.png" alt="" loading="lazy"></span><span class="ovn">Mond</span><code>moon</code></a><a class="ov" href="#el-forecast_daily"><span class="ovimg"><img class="v-dk" src="img/de/forecast_daily.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/forecast_daily.png" alt="" loading="lazy"></span><span class="ovn">Tagesvorhersage</span><code>forecast_daily</code></a><a class="ov" href="#el-forecast_hourly"><span class="ovimg"><img class="v-dk" src="img/de/forecast_hourly.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/forecast_hourly.png" alt="" loading="lazy"></span><span class="ovn">Stundenvorhersage</span><code>forecast_hourly</code></a><a class="ov" href="#el-chart"><span class="ovimg"><img class="v-dk" src="img/de/chart.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/chart.png" alt="" loading="lazy"></span><span class="ovn">Temp.- &amp; Luftfeuchteverlauf</span><code>chart</code></a><a class="ov" href="#el-radar"><span class="ovimg"><img src="img/de/radar.png" alt="" loading="lazy"></span><span class="ovn">Regenradar</span><code>radar</code></a><a class="ov" href="#el-sensor"><span class="ovimg"><img class="v-dk" src="img/de/sensor.png" alt="" loading="lazy"><img class="v-lt" src="img/de/light/sensor.png" alt="" loading="lazy"></span><span class="ovn">Entität</span><code>sensor</code></a><a class="ov" href="#el-image"><span class="ovimg"><img src="img/de/image-windy.png" alt="" loading="lazy"></span><span class="ovn">Bild / iFrame</span><code>image</code></a><a class="ov" href="#el-card"><span class="ovimg"><span class="ovph">Beliebige Card</span></span><span class="ovn">HA-Karte</span><code>card</code></a></div>
   <div class="md callout"><h3>Wischen</h3><p><em>Tagesvorhersage</em>, <em>Stundenvorhersage</em> und <em>Temp.- &amp; Luftfeuchteverlauf</em> laden mehr Daten, als sie zeigen (16 Tage / 48 Stunden). Wische mit dem Finger zur Seite – oder ziehe mit der Maus –, um die folgenden Tage oder Stunden zu sehen. Es gibt nichts einzuschalten und keine Scrollbalken. Die Option <code>days</code> / <code>hours</code> / <code>range</code> bestimmt, wie viel auf einmal sichtbar ist. Wenn du kein Wischen möchtest, setze <code>swipe: false</code> am Element in YAML.</p></div>
   <p class="noresult" id="noresult">Kein Element passt zu deiner Suche.</p>
   <h2 class="grp">Aktuell</h2>
@@ -723,7 +724,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/header.png" alt="Titel &amp; Datum – Titel mit Datum, Uhrzeit und dem aktuellen Wetter" loading="lazy"><figcaption>Titel mit Datum, Uhrzeit und dem aktuellen Wetter</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/header.png" alt="Titel &amp; Datum – Titel mit Datum, Uhrzeit und dem aktuellen Wetter" loading="lazy"><img class="v-lt" src="img/de/light/header.png" alt="Titel &amp; Datum – Titel mit Datum, Uhrzeit und dem aktuellen Wetter" loading="lazy"><figcaption>Titel mit Datum, Uhrzeit und dem aktuellen Wetter</figcaption></figure></div>
       <p>Eine Überschrift für die Card: Titel mit Datum und Uhrzeit. Auf Wunsch rechts das aktuelle Wettersymbol mit Temperatur.</p>
     </div>
     <aside class="el-opts">
@@ -741,7 +742,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/current.png" alt="Aktuelles Wetter – Darstellung mit Symbol" loading="lazy"><figcaption>Darstellung mit Symbol</figcaption></figure><figure><img src="img/de/current-scene.png" alt="Aktuelles Wetter – Wetterszene (display: scene)" loading="lazy"><figcaption>Wetterszene (<code>display: scene</code>)</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/current.png" alt="Aktuelles Wetter – Darstellung mit Symbol" loading="lazy"><img class="v-lt" src="img/de/light/current.png" alt="Aktuelles Wetter – Darstellung mit Symbol" loading="lazy"><figcaption>Darstellung mit Symbol</figcaption></figure><figure><img class="v-dk" src="img/de/current-scene.png" alt="Aktuelles Wetter – Wetterszene (display: scene)" loading="lazy"><img class="v-lt" src="img/de/light/current-scene.png" alt="Aktuelles Wetter – Wetterszene (display: scene)" loading="lazy"><figcaption>Wetterszene (<code>display: scene</code>)</figcaption></figure></div>
       <p>Das große „Jetzt“-Element: Temperatur, Wetterzustand, gefühlte Temperatur, Tief / Hoch des Tages und eine Zeile mit Details (Luftfeuchte, Wind, Regenwahrscheinlichkeit).</p>
 <p class="data"><span class="lbl">Daten</span> Wetter-Entität oder <code>sensors.temperature</code>; Tief / Hoch aus <code>sensors.temperature_min</code> / <code>temperature_max</code>, aus den Entitäten eines <code>minmax</code>-Elements, sonst aus der Vorhersage.</p>
 
@@ -769,7 +770,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/weather3d.png" alt="3D Wetter – Regen mit Glaskarten" loading="lazy"><figcaption>Regen mit Glaskarten</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/weather3d.png" alt="3D Wetter – Regen mit Glaskarten" loading="lazy"><img class="v-lt" src="img/de/light/weather3d.png" alt="3D Wetter – Regen mit Glaskarten" loading="lazy"><figcaption>Regen mit Glaskarten</figcaption></figure></div>
       <p>Ein animiertes <strong>3D-Diorama</strong> des aktuellen Wetters mit allen wichtigen Werten – die Szene bleibt ruhig und flach, nichts kippt mit Maus oder Finger.</p>
 <p>Was du siehst:</p>
 <ul>
@@ -850,7 +851,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/warnings.png" alt="Wetterwarnungen – Zwei aktive DWD-Warnungen" loading="lazy"><figcaption>Zwei aktive DWD-Warnungen</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/warnings.png" alt="Wetterwarnungen – Zwei aktive DWD-Warnungen" loading="lazy"><img class="v-lt" src="img/de/light/warnings.png" alt="Wetterwarnungen – Zwei aktive DWD-Warnungen" loading="lazy"><figcaption>Zwei aktive DWD-Warnungen</figcaption></figure></div>
       <p>Zeigt die aktiven Wetterwarnungen. Ein farbiges Abzeichen in der Überschrift zeigt, wie viele Warnungen aktiv sind (Farbe = höchste Warnstufe).</p>
 <p class="data"><span class="lbl">Daten</span> Entitäten von DWD Weather Warnings oder Meteoalarm (werden automatisch erkannt). Ohne Entität werden die DWD-Warnungen online über Bright Sky geladen (nur Deutschland).</p>
 
@@ -871,7 +872,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><figcaption>Mit Thermometer</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><img class="v-lt" src="img/de/light/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><figcaption>Mit Thermometer</figcaption></figure></div>
       <p>Die Temperatur als großer Wert mit optionalem <strong>Thermometer</strong>.</p>
     </div>
     <aside class="el-opts">
@@ -889,7 +890,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/minmax.png" alt="Min / Max heute – Tief und Hoch des Tages" loading="lazy"><figcaption>Tief und Hoch des Tages</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/minmax.png" alt="Min / Max heute – Tief und Hoch des Tages" loading="lazy"><img class="v-lt" src="img/de/light/minmax.png" alt="Min / Max heute – Tief und Hoch des Tages" loading="lazy"><figcaption>Tief und Hoch des Tages</figcaption></figure></div>
       <p>Tiefst- und Höchsttemperatur von heute, auf Wunsch mit der aktuellen Temperatur dazwischen markiert.</p>
 <p class="data"><span class="lbl">Daten</span> <code>min_entity</code> / <code>max_entity</code> (z. B. deine eigenen Min-/Max-Sensoren), sonst die Vorhersage. Ab 2 Zeilen werden die Uhrzeiten von Tief und Hoch angezeigt.</p>
 
@@ -912,7 +913,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/humidity.png" alt="Luftfeuchte – Ringanzeige und Säulenansicht" loading="lazy"><figcaption>Ringanzeige und Säulenansicht</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/humidity.png" alt="Luftfeuchte – Ringanzeige und Säulenansicht" loading="lazy"><img class="v-lt" src="img/de/light/humidity.png" alt="Luftfeuchte – Ringanzeige und Säulenansicht" loading="lazy"><figcaption>Ringanzeige und Säulenansicht</figcaption></figure></div>
       <p>Relative Luftfeuchte als Ringanzeige mit Einstufung (trocken … feucht) und dem Taupunkt.</p>
     </div>
     <aside class="el-opts">
@@ -930,7 +931,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/pressure.png" alt="Luftdruck – Ringanzeige und Säulenansicht" loading="lazy"><figcaption>Ringanzeige und Säulenansicht</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/pressure.png" alt="Luftdruck – Ringanzeige und Säulenansicht" loading="lazy"><img class="v-lt" src="img/de/light/pressure.png" alt="Luftdruck – Ringanzeige und Säulenansicht" loading="lazy"><figcaption>Ringanzeige und Säulenansicht</figcaption></figure></div>
       <p>Der Luftdruck auf einer Ringanzeige im gleichen Stil und in gleicher Größe wie <em>Luftfeuchte</em> – farbige Zonen (Tief … Hoch), Skalenstriche und ein Zeiger, der Wert in der Mitte. Daneben (breit) oder darunter (hoch): die Einstufung und die Abweichung vom Normaldruck (1013 hPa). Luftfeuchte und Luftdruck nebeneinander wirken so wie ein Paar.</p>
     </div>
     <aside class="el-opts">
@@ -948,7 +949,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/wind.png" alt="Windkompass – Kompass mit Richtung und Geschwindigkeit" loading="lazy"><figcaption>Kompass mit Richtung und Geschwindigkeit</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/wind.png" alt="Windkompass – Kompass mit Richtung und Geschwindigkeit" loading="lazy"><img class="v-lt" src="img/de/light/wind.png" alt="Windkompass – Kompass mit Richtung und Geschwindigkeit" loading="lazy"><figcaption>Kompass mit Richtung und Geschwindigkeit</figcaption></figure></div>
       <p>Ein Kompass mit Windrichtung, der Geschwindigkeit in der Mitte, Böen und der Beaufort-Skala.</p>
     </div>
     <aside class="el-opts">
@@ -966,7 +967,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/visibility.png" alt="Sichtweite – Landschaft, die im Dunst verschwindet" loading="lazy"><figcaption>Landschaft, die im Dunst verschwindet</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/visibility.png" alt="Sichtweite – Landschaft, die im Dunst verschwindet" loading="lazy"><img class="v-lt" src="img/de/light/visibility.png" alt="Sichtweite – Landschaft, die im Dunst verschwindet" loading="lazy"><figcaption>Landschaft, die im Dunst verschwindet</figcaption></figure></div>
       <p>Sichtweite in km / mi, gezeichnet als Landschaft, die umso mehr im Dunst verschwindet, je kürzer die Sicht ist.</p>
 <p class="data"><span class="lbl">Daten</span> Wetter-Entität, eigener Sensor oder Open-Meteo (viele Integrationen liefern den Wert nicht).</p>
     </div>
@@ -985,7 +986,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/precipitation.png" alt="Niederschlag – Regenmesser und Stundenbalken" loading="lazy"><figcaption>Regenmesser und Stundenbalken</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/precipitation.png" alt="Niederschlag – Regenmesser und Stundenbalken" loading="lazy"><img class="v-lt" src="img/de/light/precipitation.png" alt="Niederschlag – Regenmesser und Stundenbalken" loading="lazy"><figcaption>Regenmesser und Stundenbalken</figcaption></figure></div>
       <p>Die Regenmenge als <strong>Regenmesser</strong> mit Wellen, die Regenwahrscheinlichkeit und kleine Balken für die nächsten Stunden.</p>
     </div>
     <aside class="el-opts">
@@ -1003,7 +1004,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/uv.png" alt="UV-Index – Wert, Einstufung und Skala" loading="lazy"><figcaption>Wert, Einstufung und Skala</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/uv.png" alt="UV-Index – Wert, Einstufung und Skala" loading="lazy"><img class="v-lt" src="img/de/light/uv.png" alt="UV-Index – Wert, Einstufung und Skala" loading="lazy"><figcaption>Wert, Einstufung und Skala</figcaption></figure></div>
       <p>UV-Index mit Farbskala, einem Hinweis („Sonnenschutz nötig“) und dem heutigen Höchstwert.</p>
     </div>
     <aside class="el-opts">
@@ -1021,7 +1022,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/solar.png" alt="Solarstrahlung – Aktueller Wert und Tagessumme" loading="lazy"><figcaption>Aktueller Wert und Tagessumme</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/solar.png" alt="Solarstrahlung – Aktueller Wert und Tagessumme" loading="lazy"><img class="v-lt" src="img/de/light/solar.png" alt="Solarstrahlung – Aktueller Wert und Tagessumme" loading="lazy"><figcaption>Aktueller Wert und Tagessumme</figcaption></figure></div>
       <p>Die aktuelle Sonneneinstrahlung in W/m², die Tageskurve und die Tagessumme.</p>
 <p class="data"><span class="lbl">Daten</span> dein Sensor (<code>sensors.solar_radiation</code>) oder Open-Meteo.</p>
     </div>
@@ -1040,7 +1041,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/pollen.png" alt="Pollenflug – Belastung je Pflanze mit Tendenz" loading="lazy"><figcaption>Belastung je Pflanze mit Tendenz</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/pollen.png" alt="Pollenflug – Belastung je Pflanze mit Tendenz" loading="lazy"><img class="v-lt" src="img/de/light/pollen.png" alt="Pollenflug – Belastung je Pflanze mit Tendenz" loading="lazy"><figcaption>Belastung je Pflanze mit Tendenz</figcaption></figure></div>
       <p>Die Pollenbelastung je Pflanze als 4-stufiger Balken, nach Belastung sortiert, mit einer Einstufung als Text.</p>
 <p class="data"><span class="lbl">Daten</span> deine Pollensensoren (z. B. DWD Pollenflug) oder online über die Luftqualitäts-API von Open-Meteo (CAMS, nur Europa).</p>
     </div>
@@ -1059,7 +1060,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/report.png" alt="Wetterbericht – Erzeugter Bericht mit Tages-Reitern" loading="lazy"><figcaption>Erzeugter Bericht mit Tages-Reitern</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/report.png" alt="Wetterbericht – Erzeugter Bericht mit Tages-Reitern" loading="lazy"><img class="v-lt" src="img/de/light/report.png" alt="Wetterbericht – Erzeugter Bericht mit Tages-Reitern" loading="lazy"><figcaption>Erzeugter Bericht mit Tages-Reitern</figcaption></figure></div>
       <p>Ein Wetterbericht als Text, mit Reitern für heute, morgen und übermorgen.</p>
 <p class="data"><span class="lbl">Daten</span> ein Textsensor (z. B. der Wetterbericht-Sensor des DWD, Attribut <code>data</code>); ohne Sensor wird der Text <strong>aus der Vorhersage erzeugt</strong>.</p>
     </div>
@@ -1078,7 +1079,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/value.png" alt="Messwert – Drei Messwerte" loading="lazy"><figcaption>Drei Messwerte</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/value.png" alt="Messwert – Drei Messwerte" loading="lazy"><img class="v-lt" src="img/de/light/value.png" alt="Messwert – Drei Messwerte" loading="lazy"><figcaption>Drei Messwerte</figcaption></figure></div>
       <p>Eine Zahl mit Symbol – ideal für kleine Zusatzwerte neben den großen Elementen.</p>
     </div>
     <aside class="el-opts">
@@ -1096,7 +1097,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/sun.png" alt="Sonnenstand 3D – Himmelskuppel mit 3D-Insel und Werten" loading="lazy"><figcaption>Himmelskuppel mit 3D-Insel und Werten</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/sun.png" alt="Sonnenstand 3D – Himmelskuppel mit 3D-Insel und Werten" loading="lazy"><img class="v-lt" src="img/de/light/sun.png" alt="Sonnenstand 3D – Himmelskuppel mit 3D-Insel und Werten" loading="lazy"><figcaption>Himmelskuppel mit 3D-Insel und Werten</figcaption></figure></div>
       <p>Eine 3D-Himmelskuppel mit der Bahn der Sonne (und nachts dem Mond), basierend auf meiner <em>Sun Position Card</em>. Wolken, Regen, Schnee und Blitze des aktuellen Wetters können in der Kuppel angezeigt werden.</p>
 <p class="data"><span class="lbl">Daten</span> <code>sun.sun</code> (oder <code>sun_entity</code>), sonst aus deinem HA-Standort berechnet.</p>
     </div>
@@ -1115,7 +1116,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/sun_times.png" alt="Sonnenauf- &amp; -untergang – Sonnenbogen und Tageslänge" loading="lazy"><figcaption>Sonnenbogen und Tageslänge</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/sun_times.png" alt="Sonnenauf- &amp; -untergang – Sonnenbogen und Tageslänge" loading="lazy"><img class="v-lt" src="img/de/light/sun_times.png" alt="Sonnenauf- &amp; -untergang – Sonnenbogen und Tageslänge" loading="lazy"><figcaption>Sonnenbogen und Tageslänge</figcaption></figure></div>
       <p>Ein kleiner Sonnenbogen mit Sonnenaufgang, Sonnenuntergang, Tageslänge und verbleibendem Tageslicht. Nachts zeigt eine blasse Sonne am Horizont, wo die Sonne als Nächstes aufgeht (hier kein Mond – der Mond hat sein eigenes Element).</p>
     </div>
     <aside class="el-opts">
@@ -1133,7 +1134,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/moon.png" alt="Mond – Phase, Beleuchtung, Mondauf- / -untergang" loading="lazy"><figcaption>Phase, Beleuchtung, Mondauf- / -untergang</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/moon.png" alt="Mond – Phase, Beleuchtung, Mondauf- / -untergang" loading="lazy"><img class="v-lt" src="img/de/light/moon.png" alt="Mond – Phase, Beleuchtung, Mondauf- / -untergang" loading="lazy"><figcaption>Phase, Beleuchtung, Mondauf- / -untergang</figcaption></figure></div>
       <p>Der Mond in seiner echten Phase mit Beleuchtung, Mondauf- / -untergang und dem nächsten Voll- / Neumond.</p>
 <p class="data"><span class="lbl">Daten</span> <code>sensor.moon_phase</code> (oder <code>moon_entity</code>) für die Phase; Beleuchtung und Uhrzeiten werden berechnet.</p>
     </div>
@@ -1152,7 +1153,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/forecast_daily.png" alt="Tagesvorhersage – Spalten" loading="lazy"><figcaption>Spalten</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/forecast_daily.png" alt="Tagesvorhersage – Spalten" loading="lazy"><img class="v-lt" src="img/de/light/forecast_daily.png" alt="Tagesvorhersage – Spalten" loading="lazy"><figcaption>Spalten</figcaption></figure></div>
       <p>Die Vorhersage für die nächsten Tage. Zwei Ansichten:</p>
 <ul>
 <li><strong>Liste</strong> – eine Zeile pro Tag: Symbol, Regenwahrscheinlichkeit, Tief, ein Temperaturbalken, Hoch.</li>
@@ -1189,7 +1190,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/forecast_hourly.png" alt="Stundenvorhersage – Stundendiagramm (show_chart: true)" loading="lazy"><figcaption>Stundendiagramm (<code>show_chart: true</code>)</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/forecast_hourly.png" alt="Stundenvorhersage – Stundendiagramm (show_chart: true)" loading="lazy"><img class="v-lt" src="img/de/light/forecast_hourly.png" alt="Stundenvorhersage – Stundendiagramm (show_chart: true)" loading="lazy"><figcaption>Stundendiagramm (<code>show_chart: true</code>)</figcaption></figure></div>
       <p>Die nächsten Stunden als Reihe aus Symbolen und Temperaturen. Mit <code>show_chart</code> wird daraus ein Temperaturdiagramm wie bei der Tagesvorhersage.</p>
 <p><strong>Wischen:</strong> Es werden bis zu <strong>48 Stunden</strong> geladen, <code>hours</code> ist die Zahl der sichtbaren Stunden – wische, um spätere Stunden zu sehen.</p>
     </div>
@@ -1208,7 +1209,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/chart.png" alt="Temp.- &amp; Luftfeuchteverlauf – Temperaturkurve mit Regenbalken" loading="lazy"><figcaption>Temperaturkurve mit Regenbalken</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/chart.png" alt="Temp.- &amp; Luftfeuchteverlauf – Temperaturkurve mit Regenbalken" loading="lazy"><img class="v-lt" src="img/de/light/chart.png" alt="Temp.- &amp; Luftfeuchteverlauf – Temperaturkurve mit Regenbalken" loading="lazy"><figcaption>Temperaturkurve mit Regenbalken</figcaption></figure></div>
       <p>Ein Liniendiagramm der Temperatur (auf Wunsch mit Luftfeuchte) über die nächsten Stunden oder Tage, mit Regenbalken und einer „Jetzt“-Markierung.</p>
 <p><strong>Wischen:</strong> Das Diagramm enthält bis zu 48 Stunden (oder 16 Tage); <code>range</code> ist der sichtbare Ausschnitt.</p>
     </div>
@@ -1246,7 +1247,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img src="img/de/sensor.png" alt="Entität – Zwei Sensoren" loading="lazy"><figcaption>Zwei Sensoren</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/sensor.png" alt="Entität – Zwei Sensoren" loading="lazy"><img class="v-lt" src="img/de/light/sensor.png" alt="Entität – Zwei Sensoren" loading="lazy"><figcaption>Zwei Sensoren</figcaption></figure></div>
       <p>Eine kleine Kachel für jede beliebige Home-Assistant-Entität (Schalter, Licht, Sensor, …).</p>
     </div>
     <aside class="el-opts">

@@ -8,7 +8,7 @@
 - 3D earth: wind streams are clearly visible on the day side too – there every line gets a thin dark edge and stronger yellow / orange, so it stands out over bright clouds, snow and deserts. The night side stays as before.
 
 ### Documentation
-- New **HTML documentation** in English and German (`docs/index.html`, `docs/de.html`, also on GitHub Pages): features, installation, layout designer, configuration, data sources and every element with screenshots, explanation and all settings, with search. Light mode by default, dark mode and language can be switched at the top right (the choice is remembered; German browsers open the German page on the first visit).
+- New **HTML documentation** in English and German (`docs/index.html`, `docs/de.html`, also on GitHub Pages): features, installation, layout designer, configuration, data sources and every element with screenshots, explanation and all settings, with search. Light mode by default, dark mode and language can be switched at the top right – the screenshots switch between light and dark too (the choice is remembered; German browsers open the German page on the first visit).
 - New German element reference `docs/elements.de.md`.
 - README: HACS badge changed to *Custom* – the card is installed as a custom repository in HACS (not yet in the default list).
 
