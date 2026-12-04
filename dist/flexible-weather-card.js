@@ -17,7 +17,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.3";
+const CARD_VERSION = "v_2.4";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {
@@ -57,7 +57,7 @@ const FWC_I18N = {
       uv: 'UV-Skala mit Schutzhinweis', sun: '3D-Kuppel mit Sonnen- und Mondbahn', sun_times: 'Tagbogen mit Tageslänge',
       moon: 'Mondphase, Beleuchtung, Auf-/Untergang', forecast_daily: 'Mehrere Tage als Liste oder Spalten',
       forecast_hourly: 'Die nächsten Stunden', chart: 'Kurven mit Niederschlagsbalken', warnings: 'DWD, Meteoalarm oder online',
-      value: 'Einzelner Wert, frei wählbar', sensor: 'Beliebige HA-Entität, schaltbar', image: 'Bild, GIF oder iFrame',
+      value: 'Ein oder mehrere Werte, frei wählbar', sensor: 'Beliebige HA-Entität, schaltbar', image: 'Bild, GIF oder iFrame',
       card: 'Beliebige Lovelace-Karte einbetten', solar: 'Globalstrahlung in W/m² mit Tageskurve', pollen: 'Belastung je Pollenart',
       report: 'Wetterbericht als Text (DWD oder automatisch)', radar: 'Animiertes Regenradar (online)', weather3d: 'Animiertes 3D-Diorama mit allen Werten', earth: 'Erdkugel mit Satellitenwolken, Tag/Nacht und Radar (online)',
     },
@@ -122,7 +122,7 @@ const FWC_I18N = {
       uv: 'UV scale with protection hint', sun: '3D dome with sun and moon path', sun_times: 'Day arc with day length',
       moon: 'Moon phase, illumination, rise/set', forecast_daily: 'Several days as list or columns',
       forecast_hourly: 'The next hours', chart: 'Curves with precipitation bars', warnings: 'DWD, Meteoalarm or online',
-      value: 'Single value of your choice', sensor: 'Any HA entity, toggleable', image: 'Image, GIF or iFrame',
+      value: 'One or more values of your choice', sensor: 'Any HA entity, toggleable', image: 'Image, GIF or iFrame',
       card: 'Embed any Lovelace card', solar: 'Global radiation in W/m² with day curve', pollen: 'Load per pollen type',
       report: 'Weather report as text (DWD or automatic)', radar: 'Animated rain radar (online)', weather3d: 'Animated 3D diorama with all values', earth: 'Globe with satellite clouds, day/night and radar (online)',
     },
@@ -4288,31 +4288,40 @@ const FWC_EL = (() => {
   TYPES.value = {
     group: 'measure', icon: 'mdi:numeric', w: 2, h: 1, minW: 1, minH: 1, titled: false, accent: 'var(--primary-color)',
     fields: [
-      F.select('metric', 'f.metric', FWC_FIELDS, 'humidity'),
+      // „+“ neben der Auswahl fügt weitere Messwerte hinzu (values) – sie stehen nebeneinander in derselben Kachel
+      { ...F.select('metric', 'f.metric', FWC_FIELDS, 'humidity'), more: 'values' },
       F.entity('entity', 'f.value_entity', { domain: ['sensor', 'input_number'], inherit: fromSensors(el => el.metric || 'humidity') }),
+      { key: 'values', type: 'values', label: 'f.more_values', options: FWC_FIELDS, domain: ['sensor', 'input_number'] },
       F.text('icon', 'f.icon', '', 'mdi:…'),
       F.num('decimals', 'f.decimals', null, 0, 3),
       F.bool('temp_colors', 'f.temp_colors_value', false),
     ],
-    needs: (el) => ({ fields: { [el.metric || 'humidity']: 1 } }),
+    items: (el) => [{ metric: el.metric || 'humidity', entity: el.entity, icon: el.icon, main: true },
+      ...(Array.isArray(el.values) ? el.values.filter(x => x && x.metric) : [])],
+    needs: (el) => ({ fields: Object.fromEntries(TYPES.value.items(el).map(x => [x.metric, 1])) }),
     entity: (el, m) => el.entity || (m.cur[el.metric || 'humidity'] || {}).e,
     render(el, m, ctx) {
-      const metric = el.metric || 'humidity';
-      const v = valOf(ctx, el, m, metric);
-      const name = el.title || ctx.t(`metric.${metric}`);
-      let txt = '–', u = '';
-      if (v) {
-        if (metric === 'wind_bearing') { txt = `${ctx.t('compass')[Math.round(v.v / 22.5) % 16]}`; u = `${Math.round(v.v)}°`; } else {
-          const dd = el.decimals !== undefined && el.decimals !== null && el.decimals !== '' ? el.decimals : (Math.abs(v.v) < 10 && !['humidity', 'cloud_coverage', 'precipitation_probability', 'pressure'].includes(metric) ? 1 : 0);
-          txt = ctx.f.num(v.v, dd); u = v.u;
+      const items = TYPES.value.items(el);
+      const one = (it) => {
+        const metric = it.metric;
+        const v = valOf(ctx, { entity: it.entity }, m, metric);
+        const name = (it.main && el.title) || it.name || ctx.t(`metric.${metric}`);
+        let txt = '–', u = '';
+        if (v) {
+          if (metric === 'wind_bearing') { txt = `${ctx.t('compass')[Math.round(v.v / 22.5) % 16]}`; u = `${Math.round(v.v)}°`; } else {
+            const dd = el.decimals !== undefined && el.decimals !== null && el.decimals !== '' ? el.decimals : (Math.abs(v.v) < 10 && !['humidity', 'cloud_coverage', 'precipitation_probability', 'pressure'].includes(metric) ? 1 : 0);
+            txt = ctx.f.num(v.v, dd); u = v.u;
+          }
         }
-      }
-      const isT = ['temperature', 'apparent_temperature', 'dew_point'].includes(metric);
-      const color = el.temp_colors && v && isT ? U.tempColor(U.toC(v.v, v.u)) : '';
-      return html`<div class="tile-row">
-        <span class="tile-ic"><ha-icon .icon=${el.icon || METRIC_ICONS[metric] || 'mdi:information-outline'}></ha-icon></span>
-        <span class="tile-txt"><span class="tile-name">${name}</span><span class="tile-val" style="${color ? `color:${color}` : ''}">${txt}${u ? html`<span class="u">${u}</span>` : ''}</span></span>
-      </div>`;
+        const isT = ['temperature', 'apparent_temperature', 'dew_point'].includes(metric);
+        const color = el.temp_colors && v && isT ? U.tempColor(U.toC(v.v, v.u)) : '';
+        return html`<div class="tile-row">
+          <span class="tile-ic"><ha-icon .icon=${it.icon || METRIC_ICONS[metric] || 'mdi:information-outline'}></ha-icon></span>
+          <span class="tile-txt"><span class="tile-name">${name}</span><span class="tile-val" style="${color ? `color:${color}` : ''}">${txt}${u ? html`<span class="u">${u}</span>` : ''}</span></span>
+        </div>`;
+      };
+      if (items.length === 1) return one(items[0]);
+      return html`<div class="vals" style="--n:${items.length}">${items.map(one)}</div>`;
     },
   };
 
@@ -5925,6 +5934,16 @@ const FWC_EL = (() => {
     .tile-val { font-size: calc(clamp(14px, 30cqh, 22px) * var(--fwc-scale, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
     .tile-val.small { font-size: calc(clamp(13px, 24cqh, 16px) * var(--fwc-scale, 1)); }
     .tile-val .u { font-size: .7em; }
+    /* mehrere Messwerte in einer Kachel: nebeneinander, bei wenig Breite in weiteren Zeilen */
+    .vals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)); gap: 8px 12px; align-content: center; height: 100%; min-width: 0; overflow: hidden; }
+    .vals .tile-row { height: auto; gap: 8px; }
+    /* Größen nicht an der Elementhöhe ausrichten – sonst werden umgebrochene Zeilen zu groß */
+    .vals .tile-ic { width: 34px; height: 34px; }
+    .vals .tile-ic ha-icon { --mdc-icon-size: 20px; }
+    .vals .tile-val { font-size: calc(17px * var(--fwc-scale, 1)); }
+    /* schmale Kachel: zwei Spalten ohne Symbole, damit die Werte lesbar bleiben */
+    @container (max-width: 280px) { .vals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; } .vals .tile-ic { display: none; } }
+    @container (max-width: 130px) { .vals { grid-template-columns: minmax(0, 1fr); } }
     @container (max-width: 110px) { .tile-ic { display: none; } }
     @container (min-height: 100px) and (max-width: 160px) { .tile-row { flex-direction: column; justify-content: center; text-align: center; } .tile-txt { align-items: center; } }
 
@@ -6292,6 +6311,7 @@ class FlexibleWeatherCard extends LitElement {
       Object.keys(e).forEach((k) => { if ((k === 'entity' || k.endsWith('_entity')) && typeof e[k] === 'string') ids.add(e[k]); });
       if (e.type === 'moon' && !e.entity) ids.add(c.moon_entity || 'sensor.moon_phase');
       (e.entities || []).forEach(v => ids.add(v));
+      if (Array.isArray(e.values)) e.values.forEach(v => v && typeof v.entity === 'string' && ids.add(v.entity));
     });
     if (!(c.warning_entities || []).length && this._elements.some(e => e.type === 'warnings' && !(e.entities || []).length) && this.hass) {
       FWC_MODEL.autoWarningEntities(this.hass).forEach(v => ids.add(v));
@@ -6937,7 +6957,7 @@ const FWC_F_I18N = {
       range: 'Zeitraum', show_precip_bars: 'Niederschlagsbalken', show_values: 'Werte beschriften', show_now: 'Jetzt-Markierung',
       warn_entities: 'Warn-Entitäten (leer = automatisch)', warn_online: 'Online-Warnungen (DWD), wenn keine Entität', warn_max: 'Maximal anzeigen',
       warn_expanded: 'Details sofort aufklappen', hide_when_empty: 'Ausblenden, wenn keine Warnung', show_region: 'Region anzeigen', metric: 'Messwert',
-      value_entity: 'Eigener Sensor (optional)', icon: 'Icon', temp_colors_value: 'Farbe nach Temperatur', entity: 'Entität', name: 'Name', tap: 'Antippen',
+      value_entity: 'Eigener Sensor (optional)', more_values: 'Weitere Messwerte', add_value: 'Messwert hinzufügen', remove_value: 'Messwert entfernen', value_n: 'Messwert {n}', icon: 'Icon', temp_colors_value: 'Farbe nach Temperatur', entity: 'Entität', name: 'Name', tap: 'Antippen',
       url: 'URL (Bild, GIF oder Webseite)', image_mode: 'Art', fit: 'Einpassen', refresh: 'Neu laden alle', card_config: 'Karten-Konfiguration',
       series: 'Kurven', show_temp_line: 'Temperaturkurven (Max / Min)', show_humidity_line: 'Luftfeuchte-Kurve', show_rain_bars: 'Niederschlag als Balken',
       solar_entity: 'Strahlungs-Sensor (optional)', show_curve: 'Tageskurve', show_sum: 'Tagessumme', solar_max: 'Skala bis',
@@ -6983,7 +7003,7 @@ const FWC_F_I18N = {
       range: 'Range', show_precip_bars: 'Precipitation bars', show_values: 'Label values', show_now: 'Now marker',
       warn_entities: 'Warning entities (empty = automatic)', warn_online: 'Online warnings (DWD) if no entity', warn_max: 'Show at most',
       warn_expanded: 'Expand details', hide_when_empty: 'Hide when there is no warning', show_region: 'Show region', metric: 'Measurement',
-      value_entity: 'Own sensor (optional)', icon: 'Icon', temp_colors_value: 'Color by temperature', entity: 'Entity', name: 'Name', tap: 'Tap',
+      value_entity: 'Own sensor (optional)', more_values: 'More values', add_value: 'Add value', remove_value: 'Remove value', value_n: 'Value {n}', icon: 'Icon', temp_colors_value: 'Color by temperature', entity: 'Entity', name: 'Name', tap: 'Tap',
       url: 'URL (image, GIF or web page)', image_mode: 'Type', fit: 'Fit', refresh: 'Reload every', card_config: 'Card configuration',
       series: 'Curves', show_temp_line: 'Temperature curves (max / min)', show_humidity_line: 'Humidity curve', show_rain_bars: 'Precipitation as bars',
       solar_entity: 'Radiation sensor (optional)', show_curve: 'Day curve', show_sum: 'Day total', solar_max: 'Scale to',
@@ -7549,8 +7569,37 @@ const FWC_F_I18N = {
         case 'select': {
           const opts = f.options.map(o => [o, this._o(f.key === 'metric' && el.type === 'temperature' ? 'temp_metric' : f.key, o)]);
           const cur = val ?? f.def;
+          if (f.more) {
+            // Auswahl mit „+“ rechts: weiteren Wert in dieselbe Kachel aufnehmen
+            const add = () => {
+              const list = Array.isArray(el[f.more]) ? el[f.more] : [];
+              const used = new Set([cur, ...list.map(x => x.metric)]);
+              this._patchEl(el.id, { [f.more]: [...list, { metric: f.options.find(o => !used.has(o)) || f.options[0] }] });
+            };
+            return html`<div class="field"><span>${label}</span><div class="sel-more">
+              <select @change=${e => set(e.target.value)}>${opts.map(([v, l]) => html`<option value=${v} ?selected=${v === cur}>${l}</option>`)}</select>
+              <button class="more-btn" title=${this._f('f.add_value')} aria-label=${this._f('f.add_value')} @click=${add}><ha-icon icon="mdi:plus"></ha-icon></button>
+            </div></div>`;
+          }
           if (opts.length <= 4 && opts.every(o => String(o[1]).length < 14)) return html`<div class="field"><span>${label}</span>${this._seg(opts, cur, v => set(v), true)}</div>`;
           return html`<div class="field"><span>${label}</span><select @change=${e => set(e.target.value)}>${opts.map(([v, l]) => html`<option value=${v} ?selected=${v === cur}>${l}</option>`)}</select></div>`;
+        }
+        case 'values': {
+          // weitere Messwerte: je Zeile Auswahl, Entfernen-Knopf und optional ein eigener Sensor
+          const list = Array.isArray(val) ? val : [];
+          if (!list.length) return '';
+          const put = (i, patch) => {
+            const next = list.map((x, j) => (j === i ? { ...x, ...patch } : x)).map(x => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== '')));
+            set(next);
+          };
+          const del = (i) => { const next = list.filter((_, j) => j !== i); set(next.length ? next : undefined); };
+          return html`<div class="more-list">${list.map((it, i) => html`<div class="more-item">
+            <div class="field"><span>${this._f('f.value_n').replace('{n}', i + 2)}</span><div class="sel-more">
+              <select @change=${e => put(i, { metric: e.target.value })}>${f.options.map(o => html`<option value=${o} ?selected=${o === it.metric}>${this._o('metric', o)}</option>`)}</select>
+              <button class="more-btn del" title=${this._f('f.remove_value')} aria-label=${this._f('f.remove_value')} @click=${() => del(i)}><ha-icon icon="mdi:close"></ha-icon></button>
+            </div></div>
+            ${this._entityField(this._f('f.value_entity'), it.entity, v => put(i, { entity: v || undefined }), { domain: f.domain }, false, ((this._cfg && this._cfg.sensors) || {})[it.metric] || null)}
+          </div>`)}</div>`;
         }
         case 'hint': return html`<div class="field"><em class="hint"><ha-icon icon="mdi:information-outline"></ha-icon>${label}</em></div>`;
         case 'text': return html`<div class="field"><span>${label}</span><input type="text" .value=${val || ''} placeholder=${f.placeholder || ''} @change=${e => set(e.target.value.trim() || undefined)}></div>`;
@@ -7870,6 +7919,15 @@ const FWC_F_I18N = {
           display: flex; flex-direction: column; align-items: center; gap: 8px; }
         .canvas-empty ha-icon { --mdc-icon-size: 34px; color: var(--ed-accent); }
 
+        .sel-more { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+        .sel-more select { flex: 1; min-width: 0; }
+        .more-btn { flex-shrink: 0; width: 36px; border-radius: 9px; border: 1px solid var(--ed-line); background: var(--ed-bg); color: var(--ed-accent); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .more-btn:hover { border-color: var(--ed-accent); }
+        .more-btn.del { color: var(--secondary-text-color); }
+        .more-btn ha-icon { --mdc-icon-size: 18px; }
+        .more-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+        .more-item { padding: 10px 10px 0; border: 1px solid var(--ed-line); border-radius: 10px; }
+        .more-item .field:last-child { margin-bottom: 10px; }
         .sub-box { margin-top: 12px; padding: 10px 12px 4px; border: 1px solid var(--ed-line); border-radius: 12px; background: var(--ed-bg); }
         .sub-title { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; opacity: .8; margin-bottom: 10px; }
         .sub-title ha-icon { --mdc-icon-size: 15px; color: var(--ed-accent); }

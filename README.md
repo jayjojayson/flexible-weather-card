@@ -417,7 +417,7 @@ The card uses the Home Assistant theme variables (`--ha-card-background`, `--ha-
 | --- | --- |
 | `--fwc-tile-background` | Background of the element tiles |
 
-### CSS elements you can target with card-mod
+### CSS elements you can target with UIX
 
 | Selector | Description |
 | --- | --- |
@@ -432,7 +432,7 @@ The card uses the Home Assistant theme variables (`--ha-card-background`, `--ha-
 ```yaml
 type: custom:flexible-weather-card
 weather_entity: weather.home
-card_mod:
+uix:
   style: |
     .fwc-el.t-current {
       background: linear-gradient(135deg, rgba(3,169,244,.25), transparent);
@@ -441,6 +441,10 @@ card_mod:
       color: dodgerblue;
     }
 ```
+
+Styling uses [UI eXtension (UIX)](https://uix.lf.technology/) – the successor of card-mod, which is no longer developed. Install it as described in the [UIX quick start](https://uix.lf.technology/quick-start).
+
+> **Still using card-mod?** The same styles work with the old key `card_mod:` instead of `uix:`. UIX also understands `card_mod:`, so existing configurations keep working after switching to UIX – but `uix:` wins if both are set.
 
 ---
 

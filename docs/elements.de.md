@@ -379,7 +379,7 @@ Ein Wetterbericht als Text, mit Reitern für heute, morgen und übermorgen.
 
 ## `value` – Messwert
 
-Eine Zahl mit Symbol – ideal für kleine Zusatzwerte neben den großen Elementen.
+Eine Zahl mit Symbol – ideal für kleine Zusatzwerte neben den großen Elementen. Mit dem **+** neben *Messwert* im Designer fügst du weitere Werte in dieselbe Kachel ein; sie stehen nebeneinander (in schmalen Kacheln zweispaltig ohne Symbole).
 
 **Standardgröße:** 2×1
 
@@ -390,6 +390,20 @@ Eine Zahl mit Symbol – ideal für kleine Zusatzwerte neben den großen Element
 | `icon` | *(automatisch)* | Eigenes Symbol, z. B. `mdi:water` |
 | `decimals` | *(automatisch)* | Nachkommastellen (0–3) |
 | `temp_colors` | `false` | Wert nach Temperatur einfärben (bei Temperaturwerten) |
+| `values` | *(keine)* | **Weitere Messwerte** in derselben Kachel – eine Liste aus `metric` (und optional `entity`, `icon`, `name`). Im Designer: **+** neben *Messwert* fügt einen hinzu, **×** entfernt ihn. `decimals` und `temp_colors` gelten für alle Werte |
+
+```yaml
+- type: value
+  metric: humidity
+  values:
+    - metric: dew_point
+    - metric: pressure
+  temp_colors: true
+  x: 0
+  y: 0
+  w: 6
+  h: 1
+```
 
 ---
 

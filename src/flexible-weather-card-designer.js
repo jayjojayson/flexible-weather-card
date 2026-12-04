@@ -73,7 +73,7 @@ const FWC_F_I18N = {
       range: 'Zeitraum', show_precip_bars: 'Niederschlagsbalken', show_values: 'Werte beschriften', show_now: 'Jetzt-Markierung',
       warn_entities: 'Warn-Entitäten (leer = automatisch)', warn_online: 'Online-Warnungen (DWD), wenn keine Entität', warn_max: 'Maximal anzeigen',
       warn_expanded: 'Details sofort aufklappen', hide_when_empty: 'Ausblenden, wenn keine Warnung', show_region: 'Region anzeigen', metric: 'Messwert',
-      value_entity: 'Eigener Sensor (optional)', icon: 'Icon', temp_colors_value: 'Farbe nach Temperatur', entity: 'Entität', name: 'Name', tap: 'Antippen',
+      value_entity: 'Eigener Sensor (optional)', more_values: 'Weitere Messwerte', add_value: 'Messwert hinzufügen', remove_value: 'Messwert entfernen', value_n: 'Messwert {n}', icon: 'Icon', temp_colors_value: 'Farbe nach Temperatur', entity: 'Entität', name: 'Name', tap: 'Antippen',
       url: 'URL (Bild, GIF oder Webseite)', image_mode: 'Art', fit: 'Einpassen', refresh: 'Neu laden alle', card_config: 'Karten-Konfiguration',
       series: 'Kurven', show_temp_line: 'Temperaturkurven (Max / Min)', show_humidity_line: 'Luftfeuchte-Kurve', show_rain_bars: 'Niederschlag als Balken',
       solar_entity: 'Strahlungs-Sensor (optional)', show_curve: 'Tageskurve', show_sum: 'Tagessumme', solar_max: 'Skala bis',
@@ -119,7 +119,7 @@ const FWC_F_I18N = {
       range: 'Range', show_precip_bars: 'Precipitation bars', show_values: 'Label values', show_now: 'Now marker',
       warn_entities: 'Warning entities (empty = automatic)', warn_online: 'Online warnings (DWD) if no entity', warn_max: 'Show at most',
       warn_expanded: 'Expand details', hide_when_empty: 'Hide when there is no warning', show_region: 'Show region', metric: 'Measurement',
-      value_entity: 'Own sensor (optional)', icon: 'Icon', temp_colors_value: 'Color by temperature', entity: 'Entity', name: 'Name', tap: 'Tap',
+      value_entity: 'Own sensor (optional)', more_values: 'More values', add_value: 'Add value', remove_value: 'Remove value', value_n: 'Value {n}', icon: 'Icon', temp_colors_value: 'Color by temperature', entity: 'Entity', name: 'Name', tap: 'Tap',
       url: 'URL (image, GIF or web page)', image_mode: 'Type', fit: 'Fit', refresh: 'Reload every', card_config: 'Card configuration',
       series: 'Curves', show_temp_line: 'Temperature curves (max / min)', show_humidity_line: 'Humidity curve', show_rain_bars: 'Precipitation as bars',
       solar_entity: 'Radiation sensor (optional)', show_curve: 'Day curve', show_sum: 'Day total', solar_max: 'Scale to',
@@ -685,8 +685,37 @@ const FWC_F_I18N = {
         case 'select': {
           const opts = f.options.map(o => [o, this._o(f.key === 'metric' && el.type === 'temperature' ? 'temp_metric' : f.key, o)]);
           const cur = val ?? f.def;
+          if (f.more) {
+            // Auswahl mit „+“ rechts: weiteren Wert in dieselbe Kachel aufnehmen
+            const add = () => {
+              const list = Array.isArray(el[f.more]) ? el[f.more] : [];
+              const used = new Set([cur, ...list.map(x => x.metric)]);
+              this._patchEl(el.id, { [f.more]: [...list, { metric: f.options.find(o => !used.has(o)) || f.options[0] }] });
+            };
+            return html`<div class="field"><span>${label}</span><div class="sel-more">
+              <select @change=${e => set(e.target.value)}>${opts.map(([v, l]) => html`<option value=${v} ?selected=${v === cur}>${l}</option>`)}</select>
+              <button class="more-btn" title=${this._f('f.add_value')} aria-label=${this._f('f.add_value')} @click=${add}><ha-icon icon="mdi:plus"></ha-icon></button>
+            </div></div>`;
+          }
           if (opts.length <= 4 && opts.every(o => String(o[1]).length < 14)) return html`<div class="field"><span>${label}</span>${this._seg(opts, cur, v => set(v), true)}</div>`;
           return html`<div class="field"><span>${label}</span><select @change=${e => set(e.target.value)}>${opts.map(([v, l]) => html`<option value=${v} ?selected=${v === cur}>${l}</option>`)}</select></div>`;
+        }
+        case 'values': {
+          // weitere Messwerte: je Zeile Auswahl, Entfernen-Knopf und optional ein eigener Sensor
+          const list = Array.isArray(val) ? val : [];
+          if (!list.length) return '';
+          const put = (i, patch) => {
+            const next = list.map((x, j) => (j === i ? { ...x, ...patch } : x)).map(x => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== '')));
+            set(next);
+          };
+          const del = (i) => { const next = list.filter((_, j) => j !== i); set(next.length ? next : undefined); };
+          return html`<div class="more-list">${list.map((it, i) => html`<div class="more-item">
+            <div class="field"><span>${this._f('f.value_n').replace('{n}', i + 2)}</span><div class="sel-more">
+              <select @change=${e => put(i, { metric: e.target.value })}>${f.options.map(o => html`<option value=${o} ?selected=${o === it.metric}>${this._o('metric', o)}</option>`)}</select>
+              <button class="more-btn del" title=${this._f('f.remove_value')} aria-label=${this._f('f.remove_value')} @click=${() => del(i)}><ha-icon icon="mdi:close"></ha-icon></button>
+            </div></div>
+            ${this._entityField(this._f('f.value_entity'), it.entity, v => put(i, { entity: v || undefined }), { domain: f.domain }, false, ((this._cfg && this._cfg.sensors) || {})[it.metric] || null)}
+          </div>`)}</div>`;
         }
         case 'hint': return html`<div class="field"><em class="hint"><ha-icon icon="mdi:information-outline"></ha-icon>${label}</em></div>`;
         case 'text': return html`<div class="field"><span>${label}</span><input type="text" .value=${val || ''} placeholder=${f.placeholder || ''} @change=${e => set(e.target.value.trim() || undefined)}></div>`;
@@ -1006,6 +1035,15 @@ const FWC_F_I18N = {
           display: flex; flex-direction: column; align-items: center; gap: 8px; }
         .canvas-empty ha-icon { --mdc-icon-size: 34px; color: var(--ed-accent); }
 
+        .sel-more { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
+        .sel-more select { flex: 1; min-width: 0; }
+        .more-btn { flex-shrink: 0; width: 36px; border-radius: 9px; border: 1px solid var(--ed-line); background: var(--ed-bg); color: var(--ed-accent); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .more-btn:hover { border-color: var(--ed-accent); }
+        .more-btn.del { color: var(--secondary-text-color); }
+        .more-btn ha-icon { --mdc-icon-size: 18px; }
+        .more-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+        .more-item { padding: 10px 10px 0; border: 1px solid var(--ed-line); border-radius: 10px; }
+        .more-item .field:last-child { margin-bottom: 10px; }
         .sub-box { margin-top: 12px; padding: 10px 12px 4px; border: 1px solid var(--ed-line); border-radius: 12px; background: var(--ed-bg); }
         .sub-title { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; opacity: .8; margin-bottom: 10px; }
         .sub-title ha-icon { --mdc-icon-size: 15px; color: var(--ed-accent); }

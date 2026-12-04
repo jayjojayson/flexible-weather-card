@@ -381,7 +381,7 @@ A weather report as text, with tabs for today, tomorrow and the day after.
 
 ## `value` – Single value
 
-One number with an icon – ideal for small extra values next to the big elements.
+One number with an icon – ideal for small extra values next to the big elements. With the **+** next to *Measurement* in the designer you add more values to the same tile; they stand side by side (in narrow tiles in two columns without icons).
 
 **Default size:** 2×1
 
@@ -392,6 +392,20 @@ One number with an icon – ideal for small extra values next to the big element
 | `icon` | *(automatic)* | Own icon, e.g. `mdi:water` |
 | `decimals` | *(automatic)* | Decimal places (0–3) |
 | `temp_colors` | `false` | Color the value by temperature (for temperature metrics) |
+| `values` | *(none)* | **More values** in the same tile – a list of `metric` (and optional `entity`, `icon`, `name`). In the designer: **+** next to *Measurement* adds one, **×** removes it. `decimals` and `temp_colors` apply to all values |
+
+```yaml
+- type: value
+  metric: humidity
+  values:
+    - metric: dew_point
+    - metric: pressure
+  temp_colors: true
+  x: 0
+  y: 0
+  w: 6
+  h: 1
+```
 
 ---
 

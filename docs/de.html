@@ -219,7 +219,7 @@
   </button>
 </div>
 <aside class="side">
-  <div class="brand"><div class="logo">🌤️</div><div><b>Flexible Weather Card</b><span>Dokumentation · v2.3</span></div></div>
+  <div class="brand"><div class="logo">🌤️</div><div><b>Flexible Weather Card</b><span>Dokumentation</span></div></div>
   <div class="search">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Elemente, Optionen …" autocomplete="off">
@@ -245,7 +245,7 @@
 
 <section class="hero" id="top">
   <div>
-    <span class="pill">Home Assistant · Lovelace-Card · v2.3</span>
+    <span class="pill">Home Assistant · Lovelace-Card · v2.4</span>
     <h1>Flexible Weather Card</h1>
     <p>Eine frei gestaltbare Wetter-Card für Home Assistant. Zieh die Wetterelemente, die du möchtest, auf ein Raster, ändere ihre Größe und stell jedes Element so ein, wie es dir gefällt – im visuellen Layout-Designer, ganz ohne YAML.</p>
     <div class="btns">
@@ -873,7 +873,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/de/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><img class="v-lt" src="img/de/light/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><figcaption>Mit Thermometer</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><img class="v-lt" src="img/de/light/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><figcaption>Mit Thermometer</figcaption></figure><figure><img class="v-dk" src="img/de/temperature-scene.png" alt="Temperatur – Wetterszene als Hintergrund (show_scene: true)" loading="lazy"><img class="v-lt" src="img/de/light/temperature-scene.png" alt="Temperatur – Wetterszene als Hintergrund (show_scene: true)" loading="lazy"><figcaption>Wetterszene als Hintergrund (<code>show_scene: true</code>)</figcaption></figure></div>
       <p>Die Temperatur als großer Wert mit optionalem <strong>Thermometer</strong>.</p>
     </div>
     <aside class="el-opts">
@@ -1072,7 +1072,7 @@
     </aside>
   </div>
 </section>
-<section class="el" id="el-value" data-name="messwert value" data-opts="metric entity icon decimals temp_colors">
+<section class="el" id="el-value" data-name="messwert value" data-opts="metric entity icon decimals temp_colors values">
   <header class="el-head">
     <h3>Messwert</h3>
     <code class="type">type: value</code>
@@ -1080,12 +1080,23 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/de/value.png" alt="Messwert – Drei Messwerte" loading="lazy"><img class="v-lt" src="img/de/light/value.png" alt="Messwert – Drei Messwerte" loading="lazy"><figcaption>Drei Messwerte</figcaption></figure></div>
-      <p>Eine Zahl mit Symbol – ideal für kleine Zusatzwerte neben den großen Elementen.</p>
+      <div class="shots"><figure><img class="v-dk" src="img/de/value.png" alt="Messwert – Drei einzelne Messwerte" loading="lazy"><img class="v-lt" src="img/de/light/value.png" alt="Messwert – Drei einzelne Messwerte" loading="lazy"><figcaption>Drei einzelne Messwerte</figcaption></figure><figure><img class="v-dk" src="img/de/value-multi.png" alt="Messwert – Drei Werte in einer Kachel (values)" loading="lazy"><img class="v-lt" src="img/de/light/value-multi.png" alt="Messwert – Drei Werte in einer Kachel (values)" loading="lazy"><figcaption>Drei Werte in einer Kachel (<code>values</code>)</figcaption></figure></div>
+      <p>Eine Zahl mit Symbol – ideal für kleine Zusatzwerte neben den großen Elementen. Mit dem <strong>+</strong> neben <em>Messwert</em> im Designer fügst du weitere Werte in dieselbe Kachel ein; sie stehen nebeneinander (in schmalen Kacheln zweispaltig ohne Symbole).</p>
+<div class="code"><button class="copy" type="button">Kopieren</button><pre><code>- <span class="y-k">type</span>: <span class="y-s">value</span>
+  <span class="y-k">metric</span>: <span class="y-s">humidity</span>
+  <span class="y-k">values</span>:
+    - <span class="y-k">metric</span>: <span class="y-s">dew_point</span>
+    - <span class="y-k">metric</span>: <span class="y-s">pressure</span>
+  <span class="y-k">temp_colors</span>: <span class="y-b">true</span>
+  <span class="y-k">x</span>: <span class="y-n">0</span>
+  <span class="y-k">y</span>: <span class="y-n">0</span>
+  <span class="y-k">w</span>: <span class="y-n">6</span>
+  <span class="y-k">h</span>: <span class="y-n">1</span>
+</code></pre></div>
     </div>
     <aside class="el-opts">
       <h4>Einstellungen</h4>
-      <div class="opt"><div class="on"><code>metric</code><span class="def"><code>humidity</code></span></div><div class="od">Welcher Wert angezeigt wird (Temperatur, Luftfeuchte, Luftdruck, Windgeschwindigkeit, Böen, UV-Index, Bewölkung, …)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Eigener Sensor</div></div><div class="opt"><div class="on"><code>icon</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Eigenes Symbol, z. B. <code>mdi:water</code></div></div><div class="opt"><div class="on"><code>decimals</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Nachkommastellen (0–3)</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>false</code></span></div><div class="od">Wert nach Temperatur einfärben (bei Temperaturwerten)</div></div>
+      <div class="opt"><div class="on"><code>metric</code><span class="def"><code>humidity</code></span></div><div class="od">Welcher Wert angezeigt wird (Temperatur, Luftfeuchte, Luftdruck, Windgeschwindigkeit, Böen, UV-Index, Bewölkung, …)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Eigener Sensor</div></div><div class="opt"><div class="on"><code>icon</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Eigenes Symbol, z. B. <code>mdi:water</code></div></div><div class="opt"><div class="on"><code>decimals</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Nachkommastellen (0–3)</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>false</code></span></div><div class="od">Wert nach Temperatur einfärben (bei Temperaturwerten)</div></div><div class="opt"><div class="on"><code>values</code><span class="def"><em>(keine)</em></span></div><div class="od"><strong>Weitere Messwerte</strong> in derselben Kachel – eine Liste aus <code>metric</code> (und optional <code>entity</code>, <code>icon</code>, <code>name</code>). Im Designer: <strong>+</strong> neben <em>Messwert</em> fügt einen hinzu, <strong>×</strong> entfernt ihn. <code>decimals</code> und <code>temp_colors</code> gelten für alle Werte</div></div>
       <p class="common"><a href="#common">+ Optionen aller Elemente</a> (Position, Größe, Beschriftung, Stil, Farbe, Tipp-Aktion)</p>
     </aside>
   </div>
@@ -1154,7 +1165,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/de/forecast_daily.png" alt="Tagesvorhersage – Spalten" loading="lazy"><img class="v-lt" src="img/de/light/forecast_daily.png" alt="Tagesvorhersage – Spalten" loading="lazy"><figcaption>Spalten</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/forecast_daily.png" alt="Tagesvorhersage – Spalten (variant: columns)" loading="lazy"><img class="v-lt" src="img/de/light/forecast_daily.png" alt="Tagesvorhersage – Spalten (variant: columns)" loading="lazy"><figcaption>Spalten (<code>variant: columns</code>)</figcaption></figure><figure><img class="v-dk" src="img/de/forecast_daily-chart.png" alt="Tagesvorhersage – Spalten mit Diagramm (show_temp_line, animate_low, show_wind)" loading="lazy"><img class="v-lt" src="img/de/light/forecast_daily-chart.png" alt="Tagesvorhersage – Spalten mit Diagramm (show_temp_line, animate_low, show_wind)" loading="lazy"><figcaption>Spalten mit Diagramm (<code>show_temp_line</code>, <code>animate_low</code>, <code>show_wind</code>)</figcaption></figure><figure><img class="v-dk" src="img/de/forecast_daily-list.png" alt="Tagesvorhersage – Liste (variant: list)" loading="lazy"><img class="v-lt" src="img/de/light/forecast_daily-list.png" alt="Tagesvorhersage – Liste (variant: list)" loading="lazy"><figcaption>Liste (<code>variant: list</code>)</figcaption></figure></div>
       <p>Die Vorhersage für die nächsten Tage. Zwei Ansichten:</p>
 <ul>
 <li><strong>Liste</strong> – eine Zeile pro Tag: Symbol, Regenwahrscheinlichkeit, Tief, ein Temperaturbalken, Hoch.</li>
@@ -1371,7 +1382,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>CSS-Elemente für card-mod</h3>
+<h3>CSS-Elemente für UIX</h3>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -1412,7 +1423,7 @@
 </table></div>
 <div class="code"><button class="copy" type="button">Kopieren</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
 <span class="y-k">weather_entity</span>: <span class="y-s">weather.home</span>
-<span class="y-k">card_mod</span>:
+<span class="y-k">uix</span>:
   <span class="y-k">style</span>: <span class="y-s">|</span>
     .fwc-el.t-current {
       <span class="y-k">background</span>: <span class="y-s">linear-gradient(135deg, rgba(3,169,244,.25), transparent);</span>
@@ -1421,6 +1432,10 @@
       <span class="y-k">color</span>: <span class="y-s">dodgerblue;</span>
     }
 </code></pre></div>
+<p>Gestaltet wird mit <a href="https://uix.lf.technology/">UI eXtension (UIX)</a> – dem Nachfolger von card-mod, das nicht mehr weiterentwickelt wird. Die Installation beschreibt die <a href="https://uix.lf.technology/quick-start">UIX-Kurzanleitung</a>.</p>
+<blockquote>
+<p><strong>Du nutzt noch card-mod?</strong> Dieselben Styles funktionieren mit dem alten Schlüssel <code>card_mod:</code> statt <code>uix:</code>. UIX versteht auch <code>card_mod:</code>, bestehende Konfigurationen laufen nach dem Umstieg auf UIX also weiter – sind beide gesetzt, gilt <code>uix:</code>.</p>
+</blockquote>
 </section>
 
 <section class="page md" id="troubleshooting">
@@ -1496,7 +1511,7 @@
 </section>
 
 <footer>
-  <span>Flexible Weather Card v2.3 · von <a href="https://github.com/jayjojayson">jayjojayson</a></span>
+  <span>Flexible Weather Card v2.4 · von <a href="https://github.com/jayjojayson">jayjojayson</a></span>
   <span><a href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/issues">Issues</a></span>
 </footer>
 </div>

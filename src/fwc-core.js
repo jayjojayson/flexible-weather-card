@@ -10,7 +10,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.3";
+const CARD_VERSION = "v_2.4";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {
@@ -50,7 +50,7 @@ const FWC_I18N = {
       uv: 'UV-Skala mit Schutzhinweis', sun: '3D-Kuppel mit Sonnen- und Mondbahn', sun_times: 'Tagbogen mit Tageslänge',
       moon: 'Mondphase, Beleuchtung, Auf-/Untergang', forecast_daily: 'Mehrere Tage als Liste oder Spalten',
       forecast_hourly: 'Die nächsten Stunden', chart: 'Kurven mit Niederschlagsbalken', warnings: 'DWD, Meteoalarm oder online',
-      value: 'Einzelner Wert, frei wählbar', sensor: 'Beliebige HA-Entität, schaltbar', image: 'Bild, GIF oder iFrame',
+      value: 'Ein oder mehrere Werte, frei wählbar', sensor: 'Beliebige HA-Entität, schaltbar', image: 'Bild, GIF oder iFrame',
       card: 'Beliebige Lovelace-Karte einbetten', solar: 'Globalstrahlung in W/m² mit Tageskurve', pollen: 'Belastung je Pollenart',
       report: 'Wetterbericht als Text (DWD oder automatisch)', radar: 'Animiertes Regenradar (online)', weather3d: 'Animiertes 3D-Diorama mit allen Werten', earth: 'Erdkugel mit Satellitenwolken, Tag/Nacht und Radar (online)',
     },
@@ -115,7 +115,7 @@ const FWC_I18N = {
       uv: 'UV scale with protection hint', sun: '3D dome with sun and moon path', sun_times: 'Day arc with day length',
       moon: 'Moon phase, illumination, rise/set', forecast_daily: 'Several days as list or columns',
       forecast_hourly: 'The next hours', chart: 'Curves with precipitation bars', warnings: 'DWD, Meteoalarm or online',
-      value: 'Single value of your choice', sensor: 'Any HA entity, toggleable', image: 'Image, GIF or iFrame',
+      value: 'One or more values of your choice', sensor: 'Any HA entity, toggleable', image: 'Image, GIF or iFrame',
       card: 'Embed any Lovelace card', solar: 'Global radiation in W/m² with day curve', pollen: 'Load per pollen type',
       report: 'Weather report as text (DWD or automatic)', radar: 'Animated rain radar (online)', weather3d: 'Animated 3D diorama with all values', earth: 'Globe with satellite clouds, day/night and radar (online)',
     },

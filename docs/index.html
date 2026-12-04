@@ -219,7 +219,7 @@
   </button>
 </div>
 <aside class="side">
-  <div class="brand"><div class="logo">🌤️</div><div><b>Flexible Weather Card</b><span>Documentation · v2.3</span></div></div>
+  <div class="brand"><div class="logo">🌤️</div><div><b>Flexible Weather Card</b><span>Documentation</span></div></div>
   <div class="search">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Search elements, options …" autocomplete="off">
@@ -245,7 +245,7 @@
 
 <section class="hero" id="top">
   <div>
-    <span class="pill">Home Assistant · Lovelace card · v2.3</span>
+    <span class="pill">Home Assistant · Lovelace card · v2.4</span>
     <h1>Flexible Weather Card</h1>
     <p>A freely designable weather card for Home Assistant. Drag the weather elements you want onto a grid, resize them and set every element up the way you like – in a visual layout designer, no YAML needed.</p>
     <div class="btns">
@@ -873,7 +873,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/temperature.png" alt="Temperature – With thermometer" loading="lazy"><img class="v-lt" src="img/light/temperature.png" alt="Temperature – With thermometer" loading="lazy"><figcaption>With thermometer</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/temperature.png" alt="Temperature – With thermometer" loading="lazy"><img class="v-lt" src="img/light/temperature.png" alt="Temperature – With thermometer" loading="lazy"><figcaption>With thermometer</figcaption></figure><figure><img class="v-dk" src="img/temperature-scene.png" alt="Temperature – Weather scene as background (show_scene: true)" loading="lazy"><img class="v-lt" src="img/light/temperature-scene.png" alt="Temperature – Weather scene as background (show_scene: true)" loading="lazy"><figcaption>Weather scene as background (<code>show_scene: true</code>)</figcaption></figure></div>
       <p>The temperature as a large value with an optional <strong>thermometer</strong>.</p>
     </div>
     <aside class="el-opts">
@@ -1072,7 +1072,7 @@
     </aside>
   </div>
 </section>
-<section class="el" id="el-value" data-name="single value value" data-opts="metric entity icon decimals temp_colors">
+<section class="el" id="el-value" data-name="single value value" data-opts="metric entity icon decimals temp_colors values">
   <header class="el-head">
     <h3>Single value</h3>
     <code class="type">type: value</code>
@@ -1080,12 +1080,23 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/value.png" alt="Single value – Three single values" loading="lazy"><img class="v-lt" src="img/light/value.png" alt="Single value – Three single values" loading="lazy"><figcaption>Three single values</figcaption></figure></div>
-      <p>One number with an icon – ideal for small extra values next to the big elements.</p>
+      <div class="shots"><figure><img class="v-dk" src="img/value.png" alt="Single value – Three single values" loading="lazy"><img class="v-lt" src="img/light/value.png" alt="Single value – Three single values" loading="lazy"><figcaption>Three single values</figcaption></figure><figure><img class="v-dk" src="img/value-multi.png" alt="Single value – Three values in one tile (values)" loading="lazy"><img class="v-lt" src="img/light/value-multi.png" alt="Single value – Three values in one tile (values)" loading="lazy"><figcaption>Three values in one tile (<code>values</code>)</figcaption></figure></div>
+      <p>One number with an icon – ideal for small extra values next to the big elements. With the <strong>+</strong> next to <em>Measurement</em> in the designer you add more values to the same tile; they stand side by side (in narrow tiles in two columns without icons).</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>- <span class="y-k">type</span>: <span class="y-s">value</span>
+  <span class="y-k">metric</span>: <span class="y-s">humidity</span>
+  <span class="y-k">values</span>:
+    - <span class="y-k">metric</span>: <span class="y-s">dew_point</span>
+    - <span class="y-k">metric</span>: <span class="y-s">pressure</span>
+  <span class="y-k">temp_colors</span>: <span class="y-b">true</span>
+  <span class="y-k">x</span>: <span class="y-n">0</span>
+  <span class="y-k">y</span>: <span class="y-n">0</span>
+  <span class="y-k">w</span>: <span class="y-n">6</span>
+  <span class="y-k">h</span>: <span class="y-n">1</span>
+</code></pre></div>
     </div>
     <aside class="el-opts">
       <h4>Settings</h4>
-      <div class="opt"><div class="on"><code>metric</code><span class="def"><code>humidity</code></span></div><div class="od">Which value to show (temperature, humidity, pressure, wind speed, gusts, UV index, cloud cover, …)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own sensor</div></div><div class="opt"><div class="on"><code>icon</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own icon, e.g. <code>mdi:water</code></div></div><div class="opt"><div class="on"><code>decimals</code><span class="def"><em>(automatic)</em></span></div><div class="od">Decimal places (0–3)</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>false</code></span></div><div class="od">Color the value by temperature (for temperature metrics)</div></div>
+      <div class="opt"><div class="on"><code>metric</code><span class="def"><code>humidity</code></span></div><div class="od">Which value to show (temperature, humidity, pressure, wind speed, gusts, UV index, cloud cover, …)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own sensor</div></div><div class="opt"><div class="on"><code>icon</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own icon, e.g. <code>mdi:water</code></div></div><div class="opt"><div class="on"><code>decimals</code><span class="def"><em>(automatic)</em></span></div><div class="od">Decimal places (0–3)</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>false</code></span></div><div class="od">Color the value by temperature (for temperature metrics)</div></div><div class="opt"><div class="on"><code>values</code><span class="def"><em>(none)</em></span></div><div class="od"><strong>More values</strong> in the same tile – a list of <code>metric</code> (and optional <code>entity</code>, <code>icon</code>, <code>name</code>). In the designer: <strong>+</strong> next to <em>Measurement</em> adds one, <strong>×</strong> removes it. <code>decimals</code> and <code>temp_colors</code> apply to all values</div></div>
       <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
     </aside>
   </div>
@@ -1154,7 +1165,7 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/forecast_daily.png" alt="Daily forecast – Columns" loading="lazy"><img class="v-lt" src="img/light/forecast_daily.png" alt="Daily forecast – Columns" loading="lazy"><figcaption>Columns</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/forecast_daily.png" alt="Daily forecast – Columns (variant: columns)" loading="lazy"><img class="v-lt" src="img/light/forecast_daily.png" alt="Daily forecast – Columns (variant: columns)" loading="lazy"><figcaption>Columns (<code>variant: columns</code>)</figcaption></figure><figure><img class="v-dk" src="img/forecast_daily-chart.png" alt="Daily forecast – Columns with chart (show_temp_line, animate_low, show_wind)" loading="lazy"><img class="v-lt" src="img/light/forecast_daily-chart.png" alt="Daily forecast – Columns with chart (show_temp_line, animate_low, show_wind)" loading="lazy"><figcaption>Columns with chart (<code>show_temp_line</code>, <code>animate_low</code>, <code>show_wind</code>)</figcaption></figure><figure><img class="v-dk" src="img/forecast_daily-list.png" alt="Daily forecast – List (variant: list)" loading="lazy"><img class="v-lt" src="img/light/forecast_daily-list.png" alt="Daily forecast – List (variant: list)" loading="lazy"><figcaption>List (<code>variant: list</code>)</figcaption></figure></div>
       <p>The forecast for the next days. Two views:</p>
 <ul>
 <li><strong>List</strong> – one row per day: icon, rain probability, low, a temperature bar, high.</li>
@@ -1371,7 +1382,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3>CSS elements you can target with card-mod</h3>
+<h3>CSS elements you can target with UIX</h3>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -1412,7 +1423,7 @@
 </table></div>
 <div class="code"><button class="copy" type="button">Copy</button><pre><code><span class="y-k">type</span>: <span class="y-s">custom:flexible-weather-card</span>
 <span class="y-k">weather_entity</span>: <span class="y-s">weather.home</span>
-<span class="y-k">card_mod</span>:
+<span class="y-k">uix</span>:
   <span class="y-k">style</span>: <span class="y-s">|</span>
     .fwc-el.t-current {
       <span class="y-k">background</span>: <span class="y-s">linear-gradient(135deg, rgba(3,169,244,.25), transparent);</span>
@@ -1421,6 +1432,10 @@
       <span class="y-k">color</span>: <span class="y-s">dodgerblue;</span>
     }
 </code></pre></div>
+<p>Styling uses <a href="https://uix.lf.technology/">UI eXtension (UIX)</a> – the successor of card-mod, which is no longer developed. Install it as described in the <a href="https://uix.lf.technology/quick-start">UIX quick start</a>.</p>
+<blockquote>
+<p><strong>Still using card-mod?</strong> The same styles work with the old key <code>card_mod:</code> instead of <code>uix:</code>. UIX also understands <code>card_mod:</code>, so existing configurations keep working after switching to UIX – but <code>uix:</code> wins if both are set.</p>
+</blockquote>
 </section>
 
 <section class="page md" id="troubleshooting">
@@ -1496,7 +1511,7 @@
 </section>
 
 <footer>
-  <span>Flexible Weather Card v2.3 · by <a href="https://github.com/jayjojayson">jayjojayson</a></span>
+  <span>Flexible Weather Card v2.4 · by <a href="https://github.com/jayjojayson">jayjojayson</a></span>
   <span><a href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/issues">Issues</a></span>
 </footer>
 </div>

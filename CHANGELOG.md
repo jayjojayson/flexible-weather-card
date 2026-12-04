@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.4
+
+### Elements
+- *Single value*: **more values in one tile** – the new **+** next to *Measurement* in the designer adds further values (e.g. humidity, dew point and air pressure side by side), **×** removes them. Each value can have its own sensor. In narrow tiles the values move into two columns without icons (`values`).
+
 ## v2.3
 
 ### Fixes
@@ -10,6 +15,7 @@
 ### Documentation
 - New **HTML documentation** in English and German (`docs/index.html`, `docs/de.html`, also on GitHub Pages): features, installation, layout designer, configuration, data sources and every element with screenshots, explanation and all settings, with search. Light mode by default, dark mode and language can be switched at the top right – the screenshots switch between light and dark too (the choice is remembered; German browsers open the German page on the first visit).
 - New German element reference `docs/elements.de.md`.
+- Styling examples now use **UIX** (UI eXtension, the successor of card-mod); card-mod still works with the old key `card_mod:`.
 - README: HACS badge changed to *Custom* – the card is installed as a custom repository in HACS (not yet in the default list).
 
 ## v2.2

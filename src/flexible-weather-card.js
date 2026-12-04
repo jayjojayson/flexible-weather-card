@@ -350,6 +350,7 @@ class FlexibleWeatherCard extends LitElement {
       Object.keys(e).forEach((k) => { if ((k === 'entity' || k.endsWith('_entity')) && typeof e[k] === 'string') ids.add(e[k]); });
       if (e.type === 'moon' && !e.entity) ids.add(c.moon_entity || 'sensor.moon_phase');
       (e.entities || []).forEach(v => ids.add(v));
+      if (Array.isArray(e.values)) e.values.forEach(v => v && typeof v.entity === 'string' && ids.add(v.entity));
     });
     if (!(c.warning_entities || []).length && this._elements.some(e => e.type === 'warnings' && !(e.entities || []).length) && this.hass) {
       FWC_MODEL.autoWarningEntities(this.hass).forEach(v => ids.add(v));

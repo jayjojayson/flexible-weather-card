@@ -2316,31 +2316,40 @@ const FWC_EL = (() => {
   TYPES.value = {
     group: 'measure', icon: 'mdi:numeric', w: 2, h: 1, minW: 1, minH: 1, titled: false, accent: 'var(--primary-color)',
     fields: [
-      F.select('metric', 'f.metric', FWC_FIELDS, 'humidity'),
+      // „+“ neben der Auswahl fügt weitere Messwerte hinzu (values) – sie stehen nebeneinander in derselben Kachel
+      { ...F.select('metric', 'f.metric', FWC_FIELDS, 'humidity'), more: 'values' },
       F.entity('entity', 'f.value_entity', { domain: ['sensor', 'input_number'], inherit: fromSensors(el => el.metric || 'humidity') }),
+      { key: 'values', type: 'values', label: 'f.more_values', options: FWC_FIELDS, domain: ['sensor', 'input_number'] },
       F.text('icon', 'f.icon', '', 'mdi:…'),
       F.num('decimals', 'f.decimals', null, 0, 3),
       F.bool('temp_colors', 'f.temp_colors_value', false),
     ],
-    needs: (el) => ({ fields: { [el.metric || 'humidity']: 1 } }),
+    items: (el) => [{ metric: el.metric || 'humidity', entity: el.entity, icon: el.icon, main: true },
+      ...(Array.isArray(el.values) ? el.values.filter(x => x && x.metric) : [])],
+    needs: (el) => ({ fields: Object.fromEntries(TYPES.value.items(el).map(x => [x.metric, 1])) }),
     entity: (el, m) => el.entity || (m.cur[el.metric || 'humidity'] || {}).e,
     render(el, m, ctx) {
-      const metric = el.metric || 'humidity';
-      const v = valOf(ctx, el, m, metric);
-      const name = el.title || ctx.t(`metric.${metric}`);
-      let txt = '–', u = '';
-      if (v) {
-        if (metric === 'wind_bearing') { txt = `${ctx.t('compass')[Math.round(v.v / 22.5) % 16]}`; u = `${Math.round(v.v)}°`; } else {
-          const dd = el.decimals !== undefined && el.decimals !== null && el.decimals !== '' ? el.decimals : (Math.abs(v.v) < 10 && !['humidity', 'cloud_coverage', 'precipitation_probability', 'pressure'].includes(metric) ? 1 : 0);
-          txt = ctx.f.num(v.v, dd); u = v.u;
+      const items = TYPES.value.items(el);
+      const one = (it) => {
+        const metric = it.metric;
+        const v = valOf(ctx, { entity: it.entity }, m, metric);
+        const name = (it.main && el.title) || it.name || ctx.t(`metric.${metric}`);
+        let txt = '–', u = '';
+        if (v) {
+          if (metric === 'wind_bearing') { txt = `${ctx.t('compass')[Math.round(v.v / 22.5) % 16]}`; u = `${Math.round(v.v)}°`; } else {
+            const dd = el.decimals !== undefined && el.decimals !== null && el.decimals !== '' ? el.decimals : (Math.abs(v.v) < 10 && !['humidity', 'cloud_coverage', 'precipitation_probability', 'pressure'].includes(metric) ? 1 : 0);
+            txt = ctx.f.num(v.v, dd); u = v.u;
+          }
         }
-      }
-      const isT = ['temperature', 'apparent_temperature', 'dew_point'].includes(metric);
-      const color = el.temp_colors && v && isT ? U.tempColor(U.toC(v.v, v.u)) : '';
-      return html`<div class="tile-row">
-        <span class="tile-ic"><ha-icon .icon=${el.icon || METRIC_ICONS[metric] || 'mdi:information-outline'}></ha-icon></span>
-        <span class="tile-txt"><span class="tile-name">${name}</span><span class="tile-val" style="${color ? `color:${color}` : ''}">${txt}${u ? html`<span class="u">${u}</span>` : ''}</span></span>
-      </div>`;
+        const isT = ['temperature', 'apparent_temperature', 'dew_point'].includes(metric);
+        const color = el.temp_colors && v && isT ? U.tempColor(U.toC(v.v, v.u)) : '';
+        return html`<div class="tile-row">
+          <span class="tile-ic"><ha-icon .icon=${it.icon || METRIC_ICONS[metric] || 'mdi:information-outline'}></ha-icon></span>
+          <span class="tile-txt"><span class="tile-name">${name}</span><span class="tile-val" style="${color ? `color:${color}` : ''}">${txt}${u ? html`<span class="u">${u}</span>` : ''}</span></span>
+        </div>`;
+      };
+      if (items.length === 1) return one(items[0]);
+      return html`<div class="vals" style="--n:${items.length}">${items.map(one)}</div>`;
     },
   };
 
@@ -3953,6 +3962,16 @@ const FWC_EL = (() => {
     .tile-val { font-size: calc(clamp(14px, 30cqh, 22px) * var(--fwc-scale, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
     .tile-val.small { font-size: calc(clamp(13px, 24cqh, 16px) * var(--fwc-scale, 1)); }
     .tile-val .u { font-size: .7em; }
+    /* mehrere Messwerte in einer Kachel: nebeneinander, bei wenig Breite in weiteren Zeilen */
+    .vals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)); gap: 8px 12px; align-content: center; height: 100%; min-width: 0; overflow: hidden; }
+    .vals .tile-row { height: auto; gap: 8px; }
+    /* Größen nicht an der Elementhöhe ausrichten – sonst werden umgebrochene Zeilen zu groß */
+    .vals .tile-ic { width: 34px; height: 34px; }
+    .vals .tile-ic ha-icon { --mdc-icon-size: 20px; }
+    .vals .tile-val { font-size: calc(17px * var(--fwc-scale, 1)); }
+    /* schmale Kachel: zwei Spalten ohne Symbole, damit die Werte lesbar bleiben */
+    @container (max-width: 280px) { .vals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; } .vals .tile-ic { display: none; } }
+    @container (max-width: 130px) { .vals { grid-template-columns: minmax(0, 1fr); } }
     @container (max-width: 110px) { .tile-ic { display: none; } }
     @container (min-height: 100px) and (max-width: 160px) { .tile-row { flex-direction: column; justify-content: center; text-align: center; } .tile-txt { align-items: center; } }
 
