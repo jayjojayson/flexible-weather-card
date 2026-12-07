@@ -4,6 +4,8 @@
 
 ### Elements
 - *Single value*: **more values in one tile** – the new **+** next to *Measurement* in the designer adds further values (e.g. humidity, dew point and air pressure side by side), **×** removes them. Each value can have its own sensor. In narrow tiles the values move into two columns without icons (`values`).
+- *3D weather*: a newly added element now starts as a clean dashboard graphic – island with wind turbine, temperature at the top left and wind, humidity and air pressure below the island; the temperature field and the value cards are off and can be switched on as you like. Existing cards and the templates stay unchanged.
+- *3D weather*: the values below the island (`show_values`) now use the text color of the theme – before they were white and hard to read in light themes.
 
 ## v2.3
 

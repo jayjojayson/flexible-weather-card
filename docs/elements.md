@@ -92,6 +92,8 @@ What you see:
 - **The ground shows the weather:** snow-covered when it snows or is freezing, wet and dark in rain, dry and yellowish in drought / heat, frozen soil in winter (ground frost) and darker at night.
 - **Glass cards** with the values: the big temperature (colored by temperature), condition, feels like, low / high and one card per value. Each card is only tinted very lightly with its color (no colored border), and values and labels always shrink to stay inside their card.
 
+**Start view:** a *3D weather* element you add in the designer starts as a clean dashboard graphic – the island with the wind turbine, the temperature at the top left and wind, humidity and air pressure below the island (`wind_object: turbine`, `show_values: true`, temperature field and all value cards off). Switch on whatever you like; the defaults in the table below apply to YAML configurations without these options.
+
 **Default size:** 6×5 (minimum 3×3). In small elements fewer cards are shown, so nothing gets cramped. If you switch off the temperature field and all value cards, the island fills the whole element.
 
 | Option | Default | Description |

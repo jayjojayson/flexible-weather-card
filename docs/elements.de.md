@@ -92,6 +92,8 @@ Was du siehst:
 - **Der Boden zeigt das Wetter:** verschneit bei Schnee oder Frost, nass und dunkel bei Regen, trocken und gelblich bei Dürre / Hitze, gefrorener Boden im Winter (Bodenfrost) und nachts dunkler.
 - **Glaskarten** mit den Werten: die große Temperatur (nach Temperatur eingefärbt), Wetterzustand, gefühlte Temperatur, Tief / Hoch und eine Karte pro Wert. Jede Karte ist nur ganz leicht in ihrer Farbe getönt (kein farbiger Rand), Werte und Beschriftungen werden immer so verkleinert, dass sie in ihrer Karte bleiben.
 
+**Startansicht:** Ein *3D Wetter*, das du im Designer hinzufügst, beginnt als aufgeräumte Dashboard-Grafik – die Insel mit Windrad, die Temperatur oben links sowie Wind, Luftfeuchte und Luftdruck unter der Insel (`wind_object: turbine`, `show_values: true`, Temperaturfeld und alle Wertekarten aus). Schalte ein, was du möchtest; die Standardwerte in der Tabelle gelten für YAML-Konfigurationen ohne diese Optionen.
+
 **Standardgröße:** 6×5 (minimum 3×3). In kleinen Elementen werden weniger Karten gezeigt, damit nichts gedrängt wirkt. Schaltest du das Temperaturfeld und alle Wertekarten ab, füllt die Insel das ganze Element.
 
 | Option | Standard | Beschreibung |

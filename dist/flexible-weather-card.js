@@ -3163,6 +3163,10 @@ const FWC_EL = (() => {
   };
 
   TYPES.weather3d = {
+    // Startansicht beim Hinzufügen aus der Palette: nur Insel mit Windrad, Temperatur und Werte frei in der Grafik.
+    // Die Standardwerte der Felder bleiben unverändert – bestehende Karten und Vorlagen sehen aus wie bisher.
+    start: { wind_object: 'turbine', show_temp: false, show_condition: false, show_feels_like: false, show_minmax: false, show_wind: false,
+      show_humidity: false, show_pressure: false, show_precip: false, show_uv: false, show_sun: false, show_values: true },
     group: 'current', icon: 'mdi:cube-scan', w: 6, h: 5, minW: 3, minH: 3, titled: false, flush: true, style: 'none', accent: 'var(--primary-color)',
     fields: [
       F.entity('entity', 'f.temp_entity', { ...TEMP_SENS, inherit: fromSensors('temperature') }),
@@ -5188,6 +5192,9 @@ const FWC_EL = (() => {
     .w3d-tag.temp small { font-size: .42em; opacity: .85; font-weight: 500; }
     /* Liste: rechts unten neben der Inselkante, unter Sonne / Mond */
     .w3d-tag.list { left: 50%; bottom: 5cqh; transform: translateX(-50%); display: flex; align-items: center; gap: 1.1em; font-size: calc(clamp(8px, min(6cqh, 4.6cqw), 15px) * var(--fwc-scale, 1)); }
+    /* die Werteliste steht unter der Insel auf dem Kachelhintergrund: Textfarbe des Themes (hell und dunkel lesbar) */
+    .w3d-tag.list { color: var(--primary-text-color); text-shadow: 0 1px 3px color-mix(in srgb, var(--card-background-color, var(--ha-card-background, #000)) 80%, transparent); }
+    .w3d-tag.list ha-icon, .w3d-tag.list .w3d-arrow { filter: none; }
     /* 3D-Erde */
     .fe { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; container-type: size; }
     .fe.stars { background: radial-gradient(ellipse at 50% 45%, #0c1b36 0%, #060c1a 62%, #02050c 100%); }
@@ -7246,7 +7253,7 @@ const FWC_F_I18N = {
 
     /* --- Aktionen --------------------------------------------------------------------------- */
     _add(type, pos) {
-      const el = FWC_EL.create(type, this._cols);
+      const el = FWC_EL.create(type, this._cols, (FWC_EL.TYPES[type] || {}).start);
       const spot = pos || L.freeSpot(this._els, el.w, el.h, this._cols);
       el.x = spot.x; el.y = spot.y;
       this._setElements(L.resolve([...this._els, el], el.id, this._cols));
@@ -7447,7 +7454,7 @@ const FWC_F_I18N = {
     _onPaletteDown(ev, type) {
       if (ev.button !== undefined && ev.button !== 0) return;
       ev.preventDefault();
-      this._pdrag = { type, x0: ev.clientX, y0: ev.clientY, moved: false, base: clone(this._els), el: FWC_EL.create(type, this._cols), last: null };
+      this._pdrag = { type, x0: ev.clientX, y0: ev.clientY, moved: false, base: clone(this._els), el: FWC_EL.create(type, this._cols, (FWC_EL.TYPES[type] || {}).start), last: null };
       this._listen();
     }
 

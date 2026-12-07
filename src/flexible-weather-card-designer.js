@@ -362,7 +362,7 @@ const FWC_F_I18N = {
 
     /* --- Aktionen --------------------------------------------------------------------------- */
     _add(type, pos) {
-      const el = FWC_EL.create(type, this._cols);
+      const el = FWC_EL.create(type, this._cols, (FWC_EL.TYPES[type] || {}).start);
       const spot = pos || L.freeSpot(this._els, el.w, el.h, this._cols);
       el.x = spot.x; el.y = spot.y;
       this._setElements(L.resolve([...this._els, el], el.id, this._cols));
@@ -563,7 +563,7 @@ const FWC_F_I18N = {
     _onPaletteDown(ev, type) {
       if (ev.button !== undefined && ev.button !== 0) return;
       ev.preventDefault();
-      this._pdrag = { type, x0: ev.clientX, y0: ev.clientY, moved: false, base: clone(this._els), el: FWC_EL.create(type, this._cols), last: null };
+      this._pdrag = { type, x0: ev.clientX, y0: ev.clientY, moved: false, base: clone(this._els), el: FWC_EL.create(type, this._cols, (FWC_EL.TYPES[type] || {}).start), last: null };
       this._listen();
     }
 
