@@ -5251,7 +5251,7 @@ const FWC_EL = (() => {
     .w3d-isle-pos { position: absolute; left: calc(var(--ix) - var(--S) / 2); top: calc(var(--iy) - var(--S) / 2); width: var(--S); height: var(--S); transform-style: preserve-3d; }
     .w3d-shadow { position: absolute; left: 4%; right: 4%; top: 72%; height: 40%; background: radial-gradient(ellipse at center, rgba(0,0,0,.32), transparent 68%); transform: translateZ(-30px); }
     .w3d-isle { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--tx, 63deg)) rotateZ(-38deg); }
-    .w3d-top { position: absolute; inset: 0; transform: translateZ(var(--T)); border-radius: 5%;
+    .w3d-top { position: absolute; inset: 0; transform: translateZ(var(--T)); border-radius: 0;
       background: radial-gradient(circle at 28% 22%, rgba(255,255,255,.22), transparent 55%), linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
     .w3d-isle.dry .w3d-top { background:
       repeating-linear-gradient(35deg, transparent 0 22px, rgba(90,60,20,.16) 22px 23.5px), repeating-linear-gradient(-50deg, transparent 0 30px, rgba(90,60,20,.14) 30px 31.5px),
