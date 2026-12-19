@@ -1,0 +1,130 @@
+# Changelog
+
+[English version](../CHANGELOG.md)
+
+## v2.5
+
+### Neues Element
+- **Wettermännchen** (`weatherman`) – eine Figur, die sich passend zum Wetter anzieht, in derselben Szene wie das *3D Wetter* (Himmel, Wolken, Regen, Schnee, Nebel, Blitze, Regenbogen) und mit demselben Temperaturfeld, denselben Glaskarten und Werten in der Grafik. Die Kleidung folgt der gefühlten Temperatur (oder der gemessenen, `dress_by`): Top und Shorts mit Sonnenhut, Sonnenbrille und Eis bei Hitze, T-Shirt und Cap, Pullover, offene Jacke, Mantel mit Schal und Mütze, Daunenjacke mit Bommelmütze und Handschuhen bei Frost. Bei Regen, Hagel und Gewitter hält die Figur einen Schirm, der sich mit dem Wind neigt, und trägt Gummistiefel. Sie steht auf einer kleinen Wiese, die Schnee, Frost, Trockenheit, Pfützen und Blumen zeigt. Animiert (Blinzeln, Winken bei schönem Wetter, schwingender Schirm, flatternder Schal, Schweiß bei Hitze, Atemwolke bei Frost) oder als Standbild. Figur `man`, `woman` oder `frog`: Der **Wetterfrosch** trägt dieselbe Kleidung, nur ohne Kopfbedeckung, und quakt bei Regen wie im alten Volksglauben (die Schallblase bläht sich auf). Ein neu hinzugefügtes Element startet mit der Figur, oben links der Temperatur und Wind, Luftfeuchte und Luftdruck unter der Figur.
+- Das *Wettermännchen* folgt den Regeln klassischer Wetteranzeigen: Mütze unter 10 °C, Schal und Haare wehen im Wind (über 20 km/h, unter 14 °C), ein geschlossener Schirm, wenn Regen wahrscheinlich ist (60 % oder mehr), und ein Gesichtsausdruck passend zum Wetter – lachend, freundlich, traurig bei Schmuddelwetter (Regen unter 10 °C), skeptisch bei Gewitter. Der Gesichtsausdruck lässt sich abschalten (`show_mood`), dann schaut die Figur immer fröhlich.
+
+### Elemente
+- *Wind*: zweite Darstellung **Windsack** (`view: windsock`) – ein rot-weißer Windsack an einem Mast; jeder Streifen steht für etwa 3 kn, bei 15 kn ist er ganz gestreckt, bei Flaute hängt er schlaff. Er zeigt dorthin, wohin der Wind weht, ein Kompass am Boden zeigt die genaue Richtung; animiert flattert er, und Windstreifen ziehen vorbei.
+- *Stundenvorhersage*: **Sonnenauf- und -untergang** mit Uhrzeit, wie bei der Weather-Forecast-Karte (`show_sun_events`) – in der Liste und im Diagramm. Die Uhrzeit ersetzt die nächstliegende Stunde, der Stundenrhythmus bleibt also erhalten (z. B. 14 · 15 · 15:53 · 17). Die Uhrzeit ist in einem dunklen Orange hervorgehoben, das im hellen und dunklen Modus gut lesbar bleibt (änderbar über die CSS-Variable `--fwc-sun-time`).
+- *Temp.- & Luftfeuchteverlauf*: dieselbe Option **Sonnenauf- und -untergang** (`show_sun_events`) für 12 / 24 / 48 Stunden – die Uhrzeit ersetzt die nächstliegende Stundenangabe an der Zeitachse.
+- *Pollenflug*: **ausblenden, wenn kein Pollenflug ist** (`hide_when_empty`) – wie bei den Wetterwarnungen verschwindet das Element, und die Elemente darunter rücken nach oben, wenn für heute und morgen kein Pollenflug gemeldet ist.
+- *Titel & Datum*: Editor und Doku sagen jetzt, woher der Standardtitel kommt – vom Namen der Home-Assistant-Installation (*Einstellungen → System → Allgemein → Name*).
+
+### Fehlerbehebungen
+- **Sensorauswahl:** Im Card-Editor und im Designer zeigen die Sensorlisten nicht mehr nur Sensoren mit passender `device_class`. Sensoren ohne Geräteklasse – z. B. Homematic-IP-Regenzähler, CCU-Systemvariablen, Template-, MQTT- oder ESPHome-Sensoren – werden jetzt ebenfalls angeboten und über ihre Einheit (mm, hPa, km/h, °C …) und beim Niederschlag auch über ihren Namen (Rain, Regen, Niederschlag …) erkannt. Vorher konnte die Liste für *Niederschlag* leer bleiben („Keine Elemente verfügbar“). Passt gar nichts, werden alle Sensoren angeboten.
+- *Niederschlag*: Das Element nutzt den Niederschlagssensor aus dem Card-Editor (`sensors.precipitation`) jetzt auch im Modus *Heute* – vorher wurde er im Designer nur als übernommen angezeigt, während das Element die Menge aus der Vorhersage zeigte.
+
+### Dokumentation
+- Die [Online-Dokumentation](https://jayjojayson.github.io/flexible-weather-card/de.html) erklärt jetzt das neue Element und die Optionen der v2.5 mit Screenshots auf Deutsch und Englisch (hell und dunkel): *Wettermännchen* (Mann, Frau, Frosch, Regeln), der Windsack bei verschiedenen Windstärken, Stundenvorhersage und Temp.- & Luftfeuchteverlauf mit Sonnenauf- und -untergang (Liste und Diagramm), *Pollenflug* mit und ohne Pollen sowie ein neuer Screenshot des Layout-Designers mit dem *Wettermännchen* in der Elementliste.
+- Die Startseite der Dokumentation zeigt drei Screenshots des Layout-Designers mit unterschiedlichen Aufbauten der Card im Bildwechsel (Wettermännchen, 3D-Wetterinsel, Dashboard).
+- Neu: deutsche README (`docs/README.de.md`) und dieser deutsche Changelog (`docs/CHANGELOG.de.md`).
+
+### Intern
+- *3D Wetter* und *Wettermännchen* teilen sich eine Render-Funktion – das *3D Wetter* sieht genauso aus wie vorher.
+
+## v2.4
+
+### Elemente
+- *Messwert*: **mehrere Werte in einer Kachel** – das neue **+** neben *Messgröße* im Designer fügt weitere Werte hinzu (z. B. Luftfeuchte, Taupunkt und Luftdruck nebeneinander), **×** entfernt sie. Jeder Wert kann einen eigenen Sensor haben. In schmalen Kacheln rücken die Werte ohne Symbole in zwei Spalten (`values`).
+- *3D Wetter*: Ein neu hinzugefügtes Element startet jetzt als aufgeräumte Dashboard-Grafik – Insel mit Windrad, oben links die Temperatur und Wind, Luftfeuchte und Luftdruck unter der Insel; Temperaturfeld und Wertekarten sind aus und lassen sich nach Belieben einschalten. Bestehende Cards und die Vorlagen bleiben unverändert.
+- *3D Wetter*: Die Werte unter der Insel (`show_values`) nutzen jetzt die Textfarbe des Themes – vorher waren sie weiß und in hellen Themes schlecht lesbar.
+- *3D Wetter*: Die Oberseite der Insel hat jetzt eckige 90°-Ecken wie ihre Seiten – die abgerundeten Ecken ließen kleine dunkle Lücken an den Kanten.
+
+## v2.3
+
+### Fehlerbehebungen
+- Designer: Bei breiten Vorschaubreiten (z. B. 1280 px) mit Zoom *Einpassen* flackert die Vorschau nicht mehr. Das passierte, wenn die Card ungefähr so hoch wie die Arbeitsfläche war (zum Beispiel nach dem Ändern des Innenabstands): Der Scrollbalken erschien, die Vorschau wurde kleiner, der Scrollbalken verschwand wieder und so weiter. Der Zoom hängt nicht mehr vom Scrollbalken ab. Alle Innenabstände (0–32 px) sind nutzbar.
+- *Stundenvorhersage*: Mit 12-Stunden-Uhr (z. B. Englisch) wurden die Stunden abgeschnitten („10 …“) – AM / PM steht jetzt klein hinter der Zahl, so passt *10 AM* in schmale Spalten.
+- 3D Erde: Die Windströme sind auch auf der Tagseite gut sichtbar – dort bekommt jede Linie einen dünnen dunklen Rand und kräftigeres Gelb / Orange, damit sie sich von hellen Wolken, Schnee und Wüsten abhebt. Die Nachtseite bleibt wie bisher.
+
+### Dokumentation
+- Neue **HTML-Dokumentation** auf Englisch und Deutsch (`docs/index.html`, `docs/de.html`, auch auf GitHub Pages): Funktionen, Installation, Layout-Designer, Konfiguration, Datenquellen und jedes Element mit Screenshots, Erklärung und allen Einstellungen, mit Suche. Standardmäßig hell; dunkler Modus und Sprache lassen sich oben rechts umschalten – auch die Screenshots wechseln zwischen hell und dunkel (die Wahl wird gemerkt; deutsche Browser öffnen beim ersten Besuch die deutsche Seite).
+- Neue deutsche Elementreferenz `docs/elements.de.md`.
+- Gestaltungsbeispiele nutzen jetzt **UIX** (UI eXtension, den Nachfolger von card-mod); card-mod funktioniert weiter mit dem alten Schlüssel `card_mod:`.
+- README: HACS-Badge auf *Custom* geändert – die Card wird in HACS als benutzerdefiniertes Repository installiert (noch nicht in der Standardliste).
+
+## v2.2
+
+### Aktuelles Wetter
+- Neue Darstellung **Wetterszene** (`display: scene`): animierter Himmel mit realistischen, selbst schattierten Wolken, Sonne mit Strahlen, Mond in seiner echten Phase, Sterne, Regen, Schnee, Hagel, Blitze, Nebel und Wind.
+- Tief / Hoch nutzen jetzt deine eigenen Sensoren, wenn du sie setzt (`sensors.temperature_min` / `temperature_max` im Card-Editor oder `min_entity` / `max_entity` eines Elements *Min / Max heute*). Ohne Sensoren wird wie bisher die Vorhersage genutzt.
+
+### 3D und Szenen
+- Neues Element **3D Erde** (`earth`, Gruppe *Aktuell*): eine Erdkugel wie der Blick eines Wettersatelliten – echte Satellitenwolken (EUMETSAT über Live Cloud Maps, alle 3 Stunden), Tag-/Nachtgrenze am echten Sonnenstand mit Stadtlichtern auf der Nachtseite, Niederschlag aus dem Regenradar (RainViewer) und eine pulsierende Markierung an deinem Standort. Die Erde dreht sich langsam (3 Geschwindigkeiten) oder schaut ständig auf deinen Standort und lässt sich mit Maus oder Finger drehen (mit etwas Schwung; die feste Ansicht dreht nach 8 s zurück zu deinem Standort); Zoom 60–450 % (feineres Radar ab 250 %), Sternenhimmel, Temperatur und Werte (Luftdruck, Wind, Luftfeuchte) optional. Gezeichnet per WebGL auf dem Grafikchip, etwa 30 Bilder pro Sekunde nur während des Drehens und pausiert, sobald sie nicht sichtbar ist; die Bildgröße folgt der angezeigten Größe (`quality`). Einfacher Ersatz ohne WebGL.
+- 3D Erde: neuer Schalter **Windströme** (`show_wind`, standardmäßig aus) – animierte Luftströmungen über der Kugel mit Richtung und Stärke (heller, gelb ab 54 km/h, orange ab 79 km/h), auch beim Drehen, Zoomen oder Drehen per Hand. Windvorhersage von Open-Meteo auf 423 Rasterpunkten (ganze Erde alle 10° × 20°, um deine Region alle 4° × 5°), höchstens alle 6 Stunden geladen, im Browser gespeichert und von allen Erdkugeln geteilt; nach einem Fehler (429) pausiert die Card 3 Stunden, auch über ein Neuladen der Seite hinweg. Mit `animated: false` werden die Ströme als stehende Linien gezeichnet.
+- 3D Wetter: eine größere, gut sichtbare Pfütze vorne links neben dem See bei Regen (schräg gedreht, damit die Pfützen nicht wie eine Reihe wirken); alle Pfützen haben jetzt unregelmäßige, natürliche Formen statt Ovalen; Pfützen spiegeln den Himmel deutlicher.
+- 3D Wetter: Regen fällt ruhiger und folgt dem aktuellen Niederschlag – leichter Regen (< 1 mm) weniger, kürzere und langsamere Tropfen, starker Regen (≥ 4 mm oder *Starkregen*) mehr, längere und schnellere Tropfen; ohne Wert mäßiger Regen.
+- Online-Daten: Warten mehrere Cards auf dieselben Online-Daten, werden alle aktualisiert, sobald sie da sind (vorher nur die Card, die die Anfrage gestartet hat).
+- Neues Element **3D Wetter** (`weather3d`, Gruppe *Aktuell*): animiertes 3D-Diorama – Wolken in mehreren Ebenen, Regen / Hagel / Schnee, die in die Szene fallen, Blitze, Nebel am See und eine schwebende Insel mit See, Bäumen und einem Windrad (Drehzahl und Richtung des Rotors folgen dem echten Wind, Bäume wiegen sich bei starkem Wind). Der Boden zeigt Regen, Trockenheit, Schnee und Bodenfrost. Glaskarten mit leichter Tönung zeigen alle Werte (Wind, Luftfeuchte, Luftdruck, Niederschlag, UV, Sonnenauf- / -untergang, Sichtweite, Taupunkt, Bewölkung) und halten ihren Text immer innen. Wetterszene, Insel und Temperaturfeld lassen sich ein- / ausschalten; bleibt nur die Insel, füllt sie das ganze Element. Nutzt den Temperatursensor aus dem Card-Editor.
+- Neue Option **Wetterszene** (`show_scene`) für das Element *Temperatur*: füllt den Hintergrund mit der animierten Wetterszene.
+- Designer: den ungenutzten Menüeintrag *Lücken schließen* und seinen Code entfernt.
+- 3D Wetter: neuer Schalter **Werte in der Grafik** (`show_values`) – Temperatur frei oben links und Wind, Luftfeuchte und Luftdruck in einer freien Zeile unter der Insel, ohne Linien oder Kästen. Die Insel behält ihre Größe und Sonne / Mond bleiben frei – so ergibt die Insel allein eine schöne Dashboard-Grafik.
+- Card: Auf Bildschirmen, die breiter sind als die Designer-Vorschau (z. B. *Volle Breite* in HA), wächst die Card jetzt **proportional** (Zeilen, Abstände, Schrift) und sieht aus wie im Designer, statt in die Breite gezogen zu werden (`design_width`, `keep_proportions`).
+- Designer: neue Vorschaubreiten 1280 und 1600 px, **Zoom** (− / + / Einpassen, Strg + Mausrad, Strg + / − / 0), die gewählte Vorschaubreite merkt sich die Card; bis zu 24 Spalten.
+- *Luftdruck*: neue Ringanzeige im Stil von *Luftfeuchte* (farbige Zonen, Striche, Zeiger, Wert in der Mitte), die den Platz besser nutzt; Einstufung und Abweichung vom Normaldruck daneben / darunter (`show_normal`). Beide Elemente passen jetzt nebeneinander zusammen.
+- Designer: Ziehen und Größe ändern flackern nicht mehr an der Kante zwischen zwei Zeilen / Spalten – eine neue Zelle wird erst genommen, wenn du deutlich über ihre Mitte ziehst, so lassen sich Elemente direkt nebeneinander setzen, ohne zu springen.
+- 3D Wetter: ein natürlicher See mit unregelmäßigem Ufer, flachem Rand, tieferer Mitte, Steinen und Schilf (das Schilf wiegt sich im Wind, der See schrumpft bei Trockenheit und friert im Winter zu); mit der Wetterszene schweben die Wolken höher über der Insel.
+- 3D-Wetterinsel: Windsack (hängt bei Flaute, steht gerade bei Sturm, zeigt mit dem Wind), Hütte am See mit leuchtenden Fenstern und rauchendem Schornstein, blinkendes Flugwarnlicht bei Nacht, Pfützen, Schneemann, wirbelnde Blätter bei Sturm, Bodennebel, Blitzeinschlag mit Lichtblitz, Enten / Vögel / Schmetterlinge bei schönem Wetter, Regenbogen nach Regen, Bäume wechseln mit den Jahreszeiten (`season`, im Sommer etwas trockenerer Rasen) und der See friert unter 0 °C zu. Windrad, Windsack oder beides wählbar (`wind_object`). Die Insel steht still (kein Schweben / Schaukeln mehr).
+- Leistung: Animationen pausieren, solange die Card außerhalb des sichtbaren Bereichs ist; das 3D Wetter zeichnet Regen / Schnee / Hagel als wenige Ebenen statt vieler einzelner Tropfen, Bäume als eine Fläche, Rauch, Blätter, Vögel und Schmetterlinge laufen auf der GPU, und die Sonnenstrahlen der Wetterszenen drehen sich nicht mehr – viel flüssiger auf Tablets. Animationen beachten die Geräteeinstellung *Bewegung reduzieren* (`respect_reduced_motion`).
+- *Luftfeuchte* und *Luftdruck*: zweite Ansicht **Säule** (`view: column`) im Stil von *Niederschlag* – Messsäule, großer Wert, Zusatzwert (Taupunkt / Luftdrucktrend über 3 Stunden), Einstufung und Stundenbalken. Den stündlichen Luftdruck liefert die Wetter-Integration oder Open-Meteo.
+- 3D Wetter: Windrad und Windsack nutzen jetzt Kartenrichtungen (Norden = oben, wie der Windpfeil) – Wind von unten links lässt den Windsack nach oben rechts zeigen.
+- Fehlerbehebungen: Das Windrad hat eine echte Gondel (langer Körper mit Nabe) – bei Wind aus Osten oder Westen siehst du es von der Seite und erkennst, woher der Wind kommt; die Säulenansicht von *Luftfeuchte* / *Luftdruck* (und *Niederschlag*) behält ihre Balken in zweizeiligen Elementen und passt in schmale Elemente; *Mond* läuft auf kleinen Bildschirmen (Tablet) nicht mehr über; *Sonnenauf- / -untergang* zeigt die Tageslänge über dem Bogen, damit die Uhrzeiten Platz haben.
+- *Sonnenauf- / -untergang*: einstellbare Sonnengröße (`sun_size`) und optionale Sonnenanimation (`animate_sun`).
+- Aktuelles Wetter (Szenen-Darstellung) und Temperaturszene: dieselbe Stimmung bei Sonnenauf- und -untergang – warmer Himmel und Leuchten, leicht orange Sonne.
+- 3D Wetter: Stimmung bei Sonnenauf- und -untergang – warmer Himmel, Leuchten am Horizont und Abendlicht, solange die Sonne nah am Horizont steht.
+- *Sonnenstand 3D*: optionale **3D-Insel**, die den Boden der Kuppel füllt (`show_island`, mit Wahl Windrad / Windsack und Jahreszeit), und optionale Wetterwerte in den oberen Ecken (`show_values`: Temperatur, Luftdruck, Wind, Luftfeuchte).
+- 3D Wetter: Die Sonnenstrahlen drehen sich wieder langsam statt des pulsierenden Leuchtens – auf einer eigenen GPU-Ebene, das kostet fast nichts; Vögel fliegen bei schönem Wetter nur noch ab und zu in unregelmäßigen Abständen durch.
+- Regen, Hagel und Schnee fallen in allen Animationen ruhiger und langsamer (Wetterszene, 3D Wetter, Symbole).
+- Sensoren: Der eigene Sensor eines Elements (z. B. in *Luftfeuchte*) wird von der ganzen Card genutzt, wenn kein Card-Sensor gesetzt ist – Reihenfolge je Wert: Card-Sensor > Element-Sensor > HA-Wetter-Integration > Open-Meteo.
+- Handys: Cards mit mehr als 6 Spalten werden unter 600 px automatisch in höchstens zwei Spalten umgebaut (`mobile_layout`, `mobile_breakpoint`).
+- Designer: zwei neue Vorlagen – **3D Wetter ausführlich** (3D-Diorama mit Wetterszene, allen Werten und Vorhersagen) und **Dashboard-Seite** (eine komplette Seite für die volle Breite, 12 Spalten – Wetterkarte, Warnkarte, 3D-Insel, Vorhersage, Wetterbericht, Diagramm, Regenradar und alle Werte).
+- 3D Wetter: Aufbau von 7–9 Wertekarten in schmalen Elementen (unter etwa 330 px) korrigiert, bei dem die Karten unten herausliefen.
+- *Temperatur*: Die Wetterszene kann als Hintergrund genutzt werden (`show_scene`), der Aufbau der Werte bleibt unverändert.
+
+### Vorhersagen und Diagramme
+- **Wischen**: *Tagesvorhersage* (bis 16 Tage), *Stundenvorhersage* (bis 48 Stunden) und *Temp.- & Luftfeuchteverlauf* lassen sich mit dem Finger seitlich wischen oder mit der Maus ziehen. Nichts einzuschalten, keine Scrollbalken.
+- **Nach Temperatur eingefärbte Kurven** in *Tagesvorhersage*, *Stundenvorhersage* und im Verlaufsdiagramm. Feinere Farbstufen um 0 °C. Siehe [Farbskalen](color-scales.md) (englisch).
+- *Tagesvorhersage*: animierte Tiefstwert-Linie (`animate_low`), Windzeile mit Pfeil und nach Windstärke gefärbter Geschwindigkeit (`show_wind`), Regenwahrscheinlichkeit ausblendbar (`show_pop`), Tiefstwert-Linie in Grau.
+- *Stundenvorhersage*: optionales Temperaturdiagramm (`show_chart`) mit Feuchtekurve, Regenbalken, Regenwahrscheinlichkeit und Windzeile.
+- Temperaturbeschriftungen in der Spaltenansicht stehen nie mehr in der Kurve.
+
+### Elemente
+- *Temperatur*: **Thermometer**, dessen Füllstand und Farbe der Temperatur folgen (`show_thermometer`).
+- *Bild / iFrame*: **Vorlagen** für Windy, WetterOnline, den Radarfilm von wetterdienst.de und die DWD-Warnkarte. Windy und WetterOnline sind auf deinen Standort zentriert.
+- *Sonnenauf- & -untergang*: nachts eine blasse Sonne am Horizont statt des Mondes.
+- *Min / Max heute*: Die Sensorfelder zeigen alle Sensoren (keine Filterung mehr nach Geräteklasse).
+- Wetterwarnungen: Eine aufgeklappte Warnung lässt das Element wachsen, bis der ganze Text lesbar ist – die Elemente darunter rücken nach unten, Elemente daneben behalten ihre Größe; ein flaches Element (z. B. nur für *Keine Wetterwarnungen*) zeigt lange Warnungen jetzt vollständig. Der farbige Balken links an jeder Warnung wurde entfernt – der farbige Hintergrund genügt.
+
+### Fehlerbehebungen und Aufräumen im Code
+- *Aktuelles Wetter*: In schmalen Elementen (z. B. auf dem Tablet) werden *gefühlt*, Tief / Hoch und die Details (Luftfeuchte, Wind, Regenwahrscheinlichkeit) nicht mehr ausgeblendet – sie rücken unter die Temperatur. Mit der Symbol-Darstellung beginnt dieser Aufbau schon unter 300 px, damit die Temperatur *gefühlt* nicht mehr überdeckt.
+- Card-Editor: Die eigenen Sensoren für **gefühlte Temperatur**, **Taupunkt** und **Luftfeuchte** fehlten in der Liste (ein Kommentar im Code hatte sie verschluckt) – sie lassen sich wieder auswählen.
+- *Min / Max heute* mit eigenen Sensoren (`min_entity` / `max_entity`): Die Card zeichnet jetzt neu, sobald sich diese Sensoren ändern (vorher erst beim nächsten anderen Update).
+- Designer: Die Spaltenanzahl nimmt wie angeboten bis zu 24 Spalten an (vorher auf 12 begrenzt).
+- Online-Daten: Nach einer fehlgeschlagenen Anfrage versucht es die Card wie vorgesehen nach 5 Minuten erneut (vorher erst nach der normalen Aktualisierungszeit).
+- Ein Fehler in einem Element (Hintergrund oder Kopfzeile) kann nicht mehr die ganze Card leer lassen – nur dieses Element zeigt einen Hinweis.
+- Leistung: Zahlen-/Datumsformatierer und die automatische Suche nach Warn-Entitäten werden wiederverwendet, statt bei jedem Home-Assistant-Update neu erstellt zu werden; die Insel in *Sonnenstand 3D* baut keinen versteckten Regen, keine Vögel und Wolken mehr; die Zwischenspeicher der Szenen sind begrenzt, so bleibt der Speicher auf Wand-Tablets auch nach vielen Dashboard-Wechseln stabil; eingebettete Cards gelöschter Elemente werden freigegeben.
+- Ungenutzten Code, Styles und Texte entfernt.
+
+### Dokumentation
+- Neue [Elementreferenz](elements.de.md) und [Farbskalen](color-scales.md) (englisch).
+
+## v2.1
+
+- Regenradar: Esri-Grundkarte als Standard (kein Schlüssel nötig), Ortsnamen als eigene Ebene über dem Radar; OpenStreetMap und CARTO (mit eigenem API-Schlüssel) als Alternativen.
+- Schriftgröße (`font_scale`) wirkt für alle Elemente.
+- Designer: *Lücken schließen* korrigiert.
+- Mehrere kleinere Fehlerbehebungen im Designer und in den Elementen.
+
+## v2.0
+
+Kompletter Neubau: Die Card ist jetzt ein **frei gestaltbares Layout**.
+
+- Layout-Designer mit Drag & Drop, Größenänderung, Rückgängig, Vorlagen und Tastenkürzeln.
+- 25 Elemente, Daten aus deinen Home-Assistant-Integrationen mit **Open-Meteo** als Ersatz (DWD-Warnungen über Bright Sky).
+- Regenradar, Wetterbericht, 3D-Sonnenkuppel, animierte Wettersymbole, Pollenflug, Solarstrahlung.
+- Alte v1-Konfigurationen werden automatisch umgewandelt.

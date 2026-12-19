@@ -3,6 +3,7 @@
 [![HACS validation](https://img.shields.io/github/actions/workflow/status/jayjojayson/flexible-weather-card/validate.yml?label=HACS%20Validation)](https://github.com/jayjojayson/flexible-weather-card/actions?query=workflow%3Avalidate)
 ![Downloads](https://img.shields.io/github/downloads/jayjojayson/flexible-weather-card/total?label=Downloads&color=blue) 
 [![GitHub release](https://img.shields.io/github/release/jayjojayson/flexible-weather-card?include_prereleases=&sort=semver&color=blue)](https://github.com/jayjojayson/flexible-weather-card/releases/)
+[![README DE](https://img.shields.io/badge/README-Deutsch-blue?logo=readme&logoColor=white)](docs/README.de.md)
 [![Support](https://img.shields.io/badge/%20-Support%20Me-steelblue?style=flat&logo=paypal&logoColor=white)](https://www.paypal.me/quadFlyerFW)
 ![stars](https://img.shields.io/github/stars/jayjojayson/flexible-weather-card)
 
@@ -19,13 +20,14 @@ German and English are included.
 
 If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
-**📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/) ([Deutsch](https://jayjojayson.github.io/flexible-weather-card/de.html)) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
+**📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/) ([Deutsch](https://jayjojayson.github.io/flexible-weather-card/de.html)) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) ([Deutsch](docs/CHANGELOG.de.md)) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
 
 ### ✨ New in v2.5
 - **New element “Weather buddy”** – a little figure that dresses for the weather: shorts and sunglasses in the heat, jacket in spring, coat, scarf and beanie in the cold, an umbrella and rubber boots in the rain, a closed umbrella when rain is likely, scarf and hair blowing in the wind and a face that laughs or looks sad with the weather. As figure a man, a woman or a **weather frog** that croaks in the rain. Same weather scene and values as the *3D weather*, animated (blinking, waving, umbrella in the wind) or as a still image.
 - **Windsock** as a second display for the wind element
 - **Sunrise and sunset** in the hourly forecast and in the temperature & humidity trend – the time takes the place of the nearest hour
 - **Pollen** can be hidden when there is no pollen
+- **Sensor selection** also offers sensors without a device class (e.g. Homematic IP rain counters, CCU system variables)
 
 ### ✨ New in v2.2
 - **New element “3D earth”** – a globe like a weather satellite view: real satellite clouds, day and night with city lights, rain radar and your location. It turns slowly or looks at your home, can be turned with the mouse or a finger and zoomed up to 450 %. Optional **wind streams** layer: animated air currents with direction and speed from Open-Meteo (see [where the data comes from](#3d-earth--where-the-data-comes-from)).
@@ -202,6 +204,8 @@ The card collects every value from the first source that has it:
 | Rain radar | DWD radar (GeoServer, Germany) or RainViewer (worldwide, max. zoom 7, last 2 hours). Base map: Esri Canvas light/dark (no key, place names as separate layer above the radar), alternatively OpenStreetMap or CARTO with your own free API key (`map_key`, [request here](https://carto.com/basemaps/apikey/)) |
 
 Entities you set in the card editor (own sensors, sun, moon, warnings) are shown in the designer as the element's entity with the hint *“From the card settings”*, as long as the element has no entity of its own.
+
+**Sensor selection:** the sensor fields of the card editor and the designer offer matching sensors – by device class (`device_class`), but also sensors without a device class, recognised by their unit (mm, hPa, km/h, °C …) and for precipitation also by their name (rain, Regen, Niederschlag …), e.g. Homematic IP rain counters, CCU system variables, template, MQTT or ESPHome sensors. If nothing fits, all sensors can be selected.
 
 When online data is used, the card shows the source at the bottom (can be switched off with `show_attribution: false`). Online data is cached for 15 minutes (warnings: 10 minutes) and shared by all cards.
 
@@ -414,8 +418,10 @@ Old configurations (`weather_source`, `temp_entity`, `entities`, `iframes`, `car
 | Problem | Solution |
 | --- | --- |
 | The card says there is no data | Select a `weather_entity` in the card editor – or leave it empty and the data is loaded online from Open-Meteo (needs the location of your HA instance or `location:`). |
+| My sensor is not in the list ("No items available") | The list recognises sensors by device class, unit and – for precipitation – by name. If your sensor has none of these (e.g. a CCU system variable without a unit), give it a unit in the sensor or in HA – or set it in YAML (`sensors:` or `entity:` of the element). Reload the page (`Ctrl` + `F5`) after updating the card. |
 | My own min / max sensor can't be selected | In the card editor (*Low today* / *High today*) and in the *Min / max today* element all `sensor` and `input_number` entities are offered. Reload the page (`Ctrl` + `F5`) after updating the card. |
 | *Current weather* shows other low / high values than my sensor | Set the sensors in the card editor (`sensors.temperature_min` / `temperature_max`) or as `min_entity` / `max_entity` of a *Min / max today* element. |
+| The title shows a strange name | Without an own title, *Title & date* uses the name of your Home Assistant installation (*Settings → System → General → Name*). Enter your own title in the element or rename the installation. |
 | An iFrame stays empty | Some websites forbid being embedded. Use a preset or the picture URL of the page (`mode: image`). |
 | The rain radar shows no map | Use the default Esri map. For CARTO you need your own free API key in `map_key`. |
 | No swiping | The element shows all days / hours already. Increase the size of the element or reduce `days` / `hours` so that there is more data than visible. Swiping can be switched off with `swipe: false`. |
@@ -435,6 +441,7 @@ The card uses the Home Assistant theme variables (`--ha-card-background`, `--ha-
 | Variable | Description |
 | --- | --- |
 | `--fwc-tile-background` | Background of the element tiles |
+| `--fwc-sun-time` | Color of the sunrise / sunset time in the hourly forecast and the trend chart (default: dark orange) |
 
 ### CSS elements you can target with UIX
 
@@ -484,7 +491,7 @@ The sources are in `src/`, `build.js` bundles them into `dist/flexible-weather-c
 node build.js
 ```
 
-Documentation lives in `docs/` ([element reference](docs/elements.md), [color scales](docs/color-scales.md)) and `CHANGELOG.md`. When you add or change an element option, please update `docs/elements.md` and the changelog as well.
+Documentation lives in `docs/` ([element reference](docs/elements.md) / [German](docs/elements.de.md), [color scales](docs/color-scales.md), [German README](docs/README.de.md), [German changelog](docs/CHANGELOG.de.md)) and `CHANGELOG.md`. When you add or change an element option, please update `docs/elements.md` / `docs/elements.de.md` and the changelogs as well.
 
 ## Credits
 

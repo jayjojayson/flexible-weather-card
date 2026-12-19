@@ -1,5 +1,7 @@
 # Changelog
 
+[Deutsche Version](docs/CHANGELOG.de.md)
+
 ## v2.5
 
 ### New element
@@ -19,6 +21,7 @@
 
 ### Documentation
 - The [online documentation](https://jayjojayson.github.io/flexible-weather-card/) now covers the new element and the v2.5 options with screenshots in English and German (light and dark): *Weather buddy* (man, woman, frog, rules), the windsock at different wind speeds, the hourly forecast and the temperature & humidity trend with sunrise and sunset (list and chart), *Pollen* with and without pollen, and a new screenshot of the layout designer with the *Weather buddy* in the element list.
+- New: German README (`docs/README.de.md`) and German changelog (`docs/CHANGELOG.de.md`); the README has a badge for the German version.
 - The start page of the documentation shows three screenshots of the layout designer with different card layouts in a slideshow (weather buddy, 3D weather island, dashboard).
 
 ### Internal
