@@ -1,116 +1,51 @@
 ---
-name: Add Translation
-about: Create a new translation file
-title: ''
+name: Add or improve a translation
+about: Translate the Flexible Weather Card into your language or complete an existing translation
+title: 'Translation: <language>'
 labels: ''
 assignees: ''
 
 ---
 
-**Add Translation for ____ YOUR Language ____**
-You can help me with your translation.
-This file you have to translate, all positions!
+**Language:** <!-- e.g. Français (fr), Italiano (it), Nederlands (nl) -->
 
-Send it back to me and i will create a new translation file.
+**New language or improvement of an existing one?** <!-- new / improvement -->
 
-```js
-export default {
-    card: {
-        name: "Sun Position Card",
-        description: "Sun and Moon position with custom images."
-    },
-    error: {
-        no_sun_entity: "Please define a sun entity.",
-        entity_not_found: "Entity not found: "
-    },
-    sun_state: {
-        below_horizon: "Below Horizon",
-        dawn: "Dawn",
-        dusk: "Dusk",
-        morning: "Morning",
-        noon: "Noon",
-        afternoon: "Afternoon",
-        evening: "Evening"
-    },
-    moon_phase: {
-        new_moon: 'New Moon',
-        waxing_crescent: 'Waxing Crescent',
-        first_quarter: 'First Quarter',
-        waxing_gibbous: 'Waxing Gibbous',
-        full_moon: 'Full Moon',
-        waning_gibbous: 'Waning Gibbous',
-        last_quarter: 'Last Quarter',
-        waning_crescent: 'Waning Crescent'
-    },
-    weather_state: {
-        'clear-night': 'Clear Night',
-        'cloudy': 'Cloudy',
-        'fog': 'Fog',
-        'hail': 'Hail',
-        'lightning': 'Lightning',
-        'lightning-rainy': 'Lightning & Rainy',
-        'partlycloudy': 'Partly Cloudy',
-        'pouring': 'Pouring',
-        'rainy': 'Rainy',
-        'snowy': 'Snowy',
-        'snowy-rainy': 'Snowy & Rainy',
-        'sunny': 'Sunny',
-        'windy': 'Windy',
-        'windy-variant': 'Windy',
-        'exceptional': 'Exceptional'
-    },
-    time_entry: {
-        current: "Current",
-        azimuth: "Azimuth",
-        elevation: "Elevation",
-        daylight_duration: "Daylight Duration",
-        next_rising: "Sunrise",
-        next_setting: "Sunset",
-        next_dawn: "Dawn",
-        next_dusk: "Dusk",
-        next_noon: "Noon",
-        next_midnight: "Midnight",
-        moon_phase: "Moon Phase",
-        weather: "Weather"
-    },
-    editor: {
-        entity: "Sun Entity",
-        moon_entity: "Moon Entity (Optional)",
-        weather_entity: "Weather Entity (Optional)",
-        temp_entity: "Temperature Entity (Optional, overrides weather)",
-        main_options: "Display Options",
-        view_mode: "View Mode",
-        view_mode_classic: "Classic (6 Images)",
-        view_mode_calculated: "Calculated (Elevation only)",
-        view_mode_arc: "Arc (180° Movement)",
-        show_image: "Show Sun Position (Image)",
-        show_weather_badge: "Show Weather Badge",
-        animate_images: "Animate Images (except morning/twilight image)",
-        sun_size: "Sun/Moon Size (Arc only)",
-        state_position: "State Position",
-        state_pos_above: "Above Image",
-        state_pos_in_list: "In List",
-        state_pos_hide: "Hide",
-        moon_phase_position: "Moon Phase Position",
-        hide_moon_phase_on_day: "Hide Moon Phase during day",
-        show_night_arc: "Show Moon Arc (180°)",
-        show_moon_icon_in_text: "Show Moon Icon in text",
-        show_dividers: "Show Dividers",
-        show_degrees: "Show Degrees (Azimuth/Elevation)",
-        show_degrees_in_list: "Show Degrees in List",
-        time_position: "Time Position",
-        time_pos_below: "Below Image",
-        time_pos_above: "Above Image",
-        time_pos_right: "Right of Image",
-        time_list_format: "Time List Alignment",
-        time_format_centered: "Centered",
-        time_format_block: "Block",
-        times_to_show: "Select Times",
-        advanced_options: "Thresholds (Advanced)",
-        morning_azimuth: "Morning Azimuth",
-        noon_azimuth: "Noon Azimuth",
-        afternoon_azimuth: "Afternoon Azimuth",
-        dusk_elevation: "Dusk Elevation"
-    }
-};
-```
+---
+
+Thank you for helping to translate the card! 🌍
+
+All texts of the card live in one JSON file per language in [`src/translations/`](https://github.com/jayjojayson/flexible-weather-card/tree/main/src/translations):
+
+| File | Language | Status |
+| --- | --- | --- |
+| [`en.json`](https://github.com/jayjojayson/flexible-weather-card/blob/main/src/translations/en.json) | English | complete – **the template for every language** |
+| [`de.json`](https://github.com/jayjojayson/flexible-weather-card/blob/main/src/translations/de.json) | Deutsch | complete |
+| [`fr.json`](https://github.com/jayjojayson/flexible-weather-card/blob/main/src/translations/fr.json) | Français | in progress |
+
+Texts that are missing in a language are taken from English automatically – **you don't have to translate everything at once.**
+
+### How to translate
+
+**Best way – pull request:**
+1. Fork the repository.
+2. New language: copy `en.json` to `<code>.json` (the two-letter language code of Home Assistant, e.g. `it.json`) and set `_meta.code`, `_meta.name` (name of the language in that language) and `_meta.contributors` (your GitHub name).
+   Existing language: open its file, e.g. `fr.json`.
+3. Translate the texts (right side only, never the keys). `node build.js --missing <code>` lists everything that is still missing, with the English original.
+4. Run `node build.js` – it checks the file and shows how complete your language is.
+5. Open a pull request.
+
+**Without git:** download [`en.json`](https://raw.githubusercontent.com/jayjojayson/flexible-weather-card/main/src/translations/en.json) (or the file of your language), translate it in any text editor and attach it to this issue (rename it to `.txt` if GitHub doesn't accept `.json`). I will add it for you.
+
+### Rules
+
+- Placeholders in curly braces stay as they are, only their position may change: `"Pleine lune dans {n} j"`.
+- Lists (weekdays, compass directions, Beaufort, …) keep the same number of entries in the same order.
+- Keep texts short – many labels are shown in small tiles.
+- Numbers, dates and times need no translation, the browser formats them.
+
+All details: [translation guide](https://github.com/jayjojayson/flexible-weather-card/blob/main/src/translations/README.md)
+
+---
+
+<!-- Optional: notes, questions or terms you were not sure about -->
