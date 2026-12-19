@@ -21,9 +21,9 @@
   ed.addEventListener('config-changed', (e) => { window.lastConfig = e.detail.config; ed.setConfig(e.detail.config); });
   const empty = p.get('empty');
   const gaps = p.get('gaps');
-  const els = p.get('t3d') ? [{ id: 'w1', type: 'weather3d', x: 0, y: 0, w: 6, h: 5 }, { id: 't1', type: 'temperature', x: 0, y: 5, w: 3, h: 2, show_scene: true }] : p.get('img') ? [{ id: 'i1', type: 'image', x: 0, y: 0, w: 6, h: 4, preset: p.get('img') }] : gaps ? [{ id: 'a', type: 'uv', x: 2, y: 0, w: 3, h: 2 }, { id: 'h', type: 'header', x: 0, y: 2, w: 6, h: 1 }, { id: 'm', type: 'moon', x: 3, y: 5, w: 3, h: 2 }, { id: 'v', type: 'value', x: 0, y: 9, w: 2, h: 1 }] : Card.template('standard');
+  const els = p.get('wm') ? [{ id: 'h1', type: 'header', x: 0, y: 0, w: 6, h: 1 }, { id: 'wm1', type: 'weatherman', x: 0, y: 1, w: 6, h: 5, figure: 'frog', show_values: true }, { id: 'wi1', type: 'wind', x: 0, y: 6, w: 3, h: 3, view: 'windsock' }, { id: 'hu1', type: 'humidity', x: 3, y: 6, w: 3, h: 3 }, { id: 'fh1', type: 'forecast_hourly', x: 0, y: 9, w: 6, h: 2, show_sun_events: true }] : p.get('t3d') ? [{ id: 'w1', type: 'weather3d', x: 0, y: 0, w: 6, h: 5 }, { id: 't1', type: 'temperature', x: 0, y: 5, w: 3, h: 2, show_scene: true }] : p.get('img') ? [{ id: 'i1', type: 'image', x: 0, y: 0, w: 6, h: 4, preset: p.get('img') }] : gaps ? [{ id: 'a', type: 'uv', x: 2, y: 0, w: 3, h: 2 }, { id: 'h', type: 'header', x: 0, y: 2, w: 6, h: 1 }, { id: 'm', type: 'moon', x: 3, y: 5, w: 3, h: 2 }, { id: 'v', type: 'value', x: 0, y: 9, w: 2, h: 1 }] : Card.template('standard');
   ed.setConfig({ type: 'custom:flexible-weather-card', weather_entity: 'weather.home', moon_entity: 'sensor.moon_phase', sensors: { humidity: 'sensor.balkon_feuchte', temperature: 'sensor.balkon_temperatur' }, columns: 6, elements: empty ? [] : els });
-  ed.hass = window.fwcMockHass({ light: p.get('theme') === 'light' });
+  ed.hass = window.fwcMockHass({ light: p.get('theme') === 'light', lang: p.get('lang') || undefined });
   document.getElementById('ed').appendChild(ed);
   window.ed = ed;
   if (p.get('open')) { await ed.updateComplete; ed._designerOpen = true; }

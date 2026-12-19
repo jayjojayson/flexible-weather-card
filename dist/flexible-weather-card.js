@@ -17,7 +17,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.4";
+const CARD_VERSION = "v_2.5";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {
@@ -47,7 +47,7 @@ const FWC_I18N = {
       uv: 'UV-Index', sun: 'Sonnenstand 3D', sun_times: 'Sonnenauf- & -untergang', moon: 'Mond', forecast_daily: 'Tagesvorhersage',
       forecast_hourly: 'Stundenvorhersage', chart: 'Temp.- & Luftfeuchteverlauf', warnings: 'Wetterwarnungen', value: 'Messwert',
       sensor: 'Entität', image: 'Bild / iFrame', card: 'HA-Karte', solar: 'Solarstrahlung', pollen: 'Pollenflug', report: 'Wetterbericht',
-      radar: 'Regenradar', weather3d: '3D Wetter', earth: '3D Erde',
+      radar: 'Regenradar', weather3d: '3D Wetter', weatherman: 'Wettermännchen', earth: '3D Erde',
     },
     eldesc: {
       header: 'Überschrift mit Datum und Uhrzeit', current: 'Symbol, Zustand, Temperatur, gefühlt, Min/Max',
@@ -59,7 +59,7 @@ const FWC_I18N = {
       forecast_hourly: 'Die nächsten Stunden', chart: 'Kurven mit Niederschlagsbalken', warnings: 'DWD, Meteoalarm oder online',
       value: 'Ein oder mehrere Werte, frei wählbar', sensor: 'Beliebige HA-Entität, schaltbar', image: 'Bild, GIF oder iFrame',
       card: 'Beliebige Lovelace-Karte einbetten', solar: 'Globalstrahlung in W/m² mit Tageskurve', pollen: 'Belastung je Pollenart',
-      report: 'Wetterbericht als Text (DWD oder automatisch)', radar: 'Animiertes Regenradar (online)', weather3d: 'Animiertes 3D-Diorama mit allen Werten', earth: 'Erdkugel mit Satellitenwolken, Tag/Nacht und Radar (online)',
+      report: 'Wetterbericht als Text (DWD oder automatisch)', radar: 'Animiertes Regenradar (online)', weather3d: 'Animiertes 3D-Diorama mit allen Werten', weatherman: 'Figur, die sich passend zum Wetter anzieht', earth: 'Erdkugel mit Satellitenwolken, Tag/Nacht und Radar (online)',
     },
     group: { current: 'Aktuell', measure: 'Messwerte', astro: 'Sonne & Mond', forecast: 'Vorhersage', other: 'Sonstiges' },
     metric: {
@@ -112,7 +112,7 @@ const FWC_I18N = {
       uv: 'UV index', sun: 'Sun position 3D', sun_times: 'Sunrise & sunset', moon: 'Moon', forecast_daily: 'Daily forecast',
       forecast_hourly: 'Hourly forecast', chart: 'Temperature & humidity trend', warnings: 'Weather warnings', value: 'Value',
       sensor: 'Entity', image: 'Image / iFrame', card: 'HA card', solar: 'Solar radiation', pollen: 'Pollen', report: 'Weather report',
-      radar: 'Rain radar', weather3d: '3D weather', earth: '3D earth',
+      radar: 'Rain radar', weather3d: '3D weather', weatherman: 'Weather buddy', earth: '3D earth',
     },
     eldesc: {
       header: 'Heading with date and time', current: 'Icon, condition, temperature, feels like, min/max',
@@ -124,7 +124,7 @@ const FWC_I18N = {
       forecast_hourly: 'The next hours', chart: 'Curves with precipitation bars', warnings: 'DWD, Meteoalarm or online',
       value: 'One or more values of your choice', sensor: 'Any HA entity, toggleable', image: 'Image, GIF or iFrame',
       card: 'Embed any Lovelace card', solar: 'Global radiation in W/m² with day curve', pollen: 'Load per pollen type',
-      report: 'Weather report as text (DWD or automatic)', radar: 'Animated rain radar (online)', weather3d: 'Animated 3D diorama with all values', earth: 'Globe with satellite clouds, day/night and radar (online)',
+      report: 'Weather report as text (DWD or automatic)', radar: 'Animated rain radar (online)', weather3d: 'Animated 3D diorama with all values', weatherman: 'Figure that dresses for the weather', earth: 'Globe with satellite clouds, day/night and radar (online)',
     },
     group: { current: 'Current', measure: 'Measurements', astro: 'Sun & moon', forecast: 'Forecast', other: 'Other' },
     metric: {
@@ -2941,6 +2941,209 @@ const FWC_EL = (() => {
       return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="w3dpg" cx="45%" cy="45%" r="60%"><stop offset="30%" class="s1"/><stop offset="100%" class="s2"/></radialGradient><radialGradient id="w3dph" cx="34%" cy="32%" r="34%"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`
         + `<path d="${d}" class="o"/><path d="${d}" class="m"/><path d="${d}" class="w"/><path d="${d}" fill="url(#w3dph)"/><path d="${d}" class="l"/></svg>`;
     });
+  /* --- Wettermännchen ------------------------------------------------------------------------- */
+  // Figur in der Szene des 3D-Wetters: Kleidung nach (gefühlter) Temperatur, Schirm bei Regen, Sonnenbrille bei Sonne,
+  // Mütze, Schal und Handschuhe bei Kälte. Steht auf einer kleinen runden Wiese, die dem Wetter folgt.
+  // Kleidungsstufe aus der Temperatur in °C
+  const wmLevel = (t) => (t === null ? 'mild' : t >= 26 ? 'hot' : t >= 19 ? 'warm' : t >= 13 ? 'mild' : t >= 7 ? 'cool' : t >= 1 ? 'cold' : 'frost');
+  const WM_COL = {
+    man: { skin: '#f1c29a', skin2: '#dca079', hair: '#5a3a24', top: { hot: '#ffb43b', warm: '#3fae8c', mild: '#e0794a', cool: '#4a7c59', cold: '#7a5640', frost: '#3b6fb6' },
+      legs: { hot: '#3e7fc4', warm: '#566a8a', mild: '#35598c', cool: '#35598c', cold: '#2f4466', frost: '#2f3f5c' }, scarf: '#d9434f', hat: '#d9434f', umb: ['#3f7fd9', '#6aa0ee'] },
+    woman: { skin: '#f3c9a4', skin2: '#e0a983', hair: '#8a4a26', top: { hot: '#ff8a7a', warm: '#e86a8e', mild: '#7a6ad0', cool: '#8a5bb5', cold: '#b0484f', frost: '#c4486b' },
+      legs: { hot: '#4a86c8', warm: '#4a86c8', mild: '#3a4a70', cool: '#3a4a70', cold: '#3a3550', frost: '#3a3550' }, scarf: '#f2b632', hat: '#3fae8c', umb: ['#e2507a', '#f07fa0'] },
+    // Wetterfrosch (Europäischer Laubfrosch: hellgrün mit heller Kehle)
+    frog: { skin: '#6cc24a', skin2: '#4e9e35', belly: '#e4f3b8', hair: '#4e9e35', top: { hot: '#ffcf3b', warm: '#f07a3a', mild: '#3f8fd0', cool: '#a0522d', cold: '#4a5fa8', frost: '#e2504a' },
+      legs: { hot: '#3e7fc4', warm: '#8a6a4a', mild: '#35598c', cool: '#35598c', cold: '#2f4466', frost: '#2f3f5c' }, scarf: '#ffd23f', hat: '#e2504a', umb: ['#f2a93b', '#f7c66b'] },
+  };
+  const wmFigure = (f) => {
+    const C = WM_COL[f.fig] || WM_COL.man;
+    const frog = f.fig === 'frog';
+    const lv = f.level, cold = lv === 'cold' || lv === 'frost';
+    const mood = f.mood || 'happy';          // Gesichtsausdruck: laugh, happy, sad, flat
+    const short = lv === 'hot' || lv === 'warm';
+    const top = C.top[lv], legs = C.legs[lv];
+    const dk = (c, k = 0.78) => U.rgb(U.hex(c).map(v => v * k));
+    const lt = (c, k = 0.3) => U.rgb(U.hex(c).map(v => v + (255 - v) * k));
+    const sk = C.skin, hand = lv === 'frost' ? C.scarf : sk;
+    const coat = cold;                       // langer Mantel / Daunenjacke bis über die Hüfte
+    const hatOn = cold || f.beanie;          // Mütze bei Kälte und unter 10 °C
+    const scarfOn = cold || f.scarf;         // Schal bei Kälte, bei Wind unter 14 °C und bei Schmuddelwetter
+    const dirX = f.dirX || 1;                // Windrichtung auf dem Bildschirm (Haare, Schal)
+    const umb = f.umbrella;
+    const ice = lv === 'hot' && !umb && !f.night && !f.closedUmb;
+    const wave = f.anim && !umb && !ice && f.mild && !cold;
+    let s = '';
+    // Haare hinten (Frau: lange Haare)
+    const backHair = f.fig === 'woman' ? `<path d="M57 62 Q52 116 72 128 L128 128 Q148 116 143 62 Z" fill="${dk(C.hair, 0.85)}"/>` : '';
+    // Beine / Schuhe
+    const shorts = short;
+    s += `<g class="wm-legs">`;
+    [79, 103].forEach((x) => {
+      if (shorts) s += `<rect x="${x}" y="176" width="18" height="84" rx="8" fill="${sk}"/><rect x="${x - 1}" y="172" width="20" height="40" rx="6" fill="${legs}"/>`;
+      else s += `<rect x="${x}" y="172" width="18" height="88" rx="8" fill="${legs}"/><rect x="${x + 11}" y="178" width="5" height="78" rx="2.5" fill="${dk(legs, 0.85)}"/>`;
+    });
+    [88, 112].forEach((x, i) => {
+      const d = i ? 1 : -1;
+      if (f.rainBoots) s += `<rect x="${x - 11}" y="226" width="22" height="34" rx="5" fill="#f2c230"/><rect x="${x - 11}" y="226" width="22" height="6" rx="3" fill="#ffd95a"/><ellipse cx="${x + d * 3}" cy="262" rx="14" ry="6.5" fill="#c99a18"/>`;
+      else if (cold) s += `<rect x="${x - 11}" y="232" width="22" height="28" rx="5" fill="#6b4a32"/><rect x="${x - 12}" y="229" width="24" height="9" rx="4.5" fill="#efe6d8"/><ellipse cx="${x + d * 3}" cy="262" rx="14" ry="6.5" fill="#4a3222"/>`;
+      else if (lv === 'hot') s += `<ellipse cx="${x + d * 3}" cy="262" rx="13" ry="5.5" fill="#9a6a44"/><path d="M${x - 7} 257 Q${x + d * 3} 251 ${x + 9} 257" stroke="#6b4a32" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      else s += `<ellipse cx="${x + d * 3}" cy="261" rx="14" ry="7" fill="#f4f6f8"/><ellipse cx="${x + d * 3}" cy="265" rx="14" ry="3.5" fill="#c3cad3"/><path d="M${x - 6} 257 L${x + 8} 257" stroke="${dk(C.scarf)}" stroke-width="2.4" stroke-linecap="round"/>`;
+    });
+    s += `</g>`;
+    // Arme (Ärmel + Hand) – links hängt bzw. hält das Eis, rechts winkt oder hält den Schirm
+    const sleeve = (d, w) => `<path d="${d}" stroke="${w ? sk : top}" stroke-width="16" stroke-linecap="round" fill="none"/>`;
+    // Hände: Mann und Frau mit Handfläche, Daumen und Fingern (offen) bzw. als Faust (hält Eis oder Schirm);
+    // bei Frost Fäustlinge, der Frosch behält seine runden Hände. side: -1 = linke Hand im Bild (Daumen zeigt nach rechts)
+    const fine = (v) => n1(v);
+    const handLine = lv === 'frost' ? dk(hand, 0.72) : C.skin2;
+    const openHand = (hx, hy, side) => {
+      if (frog) return `<circle cx="${hx}" cy="${hy}" r="8.5" fill="${hand}"/>`;
+      const t = -side; // Daumenseite
+      let g = `<ellipse cx="${fine(hx + t * 6.2)}" cy="${fine(hy - 0.5)}" rx="2.9" ry="5.2" transform="rotate(${t * -22} ${fine(hx + t * 6.2)} ${fine(hy - 0.5)})" fill="${hand}" stroke="${handLine}" stroke-width=".9"/>`
+        + `<path d="M${fine(hx - 7)} ${fine(hy - 5)} Q${fine(hx - 7.8)} ${fine(hy + 5)} ${fine(hx - 4.4)} ${fine(hy + 9.6)} Q${fine(hx)} ${fine(hy + 12.4)} ${fine(hx + 4.4)} ${fine(hy + 9.6)} Q${fine(hx + 7.8)} ${fine(hy + 5)} ${fine(hx + 7)} ${fine(hy - 5)} Z" fill="${hand}" stroke="${handLine}" stroke-width=".9"/>`;
+      if (lv !== 'frost') g += [-2.4, 0.4, 3.2].map(dx => `<path d="M${fine(hx + dx - t * 0.6)} ${fine(hy + 4)} L${fine(hx + dx - t * 0.6)} ${fine(hy + 9.4)}" stroke="${handLine}" stroke-width="1.1" stroke-linecap="round"/>`).join('');
+      else g += `<path d="M${fine(hx - 7.2)} ${fine(hy - 2)} L${fine(hx + 7.2)} ${fine(hy - 2)}" stroke="${handLine}" stroke-width="2.4"/>`;
+      return g;
+    };
+    const fist = (hx, hy, side) => {
+      if (frog) return `<circle cx="${hx}" cy="${hy}" r="8.5" fill="${hand}"/>`;
+      const t = -side;
+      let g = `<rect x="${fine(hx - 7.5)}" y="${fine(hy - 7)}" width="15" height="14" rx="6" fill="${hand}" stroke="${handLine}" stroke-width=".9"/>`;
+      if (lv !== 'frost') g += [-3.2, 0.2, 3.6].map(dy => `<path d="M${fine(hx - t * 6.6)} ${fine(hy + dy)} Q${fine(hx)} ${fine(hy + dy + 1.2)} ${fine(hx + t * 4.4)} ${fine(hy + dy)}" stroke="${handLine}" stroke-width="1" fill="none" stroke-linecap="round"/>`).join('');
+      g += `<ellipse cx="${fine(hx + t * 4.6)}" cy="${fine(hy - 5.4)}" rx="4.6" ry="2.7" transform="rotate(${t * 18} ${fine(hx + t * 4.6)} ${fine(hy - 5.4)})" fill="${hand}" stroke="${handLine}" stroke-width=".9"/>`;
+      return g;
+    };
+    const arm = (d, dShort, hx, hy, side = -1, grip = false) => (short ? `${sleeve(d, true)}${sleeve(dShort, false)}` : sleeve(d, false))
+      + `<path d="${d}" stroke="${short ? sk : dk(top, 0.88)}" stroke-width="5" stroke-linecap="round" fill="none" opacity="${short ? 0 : 0.35}" transform="translate(2 0)"/>`
+      + (grip ? fist(hx, hy, side) : openHand(hx, hy, side));
+    // Körper
+    const body = coat
+      ? `M64 124 Q64 106 84 104 L116 104 Q136 106 136 124 L141 212 Q100 221 59 212 Z`
+      : `M66 124 Q66 106 84 104 L116 104 Q134 106 134 124 L136 182 Q100 190 64 182 Z`;
+    let arms = '';
+    if (ice) arms += arm('M70 118 Q50 146 62 160', 'M70 118 Q60 128 58 136', 62, 160, -1, true)
+      + `<g class="wm-ice"><path d="M53 146 L71 146 L62 170 Z" fill="#d9a25a"/><path d="M55 150 L69 150 M57 156 L67 156" stroke="#b9823e" stroke-width="1.4"/><circle cx="58" cy="140" r="9" fill="#ff9ab8"/><circle cx="67" cy="137" r="8" fill="#9be3c4"/><circle cx="62" cy="129" r="7.5" fill="#fff3d6"/><circle cx="60" cy="126" r="2" fill="#e23a4a"/></g>` + (frog ? '' : fist(62, 163, -1));
+    else {
+      // geschlossener Schirm bei hoher Regenwahrscheinlichkeit (hängt aus der linken Hand nach unten)
+      if (f.closedUmb) {
+        const [u1] = C.umb;
+        arms += `<g class="wm-cumb"><path d="M57 176 L37 262" stroke="#3b3f46" stroke-width="3.5" stroke-linecap="round"/>`
+          + `<path d="M54 194 Q66 200 52 230 L39 258 Q38 228 54 194 Z" fill="${u1}"/><path d="M55 198 Q60 206 50 228" stroke="${dk(u1, 0.7)}" stroke-width="1.6" fill="none"/>`
+          + `<rect x="47" y="212" width="12" height="4" rx="2" transform="rotate(-24 53 214)" fill="${dk(u1, 0.6)}"/>`
+          + `<path d="M57 176 Q56 163 65 162 Q74 162 73 172" stroke="#3b3f46" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+      }
+      arms += arm('M70 118 Q60 146 58 172', 'M70 118 Q66 128 64 136', 57, 176, -1, !!f.closedUmb);
+    }
+    const right = umb ? arm('M130 118 Q160 150 150 124', 'M130 118 Q142 128 146 136', 150, 124, 1, true)
+      : arm('M130 118 Q140 146 142 172', 'M130 118 Q134 128 136 136', 143, 176, 1);
+    // Oberkörper
+    let torso = `<path d="${body}" fill="${top}"/>`;
+    if (lv === 'cool') torso += `<path d="M92 106 L108 106 L106 184 L94 184 Z" fill="#f0e6d2"/><path d="M92 106 L100 124 L108 106" fill="none" stroke="${dk(top)}" stroke-width="3"/><path d="M93 108 L93 183 M107 108 L107 183" stroke="${dk(top, 0.7)}" stroke-width="2.2"/>`;
+    if (lv === 'cold') torso += `<path d="M100 112 L100 212" stroke="${dk(top, 0.7)}" stroke-width="2.2"/>${[130, 152, 174, 196].map(y => `<circle cx="106" cy="${y}" r="3" fill="${dk(top, 0.55)}"/>`).join('')}<rect x="64" y="164" width="72" height="9" rx="4" fill="${dk(top, 0.82)}"/>`;
+    if (lv === 'frost') torso += [134, 158, 182, 204].map(y => `<path d="M63 ${y} Q100 ${y + 7} 138 ${y}" stroke="${dk(top, 0.8)}" stroke-width="2.6" fill="none"/>`).join('') + `<path d="M100 108 L100 214" stroke="${lt(top, 0.5)}" stroke-width="2.4"/>`;
+    if (lv === 'hot') torso += `<path d="M84 104 Q100 122 116 104" fill="${sk}"/><circle cx="100" cy="150" r="9" fill="${lt(top, 0.55)}"/><circle cx="100" cy="150" r="4" fill="${top}"/>`;
+    if (lv === 'warm') torso += `<path d="M88 105 Q100 116 112 105" fill="none" stroke="${dk(top)}" stroke-width="3"/><path d="M78 140 L122 140" stroke="${lt(top, 0.35)}" stroke-width="5"/>`;
+    if (lv === 'mild') torso += `<path d="M88 105 Q100 114 112 105" fill="none" stroke="${dk(top)}" stroke-width="4"/><rect x="66" y="172" width="68" height="9" rx="4" fill="${dk(top, 0.85)}"/>`;
+    // Kopfbedeckung (bei Mann, Frau und Frosch gleich)
+    let hat = '';
+    if (hatOn) {
+      hat += `<path d="M58 56 Q58 14 100 14 Q142 14 142 56 Z" fill="${C.hat}"/><path d="M80 18 L80 52 M100 14 L100 52 M120 18 L120 52" stroke="${dk(C.hat, 0.85)}" stroke-width="3"/>`
+        + `<rect x="55" y="44" width="90" height="17" rx="8.5" fill="${dk(C.hat, 0.8)}"/>`;
+      if (lv === 'frost') hat += `<circle cx="100" cy="10" r="11" fill="#f4f1ea"/>`;
+    } else if (f.sunHat) {
+      hat += `<ellipse cx="100" cy="44" rx="64" ry="12" fill="#e8c77a"/><path d="M70 45 Q72 12 100 12 Q128 12 130 45 Z" fill="#efd28c"/><path d="M71 38 Q100 44 129 38 L130 45 Q100 50 70 45 Z" fill="#d0463a"/>`;
+    } else if (f.cap) {
+      hat += `<path d="M60 50 Q62 16 100 16 Q138 16 140 50 Z" fill="${C.hat}"/><ellipse cx="100" cy="50" rx="45" ry="8" fill="${dk(C.hat, 0.75)}"/><circle cx="100" cy="17" r="4" fill="${dk(C.hat, 0.7)}"/>`;
+    }
+    let head;
+    if (frog) {
+      // Frosch: breiter Kopf, Augen oben auf dem Kopf (vor der Mütze), breites Maul, helle Kehle mit Schallblase
+      const eyeY = 40;
+      head = `<rect x="88" y="96" width="24" height="12" fill="${C.skin2}"/>`
+        + `<ellipse cx="100" cy="72" rx="48" ry="35" fill="${sk}"/><ellipse cx="100" cy="90" rx="31" ry="14" fill="${C.belly}" opacity=".85"/>`
+        + `<circle cx="94" cy="73" r="1.8" fill="${dk(sk, 0.5)}"/><circle cx="106" cy="73" r="1.8" fill="${dk(sk, 0.5)}"/>`
+        + `<ellipse cx="68" cy="84" rx="7" ry="4" fill="#ff7a8a" opacity="${cold ? 0.7 : 0.35}"/><ellipse cx="132" cy="84" rx="7" ry="4" fill="#ff7a8a" opacity="${cold ? 0.7 : 0.35}"/>`;
+      head += mood === 'laugh' ? `<path d="M72 82 Q100 108 128 82 Q100 92 72 82 Z" fill="#2f5520"/><path d="M88 94 Q100 104 112 94 Q100 98 88 94 Z" fill="#ff8a9a"/>`
+        : mood === 'sad' ? `<path d="M78 94 Q100 80 122 94" stroke="#2f5520" stroke-width="3.4" fill="none" stroke-linecap="round"/>`
+        : mood === 'flat' ? `<path d="M76 86 Q100 90 124 86" stroke="#2f5520" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+        : `<path d="M72 82 Q100 102 128 82" stroke="#2f5520" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+      if (f.quak) head += `<ellipse class="wm-sac" cx="100" cy="101" rx="18" ry="12" fill="${C.belly}" stroke="${C.skin2}" stroke-width="1.5"/>`;
+      head += `<circle cx="77" cy="${eyeY}" r="16" fill="${sk}"/><circle cx="123" cy="${eyeY}" r="16" fill="${sk}"/>`;
+      head += f.sunglasses
+        ? `<rect x="62" y="${eyeY - 9}" width="30" height="18" rx="8" fill="#1f2630"/><rect x="108" y="${eyeY - 9}" width="30" height="18" rx="8" fill="#1f2630"/><path d="M92 ${eyeY - 2} L108 ${eyeY - 2}" stroke="#1f2630" stroke-width="3"/><path d="M67 ${eyeY - 5} L75 ${eyeY - 5}" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><path d="M113 ${eyeY - 5} L121 ${eyeY - 5}" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>`
+        : `<g class="wm-eyes"><circle cx="77" cy="${eyeY}" r="11" fill="#fff"/><circle cx="123" cy="${eyeY}" r="11" fill="#fff"/><ellipse cx="79" cy="${eyeY + 1}" rx="5.5" ry="6.5" fill="#2d2a32"/><ellipse cx="121" cy="${eyeY + 1}" rx="5.5" ry="6.5" fill="#2d2a32"/><circle cx="81" cy="${eyeY - 2}" r="2" fill="#fff"/><circle cx="123" cy="${eyeY - 2}" r="2" fill="#fff"/></g>`;
+      // keine Kopfbedeckung: Mütze, Basecap und Sonnenhut passen nicht zwischen die Augen
+    } else {
+      // Hals + Kopf
+      head = `<rect x="93" y="94" width="14" height="14" fill="${C.skin2}"/>`
+        + `<circle cx="60" cy="68" r="7" fill="${C.skin2}"/><circle cx="140" cy="68" r="7" fill="${C.skin2}"/>`
+        + `<circle cx="100" cy="64" r="40" fill="${sk}"/>`;
+      // Gesicht
+      const eyes = `<g class="wm-eyes"><ellipse cx="86" cy="68" rx="4.4" ry="5.4" fill="#2d2a32"/><ellipse cx="114" cy="68" rx="4.4" ry="5.4" fill="#2d2a32"/><circle cx="87.5" cy="66" r="1.5" fill="#fff"/><circle cx="115.5" cy="66" r="1.5" fill="#fff"/></g>`;
+      head += f.sunglasses
+        ? `<rect x="72" y="59" width="24" height="16" rx="7" fill="#1f2630"/><rect x="104" y="59" width="24" height="16" rx="7" fill="#1f2630"/><path d="M96 65 L104 65" stroke="#1f2630" stroke-width="3"/><path d="M76 63 L83 63" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><path d="M108 63 L115 63" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>`
+        : eyes;
+      head += `<ellipse cx="77" cy="81" rx="7" ry="4" fill="#ff7a8a" opacity="${lv === 'frost' || lv === 'cold' ? 0.75 : 0.4}"/><ellipse cx="123" cy="81" rx="7" ry="4" fill="#ff7a8a" opacity="${lv === 'frost' || lv === 'cold' ? 0.75 : 0.4}"/>`;
+      head += mood === 'laugh' ? `<path d="M87 82 Q100 101 113 82 Q100 86 87 82 Z" fill="#7a3b2e"/><path d="M93 91 Q100 98 107 91 Q100 94 93 91 Z" fill="#ff8a8a"/>`
+        : mood === 'sad' ? `<path d="M90 92 Q100 83 110 92" stroke="#7a3b2e" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+          + (f.sunglasses ? '' : `<path d="M77 58 L91 53 M123 58 L109 53" stroke="${dk(C.hair, 0.8)}" stroke-width="2.6" stroke-linecap="round"/>`)
+        : mood === 'flat' ? `<path d="M91 88 Q100 85 109 88" stroke="#7a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>`
+        : `<path d="M89 84 Q100 95 111 84" stroke="#7a3b2e" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+      // wehende Haare bei Wind (ohne Mütze)
+      if (f.windy && !hatOn && !f.sunHat && !f.cap) {
+        const strands = f.fig === 'woman'
+          ? `<path d="M118 34 Q170 34 198 66 Q170 54 134 64 Z"/><path d="M132 58 Q174 70 192 102 Q166 84 138 86 Z"/><path d="M122 26 Q160 18 186 34 Q158 30 130 38 Z"/>`
+          : `<path d="M116 28 Q150 22 176 36 Q150 34 126 40 Z"/><path d="M128 42 Q158 42 172 56 Q150 50 134 52 Z"/>`;
+        const g = `<g class="wm-hair" fill="${C.hair}">${strands}</g>`;
+        head += dirX < 0 ? `<g transform="translate(200 0) scale(-1 1)">${g}</g>` : g;
+      }
+      // Haare vorne
+      head += f.fig === 'woman'
+        ? `<path d="M60 64 Q58 22 100 22 Q142 22 140 64 Q132 40 112 38 Q100 50 82 42 Q66 46 60 64 Z" fill="${C.hair}"/>`
+        : `<path d="M60 62 Q60 22 100 22 Q140 22 140 62 Q131 44 113 42 Q99 52 80 44 Q67 49 60 62 Z" fill="${C.hair}"/>`;
+      head += hat;
+    }
+    // Schweißtropfen bei Hitze, Atemwolke bei Frost
+    if (lv === 'hot' && f.anim && !f.night) head += `<path class="wm-sweat" d="M138 40 Q133 50 138 53 Q143 50 138 40 Z" fill="#9fdcff"/>`;
+    if (lv === 'frost' && f.anim) head += `<g class="wm-breath"><circle cx="112" cy="90" r="5" fill="#fff" opacity=".8"/><circle cx="122" cy="84" r="7" fill="#fff" opacity=".6"/></g>`;
+    // Schal (mit wehendem Ende)
+    let scarf = '';
+    if (scarfOn) {
+      scarf = `<rect x="74" y="98" width="52" height="15" rx="7" fill="${C.scarf}"/>`
+        + `<g transform="rotate(${f.windy ? -dirX * 62 : 0} 116 108)"><g class="wm-tail ${f.windy ? 'gust' : ''}"><path d="M108 108 L124 108 L128 158 L112 160 Z" fill="${C.scarf}"/><path d="M110 132 L126 131 M111 144 L127 143" stroke="${lt(C.scarf, 0.55)}" stroke-width="3"/><path d="M112 160 L112 166 M118 159 L118 165 M124 158 L124 164" stroke="${C.scarf}" stroke-width="2.2"/></g></g>`;
+    }
+    // Schirm (lokale Koordinaten: Griff unten bei 0,0)
+    let umbrella = '';
+    if (umb) {
+      const [u1, u2] = C.umb;
+      let gores = '';
+      [-95, -63, -32, 0, 32, 63].forEach((x, i) => {
+        const x2 = [-63, -32, 0, 32, 63, 95][i];
+        gores += `<path d="M0 -186 Q${n1(x * 0.55)} -170 ${x} -112 Q${n1((x + x2) / 2)} -124 ${x2} -112 Q${n1(x2 * 0.55)} -170 0 -186 Z" fill="${i % 2 ? u2 : u1}"/>`;
+      });
+      umbrella = `<g class="wm-umb"><g transform="translate(150 124) rotate(${f.tilt})"><g class="wm-umb-r">`
+        + `<path d="M0 -112 L0 14 Q0 26 -10 26 Q-18 26 -18 18" stroke="#3b3f46" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
+        + gores + `<path d="M0 -186 L0 -196" stroke="#3b3f46" stroke-width="4" stroke-linecap="round"/>`
+        + `<path d="M-95 -112 Q-79 -124 -63 -112 Q-48 -124 -32 -112 Q-16 -124 0 -112 Q16 -124 32 -112 Q48 -124 63 -112 Q79 -124 95 -112" stroke="${dk(u1, 0.7)}" stroke-width="2.5" fill="none"/>`
+        + `</g></g></g>`;
+    }
+    const rightArm = wave ? `<g class="wm-wave">${right}</g>` : right;
+    const umbHand = umb && !frog ? fist(150, 124, 1) : '';
+    const fig = `${s}<g class="wm-up">${backHair}${arms}${torso}${scarf}${rightArm}<g class="wm-head">${head}</g>${umbrella}${umbHand}</g>`;
+    return `<svg viewBox="-14 -84 228 362" aria-hidden="true">${fig}</svg>`;
+  };
+  // kleine runde Wiese unter der Figur (folgt Schnee, Frost, Dürre, Nässe)
+  const wmGround = (g) => {
+    let s = `<svg viewBox="0 0 200 64" aria-hidden="true"><defs><linearGradient id="${g.id}" x1="0" x2="1"><stop offset="0" stop-color="${g.soil[0]}"/><stop offset="1" stop-color="${g.soil[1]}"/></linearGradient></defs>`
+      + `<path d="M4 24 L4 38 A96 22 0 0 0 196 38 L196 24 Z" fill="url(#${g.id})"/>`
+      + `<path d="M4 24 L4 29 A96 22 0 0 0 196 29 L196 24 Z" fill="${g.lip}"/>`
+      + `<ellipse cx="100" cy="24" rx="96" ry="22" fill="${g.grass[0]}"/><ellipse cx="100" cy="27" rx="90" ry="17" fill="${g.grass[1]}" opacity=".35"/>`
+      + `<ellipse cx="100" cy="26" rx="30" ry="6.5" fill="#000" opacity=".22"/>`;
+    if (g.wet) s += `<ellipse cx="150" cy="30" rx="22" ry="5.5" fill="${g.water}" opacity=".85"/><ellipse cx="46" cy="22" rx="15" ry="4" fill="${g.water}" opacity=".75"/>`;
+    if (g.flowers) [[34, 28, '#ffd84a'], [58, 36, '#ff7aa8'], [148, 16, '#ffffff'], [166, 32, '#ffd84a'], [130, 38, '#ff7aa8']].forEach(([x, y, c]) => { s += `<circle cx="${x}" cy="${y}" r="2.8" fill="${c}"/><circle cx="${x}" cy="${y}" r="1.1" fill="#f59a2a"/>`; });
+    if (!g.snow) [[24, 20], [70, 40], [178, 24], [120, 8], [62, 12]].forEach(([x, y]) => { s += `<path d="M${x - 4} ${y} L${x - 1} ${y - 7} L${x + 1} ${y} L${x + 4} ${y - 6} L${x + 5} ${y}" stroke="${g.grass[1]}" stroke-width="2" fill="none" stroke-linejoin="round"/>`; });
+    return `${s}</svg>`;
+  };
   const w3dCache = new Map();
   const w3dScene = (uid, o) => {
     let seed = 11;
@@ -3087,7 +3290,13 @@ const FWC_EL = (() => {
     // (dichter über dem See; die früheren senkrechten See-Schwaden zerschnitten sich mit Hütte und Bäumen)
     const gfog = w.fog ? html`<div class="w3d-gfog ${a ? 'on' : ''}"><i></i><i class="b"></i><i class="lake"></i></div>` : '';
     const ripples = wet ? Array.from({ length: w.heavy ? 8 : 5 }, () => html`<i class="w3d-rip ${a ? 'on' : ''}" style="left:${n1(R(18, 84))}%;top:${n1(R(18, 86))}%;animation-delay:-${n1(R(0, 2))}s;animation-duration:${n1(R(1.1, 1.9))}s"></i>`) : '';
-    const isle = o.landscape === false ? '' : html`<div class="w3d-isle-pos"><div class="w3d-shadow"></div>
+    // Wettermännchen: Figur auf einer kleinen Wiese statt der Insel
+    const wmPos = o.man ? html`<div class="wm-pos lv-${o.man.level} ${a ? 'anim' : ''} ${w.night ? 'night' : ''}">
+      <div class="wm-ground">${raw(wmGround({ id: `${uid}g`, grass: snowG ? ['#f7fbff', '#d9e5f0'] : grass, soil, lip, water, wet: wet || (o.wetGround && !snowG && !ice), snow: snowG,
+        flowers: !snowG && !frost && !dry && !w.night && (season === 'spring' || season === 'summer') }))}</div>
+      <div class="wm-fig">${raw(wmFigure({ ...o.man, anim: a, night: w.night, storm: w.storm, mild, dirX,
+        tilt: o.man.umbrella ? U.clamp(-14 + dirX * Math.min(16, ms * 1.4), -30, 6) : 0 }))}</div></div>` : '';
+    const isle = o.man ? wmPos : o.landscape === false ? '' : html`<div class="w3d-isle-pos"><div class="w3d-shadow"></div>
       <div class="w3d-isle ${dry ? 'dry' : ''} ${snowG ? 'snowy' : ''} ${frost ? 'frosty' : ''} ${wet ? 'wet' : ''} ${ice ? 'ice' : ''} season-${snowG || dry || frost ? (season === 'winter' ? 'winter' : 'summer') : season} " style="--g1:${grass[0]};--g2:${grass[1]};--shore:${shore};--s1:${soil[0]};--s2:${soil[1]};--lip:${lip};--p1:${pine[0]};--p2:${pine[1]};--c1:${crown[0]};--c2:${crown[1]};--water:${water}">
         <div class="w3d-sides">${[0, 1, 2, 3].map(k => html`<div class="sd" style="transform:rotateZ(${k * 90}deg)"><b class="f"></b></div>`)}</div>
         <div class="w3d-top">${raw(W3D_POND, 'w3d-pond')}${puddles}${ripples}</div>
@@ -3162,6 +3371,168 @@ const FWC_EL = (() => {
     return { back, front: html`${cl}${isle}${bolt}<div class="w3d-prec">${prec}</div>`, over };
   };
 
+  // gemeinsame Darstellung für 3D-Wetter (Insel) und Wettermännchen (Figur)
+  const w3dRender = (el, m, ctx, man) => {
+    const t = valOf(ctx, el, m, 'temperature');
+    const tc = t ? tempC(t) : null;
+    const anim = ctx.anim && el.animated !== false;
+    const ws = m.cur.wind_speed, wb = m.cur.wind_bearing;
+    const windMs = ws ? U.windToMs(ws.v, ws.u) : 0;
+    const uid = `${man ? 'wm' : 'w3d'}${String(ctx.uid)}${String(el.id).replace(/[^a-z0-9]/gi, '')}`;
+    const hum = m.cur.humidity;
+    const o = {
+      cond: m.condition || 'cloudy', night: !m.isDay, anim, windMs: Math.round(windMs), landscape: el.show_landscape !== false, scene: el.show_scene !== false,
+      mast: el.wind_object || 'both', isle: el.isle_only === true, man: null,
+      bearing: wb && U.isNum(wb.v) ? Math.round(((wb.v + (Number(el.bearing_offset) || 0)) % 360) / 10) * 10 : null, tempC: tc === null ? null : Math.round(tc),
+      dry: tc !== null && (tc >= 27 || (tc >= 23 && hum && hum.v <= 35)),
+      moonElong: m.moon ? Math.round(m.moon.elong / 5) * 5 : 180, southern: !!(m.loc && m.loc.lat < 0),
+    };
+    // Jahreszeit (Südhalbkugel umgedreht), nasser Boden nach Regen, Regenbogen
+    const mon = ((m.now || new Date()).getMonth() + (o.southern ? 6 : 0)) % 12;
+    o.season = ['spring', 'summer', 'autumn', 'winter'].includes(el.season) ? el.season
+      : mon >= 2 && mon <= 4 ? 'spring' : mon >= 5 && mon <= 7 ? 'summer' : mon >= 8 && mon <= 10 ? 'autumn' : 'winter';
+    const rainNow = ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy'].includes(o.cond);
+    const curPr = m.cur.precipitation && U.isNum(m.cur.precipitation.v) ? m.cur.precipitation.v : 0;
+    // Regenstärke aus der aktuellen Niederschlagsmenge (ohne Wert: mäßig)
+    const prMm = curPr > 0 ? U.precToMm(curPr, m.cur.precipitation.u || m.units.precipitation) : 0;
+    o.rainLvl = !rainNow ? null : prMm <= 0 ? 1 : prMm < 1 ? 0 : prMm < 4 ? 1 : 2;
+    o.wetGround = rainNow || curPr > 0 || !!(m.today && U.isNum(m.today.precip) && m.today.precip >= 1 && hum && hum.v >= 80);
+    const sunEl = m.sun && U.isNum(m.sun.el) ? m.sun.el : null;
+    const ccov = m.cur.cloud_coverage && U.isNum(m.cur.cloud_coverage.v) ? m.cur.cloud_coverage.v : null;
+    o.overcast = ccov !== null && ccov >= 95;
+    // Sonnenauf- / -untergang: Sonne zwischen −6° und +7° über dem Horizont
+    o.dusk = sunEl !== null && sunEl > -6 && sunEl < 7 ? (sunEl < 0 ? 'low' : 'high') : null;
+    o.rainbow = !o.night && sunEl !== null && sunEl > 3 && sunEl < 42
+      && ((o.cond === 'rainy' && ccov !== null && ccov < 85) || (['sunny', 'partlycloudy'].includes(o.cond) && (curPr > 0 || o.wetGround)));
+    if (man) {
+      // Kleidung nach gefühlter (Standard) oder gemessener Temperatur
+      const flv = m.cur.apparent_temperature;
+      const dressC = el.dress_by !== 'temperature' && flv && U.isNum(flv.v) ? tempC(flv) : tc;
+      let level = wmLevel(dressC === null ? null : Math.round(dressC));
+      const snowNow = ['snowy', 'snowy-rainy'].includes(o.cond);
+      if (snowNow && !['cold', 'frost'].includes(level)) level = 'cold';
+      const wetNow = rainNow || ['hail', 'exceptional'].includes(o.cond);
+      const sunny = !o.night && ['sunny', 'partlycloudy'].includes(o.cond);
+      o.man = {
+        fig: ['woman', 'frog'].includes(el.figure) ? el.figure : 'man', level, umbrella: wetNow,
+        rainBoots: wetNow && !['cold', 'frost'].includes(level),
+        sunglasses: sunny && !wetNow && (level === 'hot' || level === 'warm'),
+        sunHat: sunny && !wetNow && level === 'hot', cap: sunny && !wetNow && level === 'warm',
+      };
+      // Regeln wie bei klassischen Wetter-Anzeigen: Mütze unter 10 °C, Schal bei Wind > 20 km/h unter 14 °C und bei
+      // „Schmuddelwetter“ (Regen unter 10 °C), wehende Haare bei Wind, geschlossener Schirm bei hoher Regenwahrscheinlichkeit
+      const dc = dressC === null ? null : dressC;
+      const windy = windMs * 3.6 > 20;
+      const popv = m.cur.precipitation_probability && U.isNum(m.cur.precipitation_probability.v) ? m.cur.precipitation_probability.v : null;
+      o.man.beanie = dc !== null && dc < 10;
+      o.man.windy = windy;
+      // bei Wind fliegen Basecap und Sonnenhut weg – dafür wehen die Haare
+      if (windy) { o.man.cap = false; o.man.sunHat = false; }
+      o.man.scarf = dc !== null && ((windy && dc < 14) || (wetNow && dc < 10));
+      o.man.closedUmb = !wetNow && !snowNow && popv !== null && popv >= 60 && !['sunny', 'clear-night'].includes(o.cond);
+      // Gesichtsausdruck (abschaltbar: dann immer fröhlich)
+      let mood = 'happy';
+      if (el.show_mood !== false) {
+        if (['lightning', 'lightning-rainy'].includes(o.cond)) mood = 'flat';
+        else if (wetNow && dc !== null && dc < 10) mood = 'sad';
+        else if (!wetNow && !snowNow && dc !== null && (dc < 10 || (sunny && dc >= 19))) mood = 'laugh';
+      }
+      o.man.mood = mood;
+      // Wetterfrosch: quakt, wenn es regnet (Volksglaube: ein quakender Frosch kündigt Regen an)
+      if (o.man.fig === 'frog') o.man.quak = wetNow || o.cond === 'lightning';
+    }
+    const key = JSON.stringify(o);
+    let e = w3dCache.get(uid);
+    if (!e || e.key !== key) e = remember(w3dCache, uid, { key, ...w3dScene(uid, o) }, 32);
+
+    const color = el.temp_colors !== false && tc !== null ? U.tempColor(tc) : '#ffffff';
+    const fl = m.cur.apparent_temperature;
+    const chips = [];
+    // Länge der Texte steuert die Schriftgröße, damit alles in der Karte bleibt
+    const L = (v) => String(v).length;
+    const chip = (icon, label, val, unit, sub, col) => chips.push(html`<div class="w3d-chip" style="--c:${col || '#fff'};--ll:${L(label) + 2.6};--len:${n1(L(val) + (unit ? L(unit) * 0.6 + 0.5 : 0))};--sl:${L(sub || '')}">
+      <div class="w3d-cl-h"><ha-icon .icon=${icon}></ha-icon><span>${label}</span></div>
+      <div class="w3d-cv"><b>${val}</b>${unit ? html`<small>${unit}</small>` : ''}</div>${sub ? html`<div class="w3d-cs">${sub}</div>` : ''}</div>`);
+    if (el.show_wind !== false && ws) {
+      const col = U.windColor(windMs), g = m.cur.wind_gust;
+      const rot = wb && U.isNum(wb.v) ? (wb.v + 180) % 360 : null;
+      const dir = wb && U.isNum(wb.v) ? ctx.t('compass')[Math.round(wb.v / 22.5) % 16] : '';
+      const sub = [dir, g && U.isNum(g.v) ? `${ctx.t('w.gust')} ${ctx.f.num(g.v, 0)}` : ''].filter(Boolean).join(' · ');
+      const v = ctx.f.num(ws.v, 0);
+      chips.push(html`<div class="w3d-chip" style="--c:${col};--ll:${L(ctx.t('el.wind')) + 2.6};--len:${n1(L(v) + L(ws.u) * 0.6 + 0.5)};--sl:${L(sub)}">
+        <div class="w3d-cl-h"><span class="w3d-arrow">${raw(`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${col}" fill-opacity=".25" stroke="${col}"/>${rot !== null ? `<g transform="rotate(${rot} 12 12)"><path d="M12 4.5 L16 15 L12 12.8 L8 15Z" fill="${col}"/></g>` : ''}</svg>`)}</span><span>${ctx.t('el.wind')}</span></div>
+        <div class="w3d-cv"><b>${v}</b><small>${ws.u}</small></div>
+        ${sub ? html`<div class="w3d-cs">${sub}</div>` : ''}</div>`);
+    }
+    if (el.show_humidity !== false && hum) chip('mdi:water-percent', ctx.t('el.humidity'), ctx.f.num(hum.v, 0), '%', '', '#7fd4ff');
+    const pr = m.cur.pressure;
+    if (el.show_pressure !== false && pr) chip('mdi:gauge', ctx.t('el.pressure'), ctx.f.num(U.pressToHpa(pr.v, pr.u), 0), 'hPa', '', '#c5b3ff');
+    const pop = m.cur.precipitation_probability;
+    if (el.show_precip !== false && (pop || U.isNum(m.today.precip))) {
+      chip('mdi:umbrella-outline', ctx.t('el.precipitation'), pop ? ctx.f.num(pop.v, 0) : '–', pop ? '%' : '',
+        U.isNum(m.today.precip) ? `${ctx.f.num(m.today.precip, 1)} ${m.units.precipitation}` : '', '#82b8ff');
+    }
+    const uvv = m.cur.uv_index ? m.cur.uv_index.v : m.today.uv;
+    if (el.show_uv !== false && U.isNum(uvv)) {
+      const ci = uvv < 3 ? 0 : uvv < 6 ? 1 : uvv < 8 ? 2 : uvv < 11 ? 3 : 4;
+      chip('mdi:sun-wireless-outline', ctx.t('el.uv'), ctx.f.num(uvv, uvv < 10 ? 1 : 0), '', ctx.t('uv')[ci], U.uvColor(uvv));
+    }
+    if (el.show_sun !== false && m.sun && m.sun.rise && m.sun.set) {
+      const lab = String(m.lang || '').startsWith('de') ? 'Sonne' : 'Sun';
+      chips.push(html`<div class="w3d-chip" style="--c:#ffcf70;--ll:${L(lab) + 2.6};--len:8.5;--sl:0"><div class="w3d-cl-h"><ha-icon icon="mdi:weather-sunset"></ha-icon><span>${lab}</span></div>
+        <div class="w3d-cv sm"><ha-icon icon="mdi:arrow-up-thin"></ha-icon><b>${ctx.f.time(m.sun.rise)}</b></div>
+        <div class="w3d-cv sm"><ha-icon icon="mdi:arrow-down-thin"></ha-icon><b>${ctx.f.time(m.sun.set)}</b></div></div>`);
+    }
+    const vis = m.cur.visibility;
+    if (el.show_visibility === true && vis) chip('mdi:eye-outline', ctx.t('el.visibility'), ctx.f.num(vis.v, vis.v < 10 ? 1 : 0), vis.u, '', '#b0c4d6');
+    const dp = m.cur.dew_point;
+    if (el.show_dew_point === true && dp) chip('mdi:thermometer-water', ctx.t('w.dew_point'), ctx.f.num(dp.v, 1), dp.u, '', '#7fe0d6');
+    const cc = m.cur.cloud_coverage;
+    if (el.show_clouds === true && cc) chip('mdi:cloud-outline', ctx.t('w.clouds'), ctx.f.num(cc.v, 0), '%', '', '#d5dde6');
+    const n = chips.length;
+    const showTemp = el.show_temp !== false;
+    const hasHL = el.show_minmax !== false && (U.isNum(m.today.max) || U.isNum(m.today.min));
+    // Werte direkt in der Grafik: Temperatur frei oben links (nur ohne Temperaturfeld),
+    // daneben unten rechts eine kleine freie Liste mit Wind, Luftfeuchte und Luftdruck – ohne Linien und Boxen
+    const tags = [];
+    if (el.show_values === true) {
+      if (!showTemp && t) tags.push(html`<div class="w3d-tag temp" style="--c:${color}"><b>${ctx.f.num(t.v, 1)}</b><small>${t.u}</small></div>`);
+      const rows = [];
+      const row = (col, icon, val, unit) => rows.push(html`<div class="w3d-vr" style="--c:${col}">${icon}<b>${val}</b><small>${unit}</small></div>`);
+      // Werte, die schon als Karte angezeigt werden, nicht doppelt zeigen
+      const dup = (k) => n > 0 && el[k] !== false;
+      if (ws && !dup('show_wind')) {
+        const rotT = wb && U.isNum(wb.v) ? (wb.v + 180) % 360 : null;
+        const colT = U.windColor(windMs);
+        row(colT, rotT !== null ? html`<span class="w3d-arrow">${raw(`<svg viewBox="0 0 24 24"><g transform="rotate(${rotT} 12 12)"><path d="M12 3 L17 16 L12 13 L7 16 Z" fill="${colT}"/></g></svg>`)}</span>` : html`<ha-icon icon="mdi:weather-windy"></ha-icon>`, ctx.f.num(ws.v, 0), ws.u);
+      }
+      if (hum && !dup('show_humidity')) row('#7fd4ff', html`<ha-icon icon="mdi:water-percent"></ha-icon>`, ctx.f.num(hum.v, 0), '%');
+      const prv = m.cur.pressure;
+      if (prv && !dup('show_pressure')) row('#c5b3ff', html`<ha-icon icon="mdi:gauge"></ha-icon>`, ctx.f.num(U.pressToHpa(prv.v, prv.u), 0), 'hPa');
+      if (rows.length) tags.push(html`<div class="w3d-tag list">${rows}</div>`);
+    }
+    const mode = `${man ? 'wm' : ''} ${n === 0 ? 'solo' : ''} ${showTemp ? '' : 'notemp'} ${o.scene ? '' : 'noscene'} ${o.landscape ? '' : 'noland'} ${tags.length ? 'vals' : ''}`;
+    return html`<div class="w3d ${anim ? 'anim' : ''} n${Math.min(n, 9)} ${mode}">
+      ${e.back}
+      <div class="w3d-stage"><div class="w3d-sway">
+        ${e.front}
+        <div class="w3d-ui">
+          ${showTemp ? html`<div class="w3d-main w3d-glass" style="--tc:${color}">
+            <div class="w3d-temp">${t ? ctx.f.num(t.v, 1) : '–'}<span>${t ? t.u : ''}</span></div>
+            ${el.show_condition !== false ? html`<div class="w3d-cond">${condText(ctx, m.condition)}</div>` : ''}
+            <div class="w3d-hl">
+              ${el.show_feels_like !== false && fl ? html`<span>${ctx.t('w.feels_like')} <b>${tFmt(ctx, fl.v, 0)}</b></span>` : ''}
+              ${hasHL ? html`<span class="hi"><ha-icon icon="mdi:arrow-up-thin"></ha-icon>${tFmt(ctx, m.today.max, 0)}</span><span class="lo"><ha-icon icon="mdi:arrow-down-thin"></ha-icon>${tFmt(ctx, m.today.min, 0)}</span>` : ''}
+            </div>
+          </div>` : html`<div></div>`}
+          ${n ? html`<div class="w3d-chips">${chips}</div>` : ''}
+        </div>
+      </div></div>
+      <div class="w3d-over ${n ? 'chips' : ''}">${e.over}</div>
+      ${tags.length ? html`<div class="w3d-tags">${tags}</div>` : ''}
+    </div>`;
+  };
+
   TYPES.weather3d = {
     // Startansicht beim Hinzufügen aus der Palette: nur Insel mit Windrad, Temperatur und Werte frei in der Grafik.
     // Die Standardwerte der Felder bleiben unverändert – bestehende Karten und Vorlagen sehen aus wie bisher.
@@ -3206,129 +3577,45 @@ const FWC_EL = (() => {
       },
     }),
     entity: (el, m) => el.entity || m.weatherId || (m.cur.temperature && m.cur.temperature.e),
-    render(el, m, ctx) {
-      const t = valOf(ctx, el, m, 'temperature');
-      const tc = t ? tempC(t) : null;
-      const anim = ctx.anim && el.animated !== false;
-      const ws = m.cur.wind_speed, wb = m.cur.wind_bearing;
-      const windMs = ws ? U.windToMs(ws.v, ws.u) : 0;
-      const uid = `w3d${String(ctx.uid)}${String(el.id).replace(/[^a-z0-9]/gi, '')}`;
-      const hum = m.cur.humidity;
-      const o = {
-        cond: m.condition || 'cloudy', night: !m.isDay, anim, windMs: Math.round(windMs), landscape: el.show_landscape !== false, scene: el.show_scene !== false,
-        mast: el.wind_object || 'both', isle: el.isle_only === true,
-        bearing: wb && U.isNum(wb.v) ? Math.round(((wb.v + (Number(el.bearing_offset) || 0)) % 360) / 10) * 10 : null, tempC: tc === null ? null : Math.round(tc),
-        dry: tc !== null && (tc >= 27 || (tc >= 23 && hum && hum.v <= 35)),
-        moonElong: m.moon ? Math.round(m.moon.elong / 5) * 5 : 180, southern: !!(m.loc && m.loc.lat < 0),
-      };
-      // Jahreszeit (Südhalbkugel umgedreht), nasser Boden nach Regen, Regenbogen
-      const mon = ((m.now || new Date()).getMonth() + (o.southern ? 6 : 0)) % 12;
-      o.season = ['spring', 'summer', 'autumn', 'winter'].includes(el.season) ? el.season
-        : mon >= 2 && mon <= 4 ? 'spring' : mon >= 5 && mon <= 7 ? 'summer' : mon >= 8 && mon <= 10 ? 'autumn' : 'winter';
-      const rainNow = ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy'].includes(o.cond);
-      const curPr = m.cur.precipitation && U.isNum(m.cur.precipitation.v) ? m.cur.precipitation.v : 0;
-      // Regenstärke aus der aktuellen Niederschlagsmenge (ohne Wert: mäßig)
-      const prMm = curPr > 0 ? U.precToMm(curPr, m.cur.precipitation.u || m.units.precipitation) : 0;
-      o.rainLvl = !rainNow ? null : prMm <= 0 ? 1 : prMm < 1 ? 0 : prMm < 4 ? 1 : 2;
-      o.wetGround = rainNow || curPr > 0 || !!(m.today && U.isNum(m.today.precip) && m.today.precip >= 1 && hum && hum.v >= 80);
-      const sunEl = m.sun && U.isNum(m.sun.el) ? m.sun.el : null;
-      const ccov = m.cur.cloud_coverage && U.isNum(m.cur.cloud_coverage.v) ? m.cur.cloud_coverage.v : null;
-      o.overcast = ccov !== null && ccov >= 95;
-      // Sonnenauf- / -untergang: Sonne zwischen −6° und +7° über dem Horizont
-      o.dusk = sunEl !== null && sunEl > -6 && sunEl < 7 ? (sunEl < 0 ? 'low' : 'high') : null;
-      o.rainbow = !o.night && sunEl !== null && sunEl > 3 && sunEl < 42
-        && ((o.cond === 'rainy' && ccov !== null && ccov < 85) || (['sunny', 'partlycloudy'].includes(o.cond) && (curPr > 0 || o.wetGround)));
-      const key = JSON.stringify(o);
-      let e = w3dCache.get(uid);
-      if (!e || e.key !== key) e = remember(w3dCache, uid, { key, ...w3dScene(uid, o) }, 32);
+    render: (el, m, ctx) => w3dRender(el, m, ctx, false),
+  };
 
-      const color = el.temp_colors !== false && tc !== null ? U.tempColor(tc) : '#ffffff';
-      const fl = m.cur.apparent_temperature;
-      const chips = [];
-      // Länge der Texte steuert die Schriftgröße, damit alles in der Karte bleibt
-      const L = (v) => String(v).length;
-      const chip = (icon, label, val, unit, sub, col) => chips.push(html`<div class="w3d-chip" style="--c:${col || '#fff'};--ll:${L(label) + 2.6};--len:${n1(L(val) + (unit ? L(unit) * 0.6 + 0.5 : 0))};--sl:${L(sub || '')}">
-        <div class="w3d-cl-h"><ha-icon .icon=${icon}></ha-icon><span>${label}</span></div>
-        <div class="w3d-cv"><b>${val}</b>${unit ? html`<small>${unit}</small>` : ''}</div>${sub ? html`<div class="w3d-cs">${sub}</div>` : ''}</div>`);
-      if (el.show_wind !== false && ws) {
-        const col = U.windColor(windMs), g = m.cur.wind_gust;
-        const rot = wb && U.isNum(wb.v) ? (wb.v + 180) % 360 : null;
-        const dir = wb && U.isNum(wb.v) ? ctx.t('compass')[Math.round(wb.v / 22.5) % 16] : '';
-        const sub = [dir, g && U.isNum(g.v) ? `${ctx.t('w.gust')} ${ctx.f.num(g.v, 0)}` : ''].filter(Boolean).join(' · ');
-        const v = ctx.f.num(ws.v, 0);
-        chips.push(html`<div class="w3d-chip" style="--c:${col};--ll:${L(ctx.t('el.wind')) + 2.6};--len:${n1(L(v) + L(ws.u) * 0.6 + 0.5)};--sl:${L(sub)}">
-          <div class="w3d-cl-h"><span class="w3d-arrow">${raw(`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${col}" fill-opacity=".25" stroke="${col}"/>${rot !== null ? `<g transform="rotate(${rot} 12 12)"><path d="M12 4.5 L16 15 L12 12.8 L8 15Z" fill="${col}"/></g>` : ''}</svg>`)}</span><span>${ctx.t('el.wind')}</span></div>
-          <div class="w3d-cv"><b>${v}</b><small>${ws.u}</small></div>
-          ${sub ? html`<div class="w3d-cs">${sub}</div>` : ''}</div>`);
-      }
-      if (el.show_humidity !== false && hum) chip('mdi:water-percent', ctx.t('el.humidity'), ctx.f.num(hum.v, 0), '%', '', '#7fd4ff');
-      const pr = m.cur.pressure;
-      if (el.show_pressure !== false && pr) chip('mdi:gauge', ctx.t('el.pressure'), ctx.f.num(U.pressToHpa(pr.v, pr.u), 0), 'hPa', '', '#c5b3ff');
-      const pop = m.cur.precipitation_probability;
-      if (el.show_precip !== false && (pop || U.isNum(m.today.precip))) {
-        chip('mdi:umbrella-outline', ctx.t('el.precipitation'), pop ? ctx.f.num(pop.v, 0) : '–', pop ? '%' : '',
-          U.isNum(m.today.precip) ? `${ctx.f.num(m.today.precip, 1)} ${m.units.precipitation}` : '', '#82b8ff');
-      }
-      const uvv = m.cur.uv_index ? m.cur.uv_index.v : m.today.uv;
-      if (el.show_uv !== false && U.isNum(uvv)) {
-        const ci = uvv < 3 ? 0 : uvv < 6 ? 1 : uvv < 8 ? 2 : uvv < 11 ? 3 : 4;
-        chip('mdi:sun-wireless-outline', ctx.t('el.uv'), ctx.f.num(uvv, uvv < 10 ? 1 : 0), '', ctx.t('uv')[ci], U.uvColor(uvv));
-      }
-      if (el.show_sun !== false && m.sun && m.sun.rise && m.sun.set) {
-        const lab = String(m.lang || '').startsWith('de') ? 'Sonne' : 'Sun';
-        chips.push(html`<div class="w3d-chip" style="--c:#ffcf70;--ll:${L(lab) + 2.6};--len:8.5;--sl:0"><div class="w3d-cl-h"><ha-icon icon="mdi:weather-sunset"></ha-icon><span>${lab}</span></div>
-          <div class="w3d-cv sm"><ha-icon icon="mdi:arrow-up-thin"></ha-icon><b>${ctx.f.time(m.sun.rise)}</b></div>
-          <div class="w3d-cv sm"><ha-icon icon="mdi:arrow-down-thin"></ha-icon><b>${ctx.f.time(m.sun.set)}</b></div></div>`);
-      }
-      const vis = m.cur.visibility;
-      if (el.show_visibility === true && vis) chip('mdi:eye-outline', ctx.t('el.visibility'), ctx.f.num(vis.v, vis.v < 10 ? 1 : 0), vis.u, '', '#b0c4d6');
-      const dp = m.cur.dew_point;
-      if (el.show_dew_point === true && dp) chip('mdi:thermometer-water', ctx.t('w.dew_point'), ctx.f.num(dp.v, 1), dp.u, '', '#7fe0d6');
-      const cc = m.cur.cloud_coverage;
-      if (el.show_clouds === true && cc) chip('mdi:cloud-outline', ctx.t('w.clouds'), ctx.f.num(cc.v, 0), '%', '', '#d5dde6');
-      const n = chips.length;
-      const showTemp = el.show_temp !== false;
-      const hasHL = el.show_minmax !== false && (U.isNum(m.today.max) || U.isNum(m.today.min));
-      // Werte direkt in der Grafik: Temperatur frei oben links (nur ohne Temperaturfeld),
-      // daneben unten rechts eine kleine freie Liste mit Wind, Luftfeuchte und Luftdruck – ohne Linien und Boxen
-      const tags = [];
-      if (el.show_values === true) {
-        if (!showTemp && t) tags.push(html`<div class="w3d-tag temp" style="--c:${color}"><b>${ctx.f.num(t.v, 1)}</b><small>${t.u}</small></div>`);
-        const rows = [];
-        const row = (col, icon, val, unit) => rows.push(html`<div class="w3d-vr" style="--c:${col}">${icon}<b>${val}</b><small>${unit}</small></div>`);
-        // Werte, die schon als Karte angezeigt werden, nicht doppelt zeigen
-        const dup = (k) => n > 0 && el[k] !== false;
-        if (ws && !dup('show_wind')) {
-          const rotT = wb && U.isNum(wb.v) ? (wb.v + 180) % 360 : null;
-          const colT = U.windColor(windMs);
-          row(colT, rotT !== null ? html`<span class="w3d-arrow">${raw(`<svg viewBox="0 0 24 24"><g transform="rotate(${rotT} 12 12)"><path d="M12 3 L17 16 L12 13 L7 16 Z" fill="${colT}"/></g></svg>`)}</span>` : html`<ha-icon icon="mdi:weather-windy"></ha-icon>`, ctx.f.num(ws.v, 0), ws.u);
-        }
-        if (hum && !dup('show_humidity')) row('#7fd4ff', html`<ha-icon icon="mdi:water-percent"></ha-icon>`, ctx.f.num(hum.v, 0), '%');
-        const prv = m.cur.pressure;
-        if (prv && !dup('show_pressure')) row('#c5b3ff', html`<ha-icon icon="mdi:gauge"></ha-icon>`, ctx.f.num(U.pressToHpa(prv.v, prv.u), 0), 'hPa');
-        if (rows.length) tags.push(html`<div class="w3d-tag list">${rows}</div>`);
-      }
-      const mode = `${n === 0 ? 'solo' : ''} ${showTemp ? '' : 'notemp'} ${o.scene ? '' : 'noscene'} ${o.landscape ? '' : 'noland'} ${tags.length ? 'vals' : ''}`;
-      return html`<div class="w3d ${anim ? 'anim' : ''} n${Math.min(n, 9)} ${mode}">
-        ${e.back}
-        <div class="w3d-stage"><div class="w3d-sway">
-          ${e.front}
-          <div class="w3d-ui">
-            ${showTemp ? html`<div class="w3d-main w3d-glass" style="--tc:${color}">
-              <div class="w3d-temp">${t ? ctx.f.num(t.v, 1) : '–'}<span>${t ? t.u : ''}</span></div>
-              ${el.show_condition !== false ? html`<div class="w3d-cond">${condText(ctx, m.condition)}</div>` : ''}
-              <div class="w3d-hl">
-                ${el.show_feels_like !== false && fl ? html`<span>${ctx.t('w.feels_like')} <b>${tFmt(ctx, fl.v, 0)}</b></span>` : ''}
-                ${hasHL ? html`<span class="hi"><ha-icon icon="mdi:arrow-up-thin"></ha-icon>${tFmt(ctx, m.today.max, 0)}</span><span class="lo"><ha-icon icon="mdi:arrow-down-thin"></ha-icon>${tFmt(ctx, m.today.min, 0)}</span>` : ''}
-              </div>
-            </div>` : html`<div></div>`}
-            ${n ? html`<div class="w3d-chips">${chips}</div>` : ''}
-          </div>
-        </div></div>
-        <div class="w3d-over ${n ? 'chips' : ''}">${e.over}</div>
-        ${tags.length ? html`<div class="w3d-tags">${tags}</div>` : ''}
-      </div>`;
+  TYPES.weatherman = {
+    // Wettermännchen: gleicher Aufbau wie das 3D-Wetter, statt der Insel eine Figur, die sich nach dem Wetter anzieht.
+    // Startansicht wie beim 3D-Wetter: Figur, Temperatur oben links und Werte unter der Figur
+    start: { show_temp: false, show_condition: false, show_feels_like: false, show_minmax: false, show_wind: false,
+      show_humidity: false, show_pressure: false, show_precip: false, show_uv: false, show_sun: false, show_values: true },
+    group: 'current', icon: 'mdi:human-greeting', w: 6, h: 5, minW: 2, minH: 3, titled: false, flush: true, style: 'none', accent: 'var(--primary-color)',
+    fields: [
+      F.entity('entity', 'f.temp_entity', { ...TEMP_SENS, inherit: fromSensors('temperature') }),
+      F.select('figure', 'f.wm_figure', ['man', 'woman', 'frog'], 'man'),
+      F.select('dress_by', 'f.wm_dress', ['apparent_temperature', 'temperature'], 'apparent_temperature'),
+      F.bool('show_mood', 'f.wm_mood', true),
+      F.bool('show_scene', 'f.w3d_scene', true),
+      F.bool('show_values', 'f.w3d_values', false),
+      F.bool('show_temp', 'f.w3d_temp', true),
+      { ...F.bool('show_condition', 'f.show_condition', true), visible: el => el.show_temp !== false },
+      { ...F.bool('show_feels_like', 'f.show_feels_like', true), visible: el => el.show_temp !== false },
+      { ...F.bool('show_minmax', 'f.show_minmax', true), visible: el => el.show_temp !== false },
+      { ...F.bool('temp_colors', 'f.temp_colors', true), visible: el => el.show_temp !== false },
+      F.bool('show_wind', 'f.w3d_wind', true),
+      F.bool('show_humidity', 'f.w3d_humidity', true),
+      F.bool('show_pressure', 'f.w3d_pressure', true),
+      F.bool('show_precip', 'f.w3d_precip', true),
+      F.bool('show_uv', 'f.w3d_uv', true),
+      F.bool('show_sun', 'f.w3d_sun', true),
+      F.bool('show_visibility', 'f.w3d_visibility', false),
+      F.bool('show_dew_point', 'f.w3d_dew', false),
+      F.bool('show_clouds', 'f.w3d_clouds', false),
+      F.bool('animated', 'f.animated', true),
+    ],
+    needs: (el) => {
+      const n = TYPES.weather3d.needs(el);
+      n.fields.apparent_temperature = 1;
+      return n;
     },
+    entity: (el, m) => el.entity || m.weatherId || (m.cur.temperature && m.cur.temperature.e),
+    render: (el, m, ctx) => w3dRender(el, m, ctx, true),
   };
 
   /* --- Temperatur ---------------------------------------------------------------------------- */
@@ -3603,9 +3890,72 @@ const FWC_EL = (() => {
   };
 
   /* --- Wind ---------------------------------------------------------------------------------- */
+  // Windsack-Ansicht: rot-weißer Windsack an einem Mast. Wie in der Luftfahrt steht jeder Streifen für ca. 3 kn –
+  // bei 15 kn (ca. 28 km/h) ist er ganz gestreckt, bei Flaute hängt er schlaff herab. Er zeigt dorthin, wohin der Wind weht;
+  // Nord-/Südwind wird perspektivisch verkürzt, der Kompass am Boden zeigt die genaue Richtung.
+  const windsockSvg = (ctx, ms, dir, color, anim, spTxt, unit) => {
+    const to = dir === null ? 90 : (dir + 180) % 360;
+    const sx = Math.sin(to * A.RAD), cy = Math.cos(to * A.RAD);
+    const side = sx < 0 ? -1 : 1;
+    const fs = Math.max(0.45, Math.abs(sx));
+    const kn = Math.max(0, ms) * 1.94384;
+    const k = U.clamp(kn / 15, 0, 1);
+    const full = Math.floor(k * 5 + 0.25);            // gefüllte Streifen
+    const droop = 84 - 80 * Math.pow(k, 0.75);         // Grad unter der Waagerechten
+    const L = 68 * (0.72 + 0.28 * k), l = L / 5;     // schlaff = kürzer
+    const flap = n1(U.clamp(2.6 - k * 1.8, 0.7, 2.6)); // Flattern: schneller bei mehr Wind
+    // Knick je Naht: schlaffe Streifen hängen weiter durch, aber höchstens bis senkrecht (Schwerkraft)
+    const bends = [0];
+    let acc = droop;
+    for (let i = 1; i < 5; i++) {
+      const b = Math.max(0, Math.min(i > full ? 9 : 1.5, 90 - acc));
+      bends.push(b); acc += b;
+    }
+    let sockG = '';
+    for (let i = 4; i >= 0; i--) {
+      const h0 = 10.5 - i * 1.3, h1 = 10.5 - (i + 1) * 1.3;
+      const fill = i % 2 ? '#f5f5f5' : '#ff6d00';
+      // Streifen nach vorn verlängert: der nächste liegt darüber, so entstehen an den Nähten keine Lücken
+      const e = i === 4 ? 0.2 : 2.6;
+      const seg = `<path d="M0 ${n1(-h0)} L${n1(l + e)} ${n1(-h1)} L${n1(l + e)} ${n1(h1)} L0 ${n1(h0)} Z" fill="${fill}" stroke="#000" stroke-opacity=".16" stroke-width=".5"/>`
+        + `<path d="M0 0 L${n1(l + e)} 0 L${n1(l + e)} ${n1(h1)} L0 ${n1(h0)} Z" fill="#000" opacity=".1"/>`;
+      const bend = bends[i];
+      sockG = `<g transform="translate(${i === 0 ? 0 : n1(l)} 0) rotate(${bend})"><g class="${anim ? 'ws-s' : ''}" style="animation-delay:-${n1(i * 0.17)}s">${seg}${sockG}</g></g>`;
+    }
+    // Windstreifen im Hintergrund (fließen in Windrichtung)
+    let streaks = '';
+    if (anim && k > 0.05) {
+      const n = 2 + Math.round(k * 4);
+      for (let i = 0; i < n; i++) {
+        const y = 30 + ((i * 37) % 46);
+        const x0 = 4 + ((i * 23) % 20);
+        streaks += `<line x1="${x0}" y1="${y}" x2="${x0 + 70 + (i % 3) * 12}" y2="${y}" class="ws-streak" style="animation-delay:-${n1(i * 0.6)}s"/>`;
+      }
+      streaks = `<g transform="${side < 0 ? 'translate(120 0) scale(-1 1)' : ''}" stroke="currentColor" stroke-opacity=".18" stroke-width="1.2" stroke-linecap="round">${streaks}</g>`;
+    }
+    // Kompass am Boden (Ellipse, N hinten)
+    const comp = ctx.t('compass');
+    const gx = 60, gy = 90, rx = 44, ry = 9.5;
+    const ax = gx + sx * (rx - 6), ay = gy - cy * (ry - 1.5);
+    const lab = (t, x, y) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="middle" class="ws-l">${U.esc(t)}</text>`;
+    const compass = `<ellipse cx="${gx}" cy="${gy}" rx="${rx}" ry="${ry}" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".22" stroke-width=".8"/>`
+      + lab(comp[0], gx + 6, gy - ry - 1.2) + lab(comp[8], gx, gy + ry + 5.6) + lab(comp[4], gx + rx + 5, gy + 1.8) + lab(comp[12], gx - rx - 5, gy + 1.8)
+      + (dir !== null ? `<line x1="${gx}" y1="${gy}" x2="${n1(ax)}" y2="${n1(ay)}" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/><circle cx="${n1(ax)}" cy="${n1(ay)}" r="2.6" fill="${color}"/>` : '');
+    const tx = side > 0 ? 6 : 114, anchor = side > 0 ? 'start' : 'end';
+    return `<svg viewBox="0 0 120 104" class="ws" aria-hidden="true" style="--wsd:${n1(U.clamp(3.2 - k * 2.4, 0.8, 3.2))}s;--wsf:${flap}s">
+      ${streaks}${compass}
+      <rect x="58.6" y="24" width="2.8" height="66" rx="1.2" fill="#9aa4ae"/><rect x="60.4" y="24" width="1" height="66" fill="#6f7882"/><circle cx="60" cy="23" r="2.4" fill="#cfd6dc"/>
+      <g transform="translate(60 28) scale(${n1(side * fs)} 1) rotate(${n1(droop)})">
+        <ellipse cx="0" cy="0" rx="2.2" ry="11" fill="none" stroke="#5f6870" stroke-width="1.6"/>${sockG}
+      </g>
+      <text x="${tx}" y="17" text-anchor="${anchor}" class="ws-v">${U.esc(spTxt)}<tspan class="ws-u" dx="2">${U.esc(unit)}</tspan></text>
+    </svg>`;
+  };
+
   TYPES.wind = {
     group: 'measure', icon: 'mdi:weather-windy', w: 3, h: 3, minW: 2, minH: 2, accent: 'var(--teal-color, #009688)',
     fields: [
+      F.select('view', 'f.wind_view', ['compass', 'windsock'], 'compass'),
       F.entity('entity', 'f.wind_entity', { domain: ['sensor', 'input_number'], device_class: 'wind_speed', inherit: fromSensors('wind_speed') }),
       F.entity('direction_entity', 'f.wind_dir_entity', { domain: ['sensor', 'input_number'], inherit: fromSensors('wind_bearing') }),
       F.entity('gust_entity', 'f.gust_entity', { domain: ['sensor', 'input_number'], device_class: 'wind_speed', inherit: fromSensors('wind_gust') }),
@@ -3644,7 +3994,9 @@ const FWC_EL = (() => {
           + `<path d="M50 90 L43.5 77 L50 80 L56.5 77 Z" fill="${color}"/>`
           + `<circle cx="50" cy="9" r="3.6" fill="${color}" stroke="var(--fwc-tile-solid)" stroke-width="1.4"/></g>`;
       }
-      const svg = `<svg viewBox="0 0 100 100" class="cmp" aria-hidden="true">
+      const svg = el.view === 'windsock'
+        ? windsockSvg(ctx, sp ? U.windToMs(sp.v, sp.u) : 0, dir, color, ctx.anim && el.animated !== false, sp ? ctx.f.num(sp.v, sp.v < 10 ? 1 : 0) : '–', sp ? sp.u : '')
+        : `<svg viewBox="0 0 100 100" class="cmp" aria-hidden="true">
         <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="1"/>
         <g stroke="currentColor">${ticks}</g>${labels}${arrow}
         <circle cx="50" cy="50" r="17.5" fill="var(--fwc-tile-solid)" stroke="${color}" stroke-opacity=".55" stroke-width="1.4"/>
@@ -4090,6 +4442,49 @@ const FWC_EL = (() => {
   };
 
   /* --- Stundenvorhersage --------------------------------------------------------------------- */
+  // Sonnenauf- und -untergang in der Stundenvorhersage und im Verlauf: die Uhrzeit ersetzt die Stundenangabe des nächstliegenden
+  // Zeitfensters – der eingestellte Stundenrhythmus bleibt erhalten (wie bei der Weather-Forecast-Karte)
+  const sunEvtCache = new Map();
+  // alle Sonnenauf-/-untergänge zwischen t0 und t1 (ms)
+  const sunEvents = (m, t0, t1) => {
+    if (!m.loc) return [];
+    const out = [];
+    const d = new Date(t0); d.setHours(12, 0, 0, 0);
+    for (let k = 0; k < 4 && d.getTime() - 864e5 / 2 <= t1; k++, d.setDate(d.getDate() + 1)) {
+      const key = `${m.loc.lat}|${m.loc.lon}|${d.toDateString()}`;
+      if (!sunEvtCache.has(key)) {
+        if (sunEvtCache.size > 40) sunEvtCache.clear();
+        sunEvtCache.set(key, A.sunTimes(d, m.loc.lat, m.loc.lon));
+      }
+      let { rise, set } = sunEvtCache.get(key);
+      // heute: genauere Zeiten aus sun.sun / Open-Meteo
+      if (m.sun && U.sameDay(d, m.now)) { rise = m.sun.rise || rise; set = m.sun.set || set; }
+      if (rise) out.push({ t: rise.getTime(), kind: 'rise' });
+      if (set) out.push({ t: set.getTime(), kind: 'set' });
+    }
+    return out.filter(e => e.t > t0 && e.t < t1).sort((a, b) => a.t - b.t);
+  };
+  // Index des Zeitfensters (Liste mit .t als Date), das einem Zeitpunkt am nächsten liegt
+  const nearestSlot = (list, t) => list.reduce((b, p, i) => (Math.abs(p.t.getTime() - t) < Math.abs(list[b].t.getTime() - t) ? i : b), 0);
+  // Sonnenereignisse ersetzen das nächstliegende Stundenfeld (mit .sun = 'rise' | 'set' und .sunT = genaue Uhrzeit); „Jetzt“ bleibt stehen
+  const withSunEvents = (m, hrs, stepH) => {
+    if (!hrs.length) return hrs;
+    const evs = sunEvents(m, hrs[0].t.getTime(), hrs[hrs.length - 1].t.getTime() + stepH * 18e5);
+    if (!evs.length) return hrs;
+    const out = hrs.slice();
+    evs.forEach((e) => {
+      let j = nearestSlot(hrs, e.t);
+      if (j === 0 && hrs.length > 1) j = 1;
+      if (!out[j].sun) out[j] = { ...out[j], sun: e.kind, sunT: new Date(e.t) };
+    });
+    return out;
+  };
+  // Uhrzeit des Sonnenereignisses als Beschriftung (12-Stunden-Format: AM/PM klein dahinter)
+  const sunLabel = (ctx, kind, t) => {
+    const ts = ctx.f.time(t), apm = /^(\d{1,2}:\d{2})\s?([^\d\s:]{1,4})$/.exec(ts);
+    return html`<span class="fh-sun ${kind}">${apm ? html`${apm[1].replace(/^0(?=\d:)/, '')}<small class="ap">${apm[2]}</small>` : ts}</span>`;
+  };
+
   TYPES.forecast_hourly = {
     group: 'forecast', icon: 'mdi:clock-outline', w: 6, h: 2, minW: 2, minH: 2, titleDefault: false, accent: 'var(--primary-color)',
     fields: [
@@ -4099,6 +4494,7 @@ const FWC_EL = (() => {
       { ...F.bool('show_rain_bars', 'f.show_rain_bars', true), visible: el => el.show_chart === true },
       { ...F.bool('show_pop', 'f.show_pop', true), visible: el => el.show_chart === true && el.show_precip !== false },
       { ...F.bool('show_wind', 'f.show_wind_row', false), visible: el => el.show_chart === true },
+      F.bool('show_sun_events', 'f.show_sun_events', false),
       F.bool('animated', 'f.animated_icons', false),
     ],
     needs: el => ({ hourly: true, fhum: el.show_chart === true && el.show_humidity_line === true }),
@@ -4106,7 +4502,8 @@ const FWC_EL = (() => {
     render(el, m, ctx) {
       const step = U.clamp(pick(el.step, 1), 1, 12);
       const nHrs = U.clamp(pick(el.hours, 12), 1, 48);
-      const hrs = m.hourly.filter((_, i) => i % step === 0).slice(0, el.swipe !== false ? 48 : nHrs);
+      const hrs0 = m.hourly.filter((_, i) => i % step === 0).slice(0, el.swipe !== false ? 48 : nHrs);
+      const hrs = el.show_sun_events === true ? withSunEvents(m, hrs0, step) : hrs0;
       const vis = pick(el.visible, nHrs);
       if (!hrs.length) return m.onlinePending ? html`<div class="fwc-empty"><ha-icon icon="mdi:timer-sand"></ha-icon><span>${ctx.t('w.loading')}</span></div>` : noData(ctx);
       const anim = ctx.anim && el.animated === true;
@@ -4114,6 +4511,7 @@ const FWC_EL = (() => {
       const isDay = h => (m.loc ? A.sunPosition(h.t, lat, lon).alt > -0.8 : true);
       // 12-Stunden-Format: „10 AM“ passt nicht in schmale Spalten – AM/PM klein hinter die Zahl
       const label = (h, i) => {
+        if (h.sun) return sunLabel(ctx, h.sun, h.sunT);
         if (i === 0 && Math.abs(h.t - m.now) < 3600e3) return ctx.t('w.now');
         const s = ctx.f.hour(h.t).replace(/:00(?=\s|$)/, '');
         const ap = /^(\d{1,2})\s?([^\d\s:]{1,4})$/.exec(s);
@@ -4142,6 +4540,7 @@ const FWC_EL = (() => {
       F.bool('show_precip', 'f.show_precip_bars', true),
       F.bool('show_values', 'f.show_values', true),
       F.bool('show_now', 'f.show_now', true),
+      { ...F.bool('show_sun_events', 'f.show_sun_events', false), visible: el => el.range !== 'daily' },
     ],
     needs: el => ({ ...(el.range === 'daily' ? { daily: true } : { hourly: true }), fhum: el.series === 'temperature_humidity' }),
     entity: (el, m) => m.weatherId,
@@ -4200,8 +4599,20 @@ const FWC_EL = (() => {
       }) : '';
       const humLabels = withHum && el.show_values !== false ? data.map((p, i) => (U.isNum(p.hum) && i % (every * 2) === Math.floor(every / 2)
         ? html`<span class="ch-v hum" style="left:${X(i).toFixed(1)}%;top:${YH(p.hum).toFixed(1)}%">${Math.round(p.hum)} %</span>` : '')) : '';
+      // Sonnenauf-/-untergang: die Uhrzeit ersetzt die Stundenangabe der nächstliegenden beschrifteten Stunde (Rhythmus bleibt)
+      const sunAt = new Map();
+      if (!daily && el.show_sun_events === true && data.length > 1) {
+        const lbl = data.map((p, i) => ({ t: p.t, i })).filter(p => p.i % everyX === 0);
+        const span = (data[1].t - data[0].t) * everyX / 2;
+        sunEvents(m, data[0].t.getTime(), data[data.length - 1].t.getTime() + span).forEach((e) => {
+          let j = nearestSlot(lbl, e.t);
+          if (j === 0 && lbl.length > 1) j = 1;
+          if (!sunAt.has(lbl[j].i)) sunAt.set(lbl[j].i, e);
+        });
+      }
       const xl = data.map((p, i) => (i % everyX === 0
-        ? html`<span class="${(i / everyX) % 2 ? 'alt' : ''}" style="left:${X(i).toFixed(1)}%">${daily ? (U.sameDay(p.t, m.now) ? ctx.t('w.today') : ctx.f.weekday(p.t)) : ctx.f.hour(p.t)}</span>` : ''));
+        ? html`<span class="${(i / everyX) % 2 ? 'alt' : ''} ${sunAt.has(i) ? 'sun' : ''}" style="left:${X(i).toFixed(1)}%">${daily ? (U.sameDay(p.t, m.now) ? ctx.t('w.today') : ctx.f.weekday(p.t))
+          : (sunAt.has(i) ? sunLabel(ctx, sunAt.get(i).kind, new Date(sunAt.get(i).t)) : ctx.f.hour(p.t))}</span>` : ''));
       const nowX = !daily && el.show_now !== false && data.length > 1 ? X(U.clamp((m.now - data[0].t) / (data[1].t - data[0].t), 0, data.length - 1)) : null;
       return swipeWrap(el, data.length, html`<div class="ch">
         <div class="ch-plot">${raw(svg, 'ch-gfx')}${labels}${humLabels}
@@ -4505,9 +4916,13 @@ const FWC_EL = (() => {
       F.bool('online', 'f.pollen_online', true),
       F.bool('hide_zero', 'f.hide_zero', true),
       F.bool('show_tomorrow', 'f.show_tomorrow', true),
+      F.bool('hide_when_empty', 'f.hide_no_pollen', false),
     ],
     needs: el => ({ pollen: { entities: el.entities || [], online: el.online !== false } }),
     entity: el => (el.entities && el.entities[0]) || null,
+    // ausblenden, wenn weder heute noch morgen Pollen fliegen (wie bei den Wetterwarnungen)
+    isEmpty: (el, m) => el.hide_when_empty === true && !!m.pollen && m.pollen.types.every(p => !p.missing
+      && !pollenLevel(p, m.pollen.src) && !(U.isNum(p.tomorrow) && pollenLevel({ ...p, value: p.tomorrow }, m.pollen.src))),
     render(el, m, ctx) {
       const po = m.pollen;
       if (!po) return html`<div class="fwc-empty"><ha-icon icon="mdi:flower-pollen-outline"></ha-icon><span>${ctx.t('w.no_data')}</span></div>`;
@@ -4974,7 +5389,7 @@ const FWC_EL = (() => {
   /* ----------------------------------------------------------------------------------------------
    * Rahmen eines Elements (Kachel, Kopfzeile) und Zusammenstellung
    * -------------------------------------------------------------------------------------------- */
-  const ORDER = ['header', 'current', 'weather3d', 'earth', 'warnings', 'temperature', 'minmax', 'humidity', 'pressure', 'wind', 'visibility', 'precipitation', 'uv', 'solar',
+  const ORDER = ['header', 'current', 'weather3d', 'weatherman', 'earth', 'warnings', 'temperature', 'minmax', 'humidity', 'pressure', 'wind', 'visibility', 'precipitation', 'uv', 'solar',
     'pollen', 'report', 'value', 'sun', 'sun_times', 'moon', 'forecast_daily', 'forecast_hourly', 'chart', 'radar', 'sensor', 'image', 'card'];
   const GROUPS = ['current', 'measure', 'astro', 'forecast', 'other'];
 
@@ -5506,6 +5921,38 @@ const FWC_EL = (() => {
     .w3d.solo .w3d-main { max-width: 56%; }
     @container (max-width: 330px) { .w3d.solo { --ix: 64cqw; --iy: 66cqh; --S: min(52cqw, 48cqh); } .w3d.solo.notemp { --ix: 50cqw; --iy: 62cqh; --S: min(66cqw, 58cqh); } }
 
+    /* --- Wettermännchen (nutzt den Aufbau des 3D-Wetters) -------------------------------------- */
+    .wm-pos { position: absolute; left: calc(var(--ix) - var(--S) * .5); width: var(--S); top: calc(var(--iy) - var(--S) * 1.2); height: calc(var(--S) * 1.62); pointer-events: none; }
+    .wm-ground { position: absolute; left: 0; right: 0; bottom: 0; filter: drop-shadow(0 calc(var(--S) * .04) calc(var(--S) * .05) rgba(0,0,0,.28)); }
+    .wm-fig { position: absolute; left: 50%; bottom: calc(var(--S) * .165); width: calc(var(--S) * .86); transform: translateX(-50%); }
+    .wm-ground fwc-svg, .wm-ground svg, .wm-fig fwc-svg, .wm-fig svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .wm-pos.night .wm-fig { filter: brightness(.8) saturate(.85); }
+    .wm-pos.anim.lv-frost .wm-up { animation: wm-shiver 4.4s linear infinite; }
+    .wm-pos.anim .wm-eyes { transform-box: fill-box; transform-origin: center; animation: wm-blink 5.2s infinite; }
+    .wm-pos.anim .wm-wave { transform-box: view-box; transform-origin: 130px 118px; animation: wm-wave 9s ease-in-out infinite; }
+    .wm-pos.anim .wm-umb-r { transform-box: view-box; transform-origin: 0 0; animation: wm-sway 2.6s ease-in-out infinite alternate; }
+    .wm-pos.anim .wm-tail { transform-box: fill-box; transform-origin: 40% 0; animation: wm-flap 1.4s ease-in-out infinite alternate; }
+    .wm-pos.anim .wm-tail.gust { animation-duration: .5s; }
+    .wm-pos.anim .wm-hair { transform-box: fill-box; transform-origin: 0 50%; animation: wm-hair .6s ease-in-out infinite alternate; }
+    @keyframes wm-hair { from { transform: rotate(-4deg) scaleX(.94); } to { transform: rotate(5deg) scaleX(1.04); } }
+    .wm-sweat { animation: wm-sweat 3.2s ease-in infinite; opacity: 0; }
+    .wm-sac { transform-box: fill-box; transform-origin: 50% 20%; transform: scale(.35); }
+    .wm-pos.anim .wm-sac { animation: wm-quak 4.2s ease-in-out infinite; }
+    @keyframes wm-quak { 0%, 55%, 100% { transform: scale(.35); } 62% { transform: scale(1); } 68% { transform: scale(.5); } 74% { transform: scale(1.05); } 82% { transform: scale(.35); } }
+    .wm-breath { transform-box: fill-box; transform-origin: 0 100%; animation: wm-breath 3.6s ease-out infinite; opacity: 0; }
+    @keyframes wm-shiver { 0%, 70%, 100% { translate: 0 0; } 72%, 76%, 80%, 84% { translate: -1.6px 0; } 74%, 78%, 82%, 86% { translate: 1.6px 0; } 88% { translate: 0 0; } }
+    @keyframes wm-blink { 0%, 92%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } 96% { transform: scaleY(1); } }
+    @keyframes wm-wave { 0%, 52%, 92%, 100% { transform: rotate(0); } 60% { transform: rotate(-128deg); } 65% { transform: rotate(-104deg); } 70% { transform: rotate(-128deg); } 75% { transform: rotate(-104deg); } 80% { transform: rotate(-128deg); } }
+    @keyframes wm-sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+    @keyframes wm-flap { from { transform: rotate(-4deg) skewY(-3deg); } to { transform: rotate(8deg) skewY(4deg); } }
+    @keyframes wm-sweat { 0%, 40% { opacity: 0; transform: translateY(0); } 50% { opacity: 1; } 90% { opacity: 1; transform: translateY(16px); } 100% { opacity: 0; transform: translateY(20px); } }
+    @keyframes wm-breath { 0%, 30% { opacity: 0; transform: translate(0, 0) scale(.5); } 45% { opacity: .9; } 100% { opacity: 0; transform: translate(10px, -10px) scale(1.3); } }
+    /* Figur ist höher als die Insel: in der Startansicht etwas kleiner und tiefer */
+    .w3d.wm.solo.notemp { --iy: 60cqh; --S: min(56cqw, 56cqh); }
+    .w3d.wm.solo { --iy: 64cqh; --S: min(46cqw, 50cqh); }
+    .w3d.wm:not(.solo) { --iy: 75cqh; --S: min(31cqw, 43cqh); }
+    @container (max-width: 330px) { .w3d.wm:not(.solo) { --ix: 76cqw; --iy: 29cqh; --S: min(36cqw, 21cqh); } }
+
     /* --- Wetterszene ------------------------------------------------------------------------- */
     .cur-scene { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0;
       -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 96%); mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 96%); }
@@ -5611,6 +6058,14 @@ const FWC_EL = (() => {
     /* --- Wind -------------------------------------------------------------------------------- */
     .wind { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 4cqw, 16px); height: 100%; min-width: 0; }
     .wind-gfx svg, .cmp { height: min(100cqh, 100cqw); width: auto; max-width: 100%; color: var(--primary-text-color); overflow: visible; flex-shrink: 0; }
+    .wind-gfx svg.ws { height: min(100cqh, 86cqw); }
+    .ws-l { font-size: 5.6px; fill: currentColor; fill-opacity: .55; font-weight: 600; }
+    .ws-v { font-size: 15px; font-weight: 600; fill: currentColor; }
+    .ws-u { font-size: 7px; font-weight: 400; fill-opacity: .7; }
+    .ws-s { transform-box: view-box; transform-origin: 0 0; animation: ws-flap var(--wsf, 1.6s) ease-in-out infinite alternate; }
+    @keyframes ws-flap { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+    .ws-streak { stroke-dasharray: 14 60; animation: ws-flow var(--wsd, 2s) linear infinite; }
+    @keyframes ws-flow { from { stroke-dashoffset: 74; } to { stroke-dashoffset: -74; } }
     .cmp-l { font-size: 7.5px; fill: var(--secondary-text-color); font-weight: 600; }
     .cmp-l.n { fill: var(--error-color, #e53935); }
     .cmp-v { font-size: 12.5px; font-weight: 600; fill: var(--primary-text-color); font-variant-numeric: tabular-nums; }
@@ -5829,6 +6284,12 @@ const FWC_EL = (() => {
     .fh-col .fd-ic { width: min(32px, 36cqh); }
     .fh-col .fd-ic .fwc-wi { max-width: none; }
     .fh-temp { font-weight: 500; }
+    /* Uhrzeit von Sonnenauf- und -untergang: dunkles Orange, das sich an der Textfarbe des Themes ausrichtet
+       (hell: dunkler, dunkel: heller) – in beiden Modi gut lesbar; anpassbar über --fwc-sun-time */
+    .fh-sun { font-weight: 600; color: var(--fwc-sun-time, #e65100); color: var(--fwc-sun-time, color-mix(in srgb, #e65100 80%, var(--primary-text-color, #212121))); }
+    .fdc-day span:has(.fh-sun) { overflow: visible; text-overflow: clip; }
+    .fdc-day .fh-sun { font-size: .86em; letter-spacing: -.02em; white-space: nowrap; }
+    .fdc.dense .fdc-day .fh-sun { font-size: .78em; }
     .fh-pop { font-size: .8em; color: var(--blue-color, #2196f3); min-height: 1.1em; }
     @container (max-height: 90px) { .fh-pop { display: none; } }
 
@@ -5846,7 +6307,9 @@ const FWC_EL = (() => {
     .ch-x { position: relative; height: 16px; flex-shrink: 0; font-size: calc(10.5px * var(--fwc-scale, 1)); color: var(--secondary-text-color); }
     .ch-x span { position: absolute; transform: translateX(-50%); white-space: nowrap; top: 2px; }
     .ch-x span:first-child { transform: translateX(-10%); }
-    @container (max-width: 360px) { .ch-x span.alt { display: none; } }
+    .ch-x .fh-sun { position: static; transform: none; top: auto; }
+    .ch-x .fh-sun .ap { position: static; transform: none; font-size: .8em; margin-left: 2px; }
+    @container (max-width: 360px) { .ch-x span.alt:not(.sun) { display: none; } }
 
     /* --- Warnungen --------------------------------------------------------------------------- */
     .wn { display: flex; flex-direction: column; gap: 6px; height: 100%; overflow-y: auto; scrollbar-width: thin; justify-content: flex-start; }
@@ -6949,7 +7412,7 @@ const FWC_D_I18N = {
 const FWC_F_I18N = {
   de: {
     f: {
-      header_text: 'Titel (leer = Ortsname)', show_date: 'Datum anzeigen', show_time: 'Uhrzeit anzeigen', show_condition: 'Wetterzustand anzeigen', align: 'Ausrichtung',
+      header_text: 'Titel (leer = Name deiner HA-Installation)', show_date: 'Datum anzeigen', show_time: 'Uhrzeit anzeigen', show_condition: 'Wetterzustand anzeigen', align: 'Ausrichtung',
       temp_entity: 'Temperatur-Sensor (optional)', show_feels_like: 'Gefühlte Temperatur', show_minmax: 'Min / Max heute', show_details: 'Details (Feuchte, Wind, Regen)',
       temp_colors: 'Farbe nach Temperatur', animated: 'Animiertes Symbol', temp_metric: 'Wert', show_thermometer: 'Thermometer', decimals: 'Nachkommastellen',
       show_current: 'Aktuelle Temperatur markieren', show_label: 'Bezeichnung anzeigen', hum_entity: 'Feuchte-Sensor (optional)', show_dew_point: 'Taupunkt',
@@ -6976,7 +7439,7 @@ const FWC_F_I18N = {
       earth_view: 'Ansicht', earth_speed: 'Drehgeschwindigkeit', earth_zoom: 'Größe / Zoom', earth_radar: 'Niederschlag (Radar)', earth_wind: 'Windströme (Open-Meteo)', earth_night: 'Tag/Nacht mit Stadtlichtern',
       earth_stars: 'Sternenhimmel', earth_drag: 'Mit Maus / Finger drehbar', earth_values: 'Werte anzeigen (Druck, Wind, Feuchte)', earth_quality: 'Bildqualität', map_source: 'Hintergrundkarte', map_key: 'CARTO-API-Key', show_map_labels: 'Ortsnamen anzeigen',
       show_pop: 'Regenwahrscheinlichkeit anzeigen',
-      show_scene: 'Wetterszene als Hintergrund', w3d_landscape: 'Insel mit Bäumen & Windrad', w3d_values: 'Werte in der Grafik (Temp., Wind, Feuchte, Druck)', w3d_season: 'Jahreszeit der Bäume', sun_size: 'Größe der Sonne', animate_sun: 'Sonne animieren', dome_island: '3D-Insel in der Kuppel', dome_values: 'Wetterwerte anzeigen (Temp., Wind, Feuchte, Druck)', gauge_view: 'Darstellung', show_tube: 'Messsäule anzeigen', w3d_wind_object: 'Windrad / Windsack', w3d_wind: 'Wind', w3d_humidity: 'Luftfeuchte', w3d_pressure: 'Luftdruck', w3d_precip: 'Niederschlag', w3d_uv: 'UV-Index', w3d_sun: 'Sonnenauf-/untergang', w3d_visibility: 'Sichtweite', w3d_dew: 'Taupunkt', w3d_clouds: 'Bewölkung', w3d_scene: 'Wetterszene im Hintergrund', w3d_temp: 'Temperaturfeld anzeigen', current_display: 'Darstellung', animate_low: 'Min-Linie animieren (laufender Zug)', show_wind_row: 'Wind anzeigen',
+      show_scene: 'Wetterszene als Hintergrund', wm_figure: 'Figur', wind_view: 'Darstellung', show_sun_events: 'Sonnenauf- und -untergang einblenden', hide_no_pollen: 'Ausblenden, wenn kein Pollenflug', wm_dress: 'Kleidung nach', wm_mood: 'Gesichtsausdruck passend zum Wetter', w3d_landscape: 'Insel mit Bäumen & Windrad', w3d_values: 'Werte in der Grafik (Temp., Wind, Feuchte, Druck)', w3d_season: 'Jahreszeit der Bäume', sun_size: 'Größe der Sonne', animate_sun: 'Sonne animieren', dome_island: '3D-Insel in der Kuppel', dome_values: 'Wetterwerte anzeigen (Temp., Wind, Feuchte, Druck)', gauge_view: 'Darstellung', show_tube: 'Messsäule anzeigen', w3d_wind_object: 'Windrad / Windsack', w3d_wind: 'Wind', w3d_humidity: 'Luftfeuchte', w3d_pressure: 'Luftdruck', w3d_precip: 'Niederschlag', w3d_uv: 'UV-Index', w3d_sun: 'Sonnenauf-/untergang', w3d_visibility: 'Sichtweite', w3d_dew: 'Taupunkt', w3d_clouds: 'Bewölkung', w3d_scene: 'Wetterszene im Hintergrund', w3d_temp: 'Temperaturfeld anzeigen', current_display: 'Darstellung', animate_low: 'Min-Linie animieren (laufender Zug)', show_wind_row: 'Wind anzeigen',
       show_hourly_chart: 'Temperaturkurve (Chart)', image_preset: 'Vorlage', windy_overlay: 'Ebene',
       dwd_hint: 'Das Kürzel im Dateinamen (z. B. "PD" in SchilderPD.jpg) an deine Region anpassen.',
       loc_hint: 'Der Standort wird aus den Karteneinstellungen bzw. von Home Assistant übernommen.',
@@ -6984,7 +7447,7 @@ const FWC_F_I18N = {
     },
     o: {
       rotate: 'Drehen', home: 'Standort', slow: 'Langsam', medium: 'Mittel', fast: 'Schnell', low: 'Niedrig', normal: 'Normal', high: 'Hoch',
-      spring: 'Frühling', summer: 'Sommer', autumn: 'Herbst', winter: 'Winter', ring: 'Ring', column: 'Säule', both: 'Beides', turbine: 'Windrad', windsock: 'Windsack',
+      compass: 'Kompass', man: 'Mann', woman: 'Frau', frog: 'Frosch', spring: 'Frühling', summer: 'Sommer', autumn: 'Herbst', winter: 'Winter', ring: 'Ring', column: 'Säule', both: 'Beides', turbine: 'Windrad', windsock: 'Windsack',
       left: 'Links', center: 'Mitte', right: 'Rechts', auto: 'Auto', list: 'Liste', columns: 'Spalten', today: 'Heute', current: 'Aktuell',
       '12': '12 Std.', '24': '24 Std.', '48': '48 Std.', daily: '7 Tage', image: 'Bild', iframe: 'Webseite', cover: 'Füllen', contain: 'Ganz zeigen',
       'more-info': 'Details', toggle: 'Schalten', none: 'Nichts', temperature: 'Temperatur', apparent_temperature: 'Gefühlt', dew_point: 'Taupunkt',
@@ -6995,7 +7458,7 @@ const FWC_F_I18N = {
   },
   en: {
     f: {
-      header_text: 'Title (empty = location name)', show_date: 'Show date', show_time: 'Show time', show_condition: 'Show condition', align: 'Alignment',
+      header_text: 'Title (empty = name of your HA installation)', show_date: 'Show date', show_time: 'Show time', show_condition: 'Show condition', align: 'Alignment',
       temp_entity: 'Temperature sensor (optional)', show_feels_like: 'Feels like', show_minmax: 'Min / max today', show_details: 'Details (humidity, wind, rain)',
       temp_colors: 'Color by temperature', animated: 'Animated icon', temp_metric: 'Value', show_thermometer: 'Thermometer', decimals: 'Decimals',
       show_current: 'Mark current temperature', show_label: 'Show label', hum_entity: 'Humidity sensor (optional)', show_dew_point: 'Dew point',
@@ -7022,7 +7485,7 @@ const FWC_F_I18N = {
       earth_view: 'View', earth_speed: 'Rotation speed', earth_zoom: 'Size / zoom', earth_radar: 'Precipitation (radar)', earth_wind: 'Wind streams (Open-Meteo)', earth_night: 'Day/night with city lights',
       earth_stars: 'Starry sky', earth_drag: 'Turn with mouse / finger', earth_values: 'Show values (pressure, wind, humidity)', earth_quality: 'Image quality', map_source: 'Background map', map_key: 'CARTO API key', show_map_labels: 'Show place names',
       show_pop: 'Show rain probability',
-      show_scene: 'Weather scene as background', w3d_landscape: 'Island with trees & wind turbine', w3d_values: 'Values in the graphic (temp., wind, humidity, pressure)', w3d_season: 'Season of the trees', sun_size: 'Sun size', animate_sun: 'Animate sun', dome_island: '3D island in the dome', dome_values: 'Show weather values (temp., wind, humidity, pressure)', gauge_view: 'Display', show_tube: 'Show gauge column', w3d_wind_object: 'Wind turbine / windsock', w3d_wind: 'Wind', w3d_humidity: 'Humidity', w3d_pressure: 'Air pressure', w3d_precip: 'Precipitation', w3d_uv: 'UV index', w3d_sun: 'Sunrise / sunset', w3d_visibility: 'Visibility', w3d_dew: 'Dew point', w3d_clouds: 'Cloud cover', w3d_scene: 'Weather scene in the background', w3d_temp: 'Show temperature panel', current_display: 'Display', animate_low: 'Animate low line (moving train)', show_wind_row: 'Show wind',
+      show_scene: 'Weather scene as background', wm_figure: 'Figure', wind_view: 'Display', show_sun_events: 'Show sunrise and sunset', hide_no_pollen: 'Hide when there is no pollen', wm_dress: 'Dress for', wm_mood: 'Facial expression to match the weather', w3d_landscape: 'Island with trees & wind turbine', w3d_values: 'Values in the graphic (temp., wind, humidity, pressure)', w3d_season: 'Season of the trees', sun_size: 'Sun size', animate_sun: 'Animate sun', dome_island: '3D island in the dome', dome_values: 'Show weather values (temp., wind, humidity, pressure)', gauge_view: 'Display', show_tube: 'Show gauge column', w3d_wind_object: 'Wind turbine / windsock', w3d_wind: 'Wind', w3d_humidity: 'Humidity', w3d_pressure: 'Air pressure', w3d_precip: 'Precipitation', w3d_uv: 'UV index', w3d_sun: 'Sunrise / sunset', w3d_visibility: 'Visibility', w3d_dew: 'Dew point', w3d_clouds: 'Cloud cover', w3d_scene: 'Weather scene in the background', w3d_temp: 'Show temperature panel', current_display: 'Display', animate_low: 'Animate low line (moving train)', show_wind_row: 'Show wind',
       show_hourly_chart: 'Temperature curve (chart)', image_preset: 'Preset', windy_overlay: 'Layer',
       dwd_hint: 'Adjust the code in the file name (e.g. "PD" in SchilderPD.jpg) to your region.',
       loc_hint: 'The location is taken from the card settings or from Home Assistant.',
@@ -7030,7 +7493,7 @@ const FWC_F_I18N = {
     },
     o: {
       rotate: 'Rotate', home: 'Location', slow: 'Slow', medium: 'Medium', fast: 'Fast', low: 'Low', normal: 'Normal', high: 'High',
-      spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', ring: 'Ring', column: 'Column', both: 'Both', turbine: 'Wind turbine', windsock: 'Windsock',
+      compass: 'Compass', man: 'Man', woman: 'Woman', frog: 'Frog', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', ring: 'Ring', column: 'Column', both: 'Both', turbine: 'Wind turbine', windsock: 'Windsock',
       left: 'Left', center: 'Center', right: 'Right', auto: 'Auto', list: 'List', columns: 'Columns', today: 'Today', current: 'Current',
       '12': '12 h', '24': '24 h', '48': '48 h', daily: '7 days', image: 'Image', iframe: 'Web page', cover: 'Fill', contain: 'Fit whole',
       'more-info': 'Details', toggle: 'Toggle', none: 'Nothing', temperature: 'Temperature', apparent_temperature: 'Feels like', dew_point: 'Dew point',
@@ -7053,7 +7516,7 @@ const FWC_F_I18N = {
     return Object.keys(WIDTHS).reduce((a, b) => (Math.abs(WIDTHS[b] - n) < Math.abs(WIDTHS[a] - n) ? b : a), 'm');
   };
   const PRIMARY = {
-    current: 'temperature', weather3d: 'temperature', earth: 'temperature', temperature: null, humidity: 'humidity', pressure: 'pressure', wind: 'wind_speed', visibility: 'visibility', uv: 'uv_index',
+    current: 'temperature', weather3d: 'temperature', weatherman: 'temperature', earth: 'temperature', temperature: null, humidity: 'humidity', pressure: 'pressure', wind: 'wind_speed', visibility: 'visibility', uv: 'uv_index',
   };
 
   class FlexibleWeatherCardDesigner extends LitElement {

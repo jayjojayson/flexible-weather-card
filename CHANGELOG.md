@@ -1,5 +1,24 @@
 # Changelog
 
+## v2.5
+
+### New element
+- **Weather buddy** (`weatherman`) – a figure that dresses for the weather, in the same scene as the *3D weather* (sky, clouds, rain, snow, fog, lightning, rainbow) and with the same temperature field, glass cards and values in the graphic. The clothes follow the feels-like temperature (or the measured one, `dress_by`): tank top and shorts with sun hat, sunglasses and ice cream in the heat, T-shirt and cap, sweater, open jacket, coat with scarf and beanie, down jacket with pompom hat and gloves in frost. In rain, hail and thunderstorms the figure holds an umbrella that tilts with the wind and wears rubber boots. It stands on a small meadow that shows snow, frost, drought, puddles and flowers. Animated (blinking, waving in nice weather, umbrella swaying, scarf fluttering, sweat in the heat, breath in frost) or as a still image. Figure `man`, `woman` or `frog`: the **weather frog** wears the same clothes, only without hats, and croaks in the rain like in the old folk belief (vocal sac inflates). A newly added element starts with the figure, the temperature at the top left and wind, humidity and air pressure below the figure.
+- *Weather buddy* follows the rules of classic weather displays: beanie below 10 °C, scarf and hair blowing in the wind (over 20 km/h, below 14 °C), a closed umbrella when rain is likely (60 % or more) and a facial expression to match the weather – laughing, friendly, sad in drizzly weather (rain below 10 °C), sceptical in thunderstorms. The expression can be switched off (`show_mood`), then the figure always looks happy.
+
+### Elements
+- *Wind*: second display **windsock** (`view: windsock`) – a red-and-white windsock on a mast; every stripe stands for about 3 kn, at 15 kn it is fully stretched, in calm air it hangs limp. It points where the wind blows to, a compass on the ground shows the exact direction; animated it flutters and wind streaks flow past.
+- *Hourly forecast*: **sunrise and sunset** with the time, like the Weather Forecast card (`show_sun_events`) – in the list and in the chart. The time takes the place of the nearest hour, so the hourly rhythm stays (e.g. 14 · 15 · 15:53 · 17). The time is highlighted in a dark orange that stays readable in light and dark mode (can be changed with the CSS variable `--fwc-sun-time`).
+- *Temperature & humidity trend*: the same option **sunrise and sunset** (`show_sun_events`) for 12 / 24 / 48 hours – the time replaces the nearest hour label on the time axis.
+- *Pollen*: **hide when there is no pollen** (`hide_when_empty`) – like the weather warnings, the element disappears and the elements below move up when no pollen is reported for today and tomorrow.
+- *Title & date*: the editor and the docs now say where the default title comes from – the name of the Home Assistant installation (*Settings → System → General → Name*).
+
+### Documentation
+- The [online documentation](https://jayjojayson.github.io/flexible-weather-card/) now covers the new element and the v2.5 options with screenshots in English and German (light and dark): *Weather buddy* (man, woman, frog, rules), the windsock at different wind speeds, the hourly forecast and the temperature & humidity trend with sunrise and sunset (list and chart), *Pollen* with and without pollen, and a new screenshot of the layout designer with the *Weather buddy* in the element list.
+
+### Internal
+- *3D weather* and *Weather buddy* share one render function – the *3D weather* looks exactly as before.
+
 ## v2.4
 
 ### Elements

@@ -181,8 +181,9 @@ window.fwcFakeFetch = () => {
     }
     if (String(url).includes('air-quality')) {
       const t0 = Math.floor(Date.now() / 1000 / 3600) * 3600;
-      const arr = (v) => Array.from({ length: 48 }, (_, i) => v * (1 + Math.sin(i / 4)) / 2);
-      return new Response(JSON.stringify({ current: { alder_pollen: 0, birch_pollen: 14, grass_pollen: 42, mugwort_pollen: 3, olive_pollen: 0, ragweed_pollen: 0 },
+      const z = window.fwcNoPollen ? 0 : 1; // Test: kein Pollenflug
+      const arr = (v) => Array.from({ length: 48 }, (_, i) => z * v * (1 + Math.sin(i / 4)) / 2);
+      return new Response(JSON.stringify({ current: { alder_pollen: 0, birch_pollen: 14 * z, grass_pollen: 42 * z, mugwort_pollen: 3 * z, olive_pollen: 0, ragweed_pollen: 0 },
         hourly: { time: Array.from({ length: 48 }, (_, i) => t0 + i * 3600), alder_pollen: arr(0), birch_pollen: arr(30), grass_pollen: arr(60), mugwort_pollen: arr(4), olive_pollen: arr(0), ragweed_pollen: arr(0) } }), { status: 200 });
     }
     if (String(url).includes('rainviewer')) {

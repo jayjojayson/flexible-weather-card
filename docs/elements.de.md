@@ -3,7 +3,7 @@
 Jeder Baustein der Card ist ein **Element**. Du platzierst Elemente im [Layout-Designer](../README.md#the-layout-designer) (oder in YAML unter `elements:`). Diese Seite erklärt, was jedes Element zeigt, woher seine Daten kommen und welche Optionen es hat.
 
 - [Optionen aller Elemente](#optionen-aller-elemente)
-- **Aktuell:** [Titel & Datum](#header) · [Aktuelles Wetter](#current) · [3D Wetter](#weather3d) · [3D Erde](#earth) · [Wetterwarnungen](#warnings)
+- **Aktuell:** [Titel & Datum](#header) · [Aktuelles Wetter](#current) · [3D Wetter](#weather3d) · [Wettermännchen](#weatherman) · [3D Erde](#earth) · [Wetterwarnungen](#warnings)
 - **Messwerte:** [Temperatur](#temperature) · [Min / Max heute](#minmax) · [Luftfeuchte](#humidity) · [Luftdruck](#pressure) · [Windkompass](#wind) · [Sichtweite](#visibility) · [Niederschlag](#precipitation) · [UV-Index](#uv) · [Solarstrahlung](#solar) · [Pollenflug](#pollen) · [Wetterbericht](#report) · [Messwert](#value)
 - **Sonne & Mond:** [Sonnenstand 3D](#sun) · [Sonnenauf- & -untergang](#sun_times) · [Mond](#moon)
 - **Vorhersage:** [Tagesvorhersage](#forecast_daily) · [Stundenvorhersage](#forecast_hourly) · [Temp.- & Luftfeuchteverlauf](#chart) · [Regenradar](#radar)
@@ -37,7 +37,7 @@ Eine Überschrift für die Card: Titel mit Datum und Uhrzeit. Auf Wunsch rechts 
 
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
-| `text` | *(Name deines HA-Standorts)* | Eigener Titel |
+| `text` | *(Name deiner Home-Assistant-Installation)* | Eigener Titel. Bleibt das Feld leer, nimmt die Card den Namen aus *Einstellungen → System → Allgemein → Name* – steht dort ein technischer Name (z. B. der Hostname), trage hier einfach deinen Ort ein |
 | `show_date` | `true` | Datum anzeigen |
 | `show_time` | `true` | Uhrzeit anzeigen |
 | `show_condition` | `false` | Wettersymbol und Temperatur anzeigen |
@@ -129,6 +129,77 @@ Was du siehst:
   x: 0
   y: 0
   w: 6
+  h: 5
+```
+
+---
+
+## `weatherman` – Wettermännchen
+
+Eine kleine **Figur, die sich passend zum Wetter anzieht** – in derselben Szene wie das *3D Wetter* (Himmel, Wolken, Regen, Schnee, Nebel, Blitz, Regenbogen) und mit denselben Werten. Statt auf der Insel steht die Figur auf einer kleinen runden Wiese.
+
+Was die Figur trägt:
+
+- **Die Kleidung folgt der Temperatur** – standardmäßig der *gefühlten* Temperatur (`dress_by`):
+  - ab 26 °C: Top, kurze Hose, Sandalen – in der Sonne mit **Sonnenhut**, **Sonnenbrille** und einem **Eis** in der Hand
+  - 19–26 °C: T-Shirt und kurze Hose, in der Sonne **Basecap** und **Sonnenbrille**
+  - 13–19 °C: Pullover und Jeans
+  - 7–13 °C: offene Jacke über dem Hemd
+  - 1–7 °C: Mantel, **Schal** und **Mütze**, Winterstiefel
+  - unter 1 °C: Daunenjacke, Schal, Mütze mit **Bommel**, **Handschuhe** und Winterstiefel
+  - unter 10 °C immer eine **Mütze**, bei Wind über 20 km/h unter 14 °C ein **Schal**, der im Wind weht – und auch die **Haare** wehen (Basecap und Sonnenhut bleiben bei Wind zu Hause)
+- **Hohe Regenwahrscheinlichkeit** (ab 60 %), solange es noch trocken ist: ein **geschlossener Regenschirm** in der Hand.
+- **Regen, Hagel und Gewitter:** Die Figur hält einen **Regenschirm** (er neigt sich mit dem Wind) und trägt gelbe **Gummistiefel**, wenn es nicht zu kalt ist. Bei **Schnee** trägt sie mindestens den Mantel.
+- **Der Boden folgt dem Wetter** wie bei der Insel: verschneit, gefroren, trocken und gelblich bei Hitze, nass mit **Pfützen** bei Regen, nachts dunkler – im Frühling und Sommer mit **Blumen**.
+- **Animationen** (`animated`): Die Figur blinzelt, **winkt** ab und zu bei schönem Wetter, der Schirm wiegt sich im Regen, der Schal flattert, bei Hitze läuft ein **Schweißtropfen** herunter und bei Frost sieht man den **Atem** – mit einem kurzen Zittern ab und zu.
+- Als Figur wählst du einen **Mann**, eine **Frau** oder einen **Wetterfrosch** (`figure`).
+- **Gesichtsausdruck** (`show_mood`): lachend, wenn es trocken und unter 10 °C ist oder ab 19 °C die Sonne scheint, traurig bei Schmuddelwetter (Regen unter 10 °C), skeptisch bei Gewitter, sonst freundlich. Ausgeschaltet schaut die Figur immer fröhlich.
+- Alles andere funktioniert wie beim *3D Wetter*: Wetterszene, Temperaturfeld, Glaskarten und die Werte in der Grafik (`show_values`).
+
+**Wetterfrosch:** Der Frosch trägt dieselbe Kleidung wie die anderen Figuren, nur ohne Kopfbedeckung – Mütze, Basecap und Sonnenhut passen nicht zwischen seine Augen. Eine Anspielung auf den alten Volksglauben, dass ein quakender Frosch Regen ankündigt: Bei Regen bläht sich seine Schallblase auf (animiert).
+
+**Startansicht:** Ein *Wettermännchen*, das du im Designer hinzufügst, beginnt mit der Figur, der Temperatur oben links sowie Wind, Luftfeuchte und Luftdruck unter der Figur (`show_values: true`, Temperaturfeld und alle Wertekarten aus). Die Standardwerte in der Tabelle gelten für YAML-Konfigurationen ohne diese Optionen.
+
+**Standardgröße:** 6×5 (minimum 2×3). Schaltest du das Temperaturfeld und alle Wertekarten ab, füllt die Figur das ganze Element.
+
+| Option | Standard | Beschreibung |
+| --- | --- | --- |
+| `entity` | *(`sensors.temperature` der Card / Wetter-Entität)* | Eigener Temperatursensor. Bleibt das Feld leer, wird automatisch der Sensor aus dem Card-Editor verwendet |
+| `figure` | `man` | Figur: `man` (Mann), `woman` (Frau) oder `frog` (Wetterfrosch) |
+| `show_mood` | `true` | Gesichtsausdruck passend zum Wetter (lachend, freundlich, traurig, skeptisch). Aus = immer ein fröhliches Gesicht |
+| `dress_by` | `apparent_temperature` | Die Kleidung richtet sich nach der gefühlten (`apparent_temperature`) oder der gemessenen Temperatur (`temperature`) |
+| `show_scene` | `true` | Wetterszene (Himmel, Wolken, Sonne / Mond) im Hintergrund |
+| `show_values` | `false` | **Werte in der Grafik:** Temperatur oben links (nur wenn das Temperaturfeld aus ist) sowie *Wind*, *Luftfeuchte* und *Luftdruck* in einer freien Zeile unter der Figur |
+| `show_temp` | `true` | Großes Temperaturfeld (aus = nur die Wertekarten) |
+| `show_condition` | `true` | Wetterzustand als Text anzeigen |
+| `show_feels_like` | `true` | Gefühlte Temperatur anzeigen |
+| `show_minmax` | `true` | Tief / Hoch des Tages anzeigen |
+| `temp_colors` | `true` | Große Temperatur nach ihrem Wert einfärben |
+| `show_wind` | `true` | Karte *Wind* |
+| `show_humidity` | `true` | Karte *Luftfeuchte* |
+| `show_pressure` | `true` | Karte *Luftdruck* |
+| `show_precip` | `true` | Karte *Niederschlag* |
+| `show_uv` | `true` | Karte *UV-Index* |
+| `show_sun` | `true` | Karte *Sonnenauf- / -untergang* |
+| `show_visibility` | `false` | Karte *Sichtweite* |
+| `show_dew_point` | `false` | Karte *Taupunkt* |
+| `show_clouds` | `false` | Karte *Bewölkung* |
+| `animated` | `true` | Animationen der Figur und des Wetters. Aus = Standbild |
+
+```yaml
+- type: weatherman
+  figure: woman
+  show_temp: false
+  show_wind: false
+  show_humidity: false
+  show_pressure: false
+  show_precip: false
+  show_uv: false
+  show_sun: false
+  show_values: true
+  x: 0
+  y: 0
+  w: 3
   h: 5
 ```
 
@@ -275,10 +346,13 @@ Der Luftdruck auf einer Ringanzeige im gleichen Stil und in gleicher Größe wie
 
 Ein Kompass mit Windrichtung, der Geschwindigkeit in der Mitte, Böen und der Beaufort-Skala.
 
+**Windsack** (`view: windsock`): ein rot-weißer Windsack an einem Mast. Wie in der Luftfahrt steht jeder Streifen für etwa 3 kn – bei 15 kn (etwa 28 km/h) ist er ganz gestreckt, bei Flaute hängt er schlaff herab. Er zeigt dorthin, wohin der Wind weht, ein Kompass am Boden zeigt die genaue Richtung, und animiert flattert er, während Windstreifen vorbeiziehen.
+
 **Standardgröße:** 3×3
 
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
+| `view` | `compass` | `compass` (Kompass) oder `windsock` (Windsack) |
 | `entity` | *(automatisch)* | Eigener Sensor für die Windgeschwindigkeit |
 | `direction_entity` | *(automatisch)* | Eigener Sensor für die Windrichtung (Grad) |
 | `gust_entity` | *(automatisch)* | Eigener Böen-Sensor |
@@ -358,6 +432,7 @@ Die Pollenbelastung je Pflanze als 4-stufiger Balken, nach Belastung sortiert, m
 | `online` | `true` | Online-Daten nutzen, wenn es keine Sensoren gibt |
 | `hide_zero` | `true` | Pflanzen ohne Belastung ausblenden |
 | `show_tomorrow` | `true` | Belastung für morgen anzeigen (falls vorhanden) |
+| `hide_when_empty` | `false` | Element ausblenden, wenn heute und morgen kein Pollenflug gemeldet ist – die Elemente darunter rücken nach oben (wie bei den Wetterwarnungen) |
 
 ---
 
@@ -518,6 +593,7 @@ Die nächsten Stunden als Reihe aus Symbolen und Temperaturen. Mit `show_chart` 
 | `show_rain_bars` | `true` | *Mit Diagramm:* Regenbalken |
 | `show_pop` | `true` | *Mit Diagramm:* Regenwahrscheinlichkeit (braucht `show_precip`) |
 | `show_wind` | `false` | *Mit Diagramm:* Windzeile |
+| `show_sun_events` | `false` | Sonnenaufgang und -untergang mit Uhrzeit einblenden – die Uhrzeit ersetzt die nächstliegende Stunde, der Stundenrhythmus bleibt (wie bei der Weather-Forecast-Karte) |
 | `animated` | `false` | Wettersymbole animieren |
 
 ---
@@ -528,6 +604,8 @@ Ein Liniendiagramm der Temperatur (auf Wunsch mit Luftfeuchte) über die nächst
 
 **Wischen:** Das Diagramm enthält bis zu 48 Stunden (oder 16 Tage); `range` ist der sichtbare Ausschnitt.
 
+**Sonnenauf- und -untergang** (`show_sun_events`): Die Uhrzeit von Sonnenauf- und -untergang ersetzt die nächstliegende Stundenangabe an der Zeitachse – hervorgehoben in dunklem Orange. Die übrigen Beschriftungen behalten ihren Rhythmus.
+
 **Standardgröße:** 6×3
 
 | Option | Standard | Beschreibung |
@@ -537,6 +615,7 @@ Ein Liniendiagramm der Temperatur (auf Wunsch mit Luftfeuchte) über die nächst
 | `show_precip` | `true` | Regenbalken anzeigen |
 | `show_values` | `true` | Werte im Diagramm anzeigen |
 | `show_now` | `true` | „Jetzt“ markieren |
+| `show_sun_events` | `false` | Sonnenaufgang und -untergang einblenden – die Uhrzeit ersetzt die nächstliegende Stundenangabe an der Zeitachse (nur bei 12 / 24 / 48 Stunden) |
 
 ---
 

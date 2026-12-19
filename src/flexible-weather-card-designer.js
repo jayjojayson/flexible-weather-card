@@ -58,7 +58,7 @@ const FWC_D_I18N = {
 const FWC_F_I18N = {
   de: {
     f: {
-      header_text: 'Titel (leer = Ortsname)', show_date: 'Datum anzeigen', show_time: 'Uhrzeit anzeigen', show_condition: 'Wetterzustand anzeigen', align: 'Ausrichtung',
+      header_text: 'Titel (leer = Name deiner HA-Installation)', show_date: 'Datum anzeigen', show_time: 'Uhrzeit anzeigen', show_condition: 'Wetterzustand anzeigen', align: 'Ausrichtung',
       temp_entity: 'Temperatur-Sensor (optional)', show_feels_like: 'Gefühlte Temperatur', show_minmax: 'Min / Max heute', show_details: 'Details (Feuchte, Wind, Regen)',
       temp_colors: 'Farbe nach Temperatur', animated: 'Animiertes Symbol', temp_metric: 'Wert', show_thermometer: 'Thermometer', decimals: 'Nachkommastellen',
       show_current: 'Aktuelle Temperatur markieren', show_label: 'Bezeichnung anzeigen', hum_entity: 'Feuchte-Sensor (optional)', show_dew_point: 'Taupunkt',
@@ -85,7 +85,7 @@ const FWC_F_I18N = {
       earth_view: 'Ansicht', earth_speed: 'Drehgeschwindigkeit', earth_zoom: 'Größe / Zoom', earth_radar: 'Niederschlag (Radar)', earth_wind: 'Windströme (Open-Meteo)', earth_night: 'Tag/Nacht mit Stadtlichtern',
       earth_stars: 'Sternenhimmel', earth_drag: 'Mit Maus / Finger drehbar', earth_values: 'Werte anzeigen (Druck, Wind, Feuchte)', earth_quality: 'Bildqualität', map_source: 'Hintergrundkarte', map_key: 'CARTO-API-Key', show_map_labels: 'Ortsnamen anzeigen',
       show_pop: 'Regenwahrscheinlichkeit anzeigen',
-      show_scene: 'Wetterszene als Hintergrund', w3d_landscape: 'Insel mit Bäumen & Windrad', w3d_values: 'Werte in der Grafik (Temp., Wind, Feuchte, Druck)', w3d_season: 'Jahreszeit der Bäume', sun_size: 'Größe der Sonne', animate_sun: 'Sonne animieren', dome_island: '3D-Insel in der Kuppel', dome_values: 'Wetterwerte anzeigen (Temp., Wind, Feuchte, Druck)', gauge_view: 'Darstellung', show_tube: 'Messsäule anzeigen', w3d_wind_object: 'Windrad / Windsack', w3d_wind: 'Wind', w3d_humidity: 'Luftfeuchte', w3d_pressure: 'Luftdruck', w3d_precip: 'Niederschlag', w3d_uv: 'UV-Index', w3d_sun: 'Sonnenauf-/untergang', w3d_visibility: 'Sichtweite', w3d_dew: 'Taupunkt', w3d_clouds: 'Bewölkung', w3d_scene: 'Wetterszene im Hintergrund', w3d_temp: 'Temperaturfeld anzeigen', current_display: 'Darstellung', animate_low: 'Min-Linie animieren (laufender Zug)', show_wind_row: 'Wind anzeigen',
+      show_scene: 'Wetterszene als Hintergrund', wm_figure: 'Figur', wind_view: 'Darstellung', show_sun_events: 'Sonnenauf- und -untergang einblenden', hide_no_pollen: 'Ausblenden, wenn kein Pollenflug', wm_dress: 'Kleidung nach', wm_mood: 'Gesichtsausdruck passend zum Wetter', w3d_landscape: 'Insel mit Bäumen & Windrad', w3d_values: 'Werte in der Grafik (Temp., Wind, Feuchte, Druck)', w3d_season: 'Jahreszeit der Bäume', sun_size: 'Größe der Sonne', animate_sun: 'Sonne animieren', dome_island: '3D-Insel in der Kuppel', dome_values: 'Wetterwerte anzeigen (Temp., Wind, Feuchte, Druck)', gauge_view: 'Darstellung', show_tube: 'Messsäule anzeigen', w3d_wind_object: 'Windrad / Windsack', w3d_wind: 'Wind', w3d_humidity: 'Luftfeuchte', w3d_pressure: 'Luftdruck', w3d_precip: 'Niederschlag', w3d_uv: 'UV-Index', w3d_sun: 'Sonnenauf-/untergang', w3d_visibility: 'Sichtweite', w3d_dew: 'Taupunkt', w3d_clouds: 'Bewölkung', w3d_scene: 'Wetterszene im Hintergrund', w3d_temp: 'Temperaturfeld anzeigen', current_display: 'Darstellung', animate_low: 'Min-Linie animieren (laufender Zug)', show_wind_row: 'Wind anzeigen',
       show_hourly_chart: 'Temperaturkurve (Chart)', image_preset: 'Vorlage', windy_overlay: 'Ebene',
       dwd_hint: 'Das Kürzel im Dateinamen (z. B. "PD" in SchilderPD.jpg) an deine Region anpassen.',
       loc_hint: 'Der Standort wird aus den Karteneinstellungen bzw. von Home Assistant übernommen.',
@@ -93,7 +93,7 @@ const FWC_F_I18N = {
     },
     o: {
       rotate: 'Drehen', home: 'Standort', slow: 'Langsam', medium: 'Mittel', fast: 'Schnell', low: 'Niedrig', normal: 'Normal', high: 'Hoch',
-      spring: 'Frühling', summer: 'Sommer', autumn: 'Herbst', winter: 'Winter', ring: 'Ring', column: 'Säule', both: 'Beides', turbine: 'Windrad', windsock: 'Windsack',
+      compass: 'Kompass', man: 'Mann', woman: 'Frau', frog: 'Frosch', spring: 'Frühling', summer: 'Sommer', autumn: 'Herbst', winter: 'Winter', ring: 'Ring', column: 'Säule', both: 'Beides', turbine: 'Windrad', windsock: 'Windsack',
       left: 'Links', center: 'Mitte', right: 'Rechts', auto: 'Auto', list: 'Liste', columns: 'Spalten', today: 'Heute', current: 'Aktuell',
       '12': '12 Std.', '24': '24 Std.', '48': '48 Std.', daily: '7 Tage', image: 'Bild', iframe: 'Webseite', cover: 'Füllen', contain: 'Ganz zeigen',
       'more-info': 'Details', toggle: 'Schalten', none: 'Nichts', temperature: 'Temperatur', apparent_temperature: 'Gefühlt', dew_point: 'Taupunkt',
@@ -104,7 +104,7 @@ const FWC_F_I18N = {
   },
   en: {
     f: {
-      header_text: 'Title (empty = location name)', show_date: 'Show date', show_time: 'Show time', show_condition: 'Show condition', align: 'Alignment',
+      header_text: 'Title (empty = name of your HA installation)', show_date: 'Show date', show_time: 'Show time', show_condition: 'Show condition', align: 'Alignment',
       temp_entity: 'Temperature sensor (optional)', show_feels_like: 'Feels like', show_minmax: 'Min / max today', show_details: 'Details (humidity, wind, rain)',
       temp_colors: 'Color by temperature', animated: 'Animated icon', temp_metric: 'Value', show_thermometer: 'Thermometer', decimals: 'Decimals',
       show_current: 'Mark current temperature', show_label: 'Show label', hum_entity: 'Humidity sensor (optional)', show_dew_point: 'Dew point',
@@ -131,7 +131,7 @@ const FWC_F_I18N = {
       earth_view: 'View', earth_speed: 'Rotation speed', earth_zoom: 'Size / zoom', earth_radar: 'Precipitation (radar)', earth_wind: 'Wind streams (Open-Meteo)', earth_night: 'Day/night with city lights',
       earth_stars: 'Starry sky', earth_drag: 'Turn with mouse / finger', earth_values: 'Show values (pressure, wind, humidity)', earth_quality: 'Image quality', map_source: 'Background map', map_key: 'CARTO API key', show_map_labels: 'Show place names',
       show_pop: 'Show rain probability',
-      show_scene: 'Weather scene as background', w3d_landscape: 'Island with trees & wind turbine', w3d_values: 'Values in the graphic (temp., wind, humidity, pressure)', w3d_season: 'Season of the trees', sun_size: 'Sun size', animate_sun: 'Animate sun', dome_island: '3D island in the dome', dome_values: 'Show weather values (temp., wind, humidity, pressure)', gauge_view: 'Display', show_tube: 'Show gauge column', w3d_wind_object: 'Wind turbine / windsock', w3d_wind: 'Wind', w3d_humidity: 'Humidity', w3d_pressure: 'Air pressure', w3d_precip: 'Precipitation', w3d_uv: 'UV index', w3d_sun: 'Sunrise / sunset', w3d_visibility: 'Visibility', w3d_dew: 'Dew point', w3d_clouds: 'Cloud cover', w3d_scene: 'Weather scene in the background', w3d_temp: 'Show temperature panel', current_display: 'Display', animate_low: 'Animate low line (moving train)', show_wind_row: 'Show wind',
+      show_scene: 'Weather scene as background', wm_figure: 'Figure', wind_view: 'Display', show_sun_events: 'Show sunrise and sunset', hide_no_pollen: 'Hide when there is no pollen', wm_dress: 'Dress for', wm_mood: 'Facial expression to match the weather', w3d_landscape: 'Island with trees & wind turbine', w3d_values: 'Values in the graphic (temp., wind, humidity, pressure)', w3d_season: 'Season of the trees', sun_size: 'Sun size', animate_sun: 'Animate sun', dome_island: '3D island in the dome', dome_values: 'Show weather values (temp., wind, humidity, pressure)', gauge_view: 'Display', show_tube: 'Show gauge column', w3d_wind_object: 'Wind turbine / windsock', w3d_wind: 'Wind', w3d_humidity: 'Humidity', w3d_pressure: 'Air pressure', w3d_precip: 'Precipitation', w3d_uv: 'UV index', w3d_sun: 'Sunrise / sunset', w3d_visibility: 'Visibility', w3d_dew: 'Dew point', w3d_clouds: 'Cloud cover', w3d_scene: 'Weather scene in the background', w3d_temp: 'Show temperature panel', current_display: 'Display', animate_low: 'Animate low line (moving train)', show_wind_row: 'Show wind',
       show_hourly_chart: 'Temperature curve (chart)', image_preset: 'Preset', windy_overlay: 'Layer',
       dwd_hint: 'Adjust the code in the file name (e.g. "PD" in SchilderPD.jpg) to your region.',
       loc_hint: 'The location is taken from the card settings or from Home Assistant.',
@@ -139,7 +139,7 @@ const FWC_F_I18N = {
     },
     o: {
       rotate: 'Rotate', home: 'Location', slow: 'Slow', medium: 'Medium', fast: 'Fast', low: 'Low', normal: 'Normal', high: 'High',
-      spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', ring: 'Ring', column: 'Column', both: 'Both', turbine: 'Wind turbine', windsock: 'Windsock',
+      compass: 'Compass', man: 'Man', woman: 'Woman', frog: 'Frog', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', ring: 'Ring', column: 'Column', both: 'Both', turbine: 'Wind turbine', windsock: 'Windsock',
       left: 'Left', center: 'Center', right: 'Right', auto: 'Auto', list: 'List', columns: 'Columns', today: 'Today', current: 'Current',
       '12': '12 h', '24': '24 h', '48': '48 h', daily: '7 days', image: 'Image', iframe: 'Web page', cover: 'Fill', contain: 'Fit whole',
       'more-info': 'Details', toggle: 'Toggle', none: 'Nothing', temperature: 'Temperature', apparent_temperature: 'Feels like', dew_point: 'Dew point',
@@ -162,7 +162,7 @@ const FWC_F_I18N = {
     return Object.keys(WIDTHS).reduce((a, b) => (Math.abs(WIDTHS[b] - n) < Math.abs(WIDTHS[a] - n) ? b : a), 'm');
   };
   const PRIMARY = {
-    current: 'temperature', weather3d: 'temperature', earth: 'temperature', temperature: null, humidity: 'humidity', pressure: 'pressure', wind: 'wind_speed', visibility: 'visibility', uv: 'uv_index',
+    current: 'temperature', weather3d: 'temperature', weatherman: 'temperature', earth: 'temperature', temperature: null, humidity: 'humidity', pressure: 'pressure', wind: 'wind_speed', visibility: 'visibility', uv: 'uv_index',
   };
 
   class FlexibleWeatherCardDesigner extends LitElement {

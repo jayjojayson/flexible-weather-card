@@ -3,7 +3,7 @@
 Every piece of the card is an **element**. You place elements in the [layout designer](../README.md#the-layout-designer) (or in YAML under `elements:`). This page explains what each element shows, where its data comes from and which options it has.
 
 - [Options every element has](#options-every-element-has)
-- **Current:** [Title & date](#header--title--date) · [Current weather](#current--current-weather) · [3D weather](#weather3d--3d-weather) · [3D earth](#earth--3d-earth) · [Weather warnings](#warnings--weather-warnings)
+- **Current:** [Title & date](#header--title--date) · [Current weather](#current--current-weather) · [3D weather](#weather3d--3d-weather) · [Weather buddy](#weatherman--weather-buddy) · [3D earth](#earth--3d-earth) · [Weather warnings](#warnings--weather-warnings)
 - **Measurements:** [Temperature](#temperature) · [Min / max today](#minmax--min--max-today) · [Humidity](#humidity) · [Air pressure](#pressure--air-pressure) · [Wind compass](#wind--wind-compass) · [Visibility](#visibility) · [Precipitation](#precipitation) · [UV index](#uv--uv-index) · [Solar radiation](#solar--solar-radiation) · [Pollen](#pollen) · [Weather report](#report--weather-report) · [Single value](#value--single-value)
 - **Sun & moon:** [Sun position 3D](#sun--sun-position-3d) · [Sunrise & sunset](#sun_times--sunrise--sunset) · [Moon](#moon)
 - **Forecast:** [Daily forecast](#forecast_daily--daily-forecast) · [Hourly forecast](#forecast_hourly--hourly-forecast) · [Temperature & humidity trend](#chart--temperature--humidity-trend) · [Rain radar](#radar--rain-radar)
@@ -37,7 +37,7 @@ A heading for the card: title plus date and time. Optionally shows the current w
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `text` | *(your HA location name)* | Own title |
+| `text` | *(name of your Home Assistant installation)* | Own title. If empty, the card uses the name from *Settings → System → General → Name* – if your installation has a technical name there (e.g. the host name), simply enter your place here |
 | `show_date` | `true` | Show the date |
 | `show_time` | `true` | Show the time |
 | `show_condition` | `false` | Show the weather icon and temperature |
@@ -129,6 +129,77 @@ What you see:
   x: 0
   y: 0
   w: 6
+  h: 5
+```
+
+---
+
+## `weatherman` – Weather buddy
+
+A little **figure that dresses for the weather** – in the same scene as the *3D weather* (sky, clouds, rain, snow, fog, lightning, rainbow) and with the same values. Instead of the island the figure stands on a small round meadow.
+
+What the figure wears:
+
+- **Clothes follow the temperature** – by default the *feels-like* temperature (`dress_by`):
+  - from 26 °C: tank top, shorts, sandals – with **sun hat**, **sunglasses** and an **ice cream** in the sun
+  - 19–26 °C: T-shirt and shorts, **cap** and **sunglasses** in the sun
+  - 13–19 °C: sweater and jeans
+  - 7–13 °C: open jacket over a shirt
+  - 1–7 °C: coat, **scarf** and **beanie**, winter boots
+  - below 1 °C: down jacket, scarf, beanie with **pompom**, **gloves** and winter boots
+  - below 10 °C always a **beanie**, with wind over 20 km/h below 14 °C a **scarf** that blows in the wind – and the **hair** blows too (cap and sun hat stay at home in the wind)
+- **High chance of rain** (60 % or more) while it is still dry: a **closed umbrella** in the hand.
+- **Rain, hail and thunderstorms:** the figure holds an **umbrella** (it tilts with the wind) and wears yellow **rubber boots** when it is not too cold. With **snow** the figure wears at least the coat.
+- **The ground follows the weather** like on the island: snow-covered, frosty, dry and yellowish in heat, wet with **puddles** in rain, darker at night – with **flowers** in spring and summer.
+- **Animations** (`animated`): the figure blinks, **waves** now and then in nice weather, the umbrella sways in the rain, the scarf flutters, a **drop of sweat** runs down in the heat and its **breath** is visible in frost – with a little shiver now and then.
+- Choose a **man**, a **woman** or a **weather frog** as figure (`figure`).
+- **Facial expression** (`show_mood`): laughing when it is dry and below 10 °C or sunny from 19 °C, sad in drizzly weather (rain below 10 °C), sceptical in thunderstorms, friendly otherwise. Switched off, the figure always looks happy.
+- Everything else works like in the *3D weather*: weather scene, temperature field, glass cards and the values in the graphic (`show_values`).
+
+**Weather frog:** the frog wears the same clothes as the other figures, only without hats – they don't fit between its eyes. A nod to the old folk belief that a croaking frog announces rain: when it rains, its vocal sac inflates (animated).
+
+**Start view:** a *Weather buddy* you add in the designer starts with the figure, the temperature at the top left and wind, humidity and air pressure below the figure (`show_values: true`, temperature field and all value cards off). The defaults in the table below apply to YAML configurations without these options.
+
+**Default size:** 6×5 (minimum 2×3). If you switch off the temperature field and all value cards, the figure fills the whole element.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `entity` | *(`sensors.temperature` of the card / weather entity)* | Own temperature sensor. The sensor from the card editor is used automatically if you leave this empty |
+| `figure` | `man` | Figure: `man`, `woman` or `frog` (weather frog) |
+| `show_mood` | `true` | Facial expression to match the weather (laughing, friendly, sad, sceptical). Off = always a happy face |
+| `dress_by` | `apparent_temperature` | Clothes follow the `apparent_temperature` (feels like) or the measured `temperature` |
+| `show_scene` | `true` | Weather scene (sky, clouds, sun / moon) in the background |
+| `show_values` | `false` | **Values in the graphic:** temperature at the top left (only if the temperature field is off) and *wind*, *humidity* and *air pressure* in one free row below the figure |
+| `show_temp` | `true` | Big temperature field (off = only the value cards) |
+| `show_condition` | `true` | Show the condition as text |
+| `show_feels_like` | `true` | Show the feels-like temperature |
+| `show_minmax` | `true` | Show low / high of the day |
+| `temp_colors` | `true` | Color the big temperature by its value |
+| `show_wind` | `true` | Card *Wind* |
+| `show_humidity` | `true` | Card *Humidity* |
+| `show_pressure` | `true` | Card *Air pressure* |
+| `show_precip` | `true` | Card *Precipitation* |
+| `show_uv` | `true` | Card *UV index* |
+| `show_sun` | `true` | Card *Sunrise / sunset* |
+| `show_visibility` | `false` | Card *Visibility* |
+| `show_dew_point` | `false` | Card *Dew point* |
+| `show_clouds` | `false` | Card *Cloud cover* |
+| `animated` | `true` | Animations of the figure and the weather. Off = still image |
+
+```yaml
+- type: weatherman
+  figure: woman
+  show_temp: false
+  show_wind: false
+  show_humidity: false
+  show_pressure: false
+  show_precip: false
+  show_uv: false
+  show_sun: false
+  show_values: true
+  x: 0
+  y: 0
+  w: 3
   h: 5
 ```
 
@@ -277,10 +348,13 @@ Air pressure on a ring gauge in the same style and size as *Humidity* – colore
 
 A compass with the wind direction, speed in the middle, gusts and the Beaufort scale.
 
+**Windsock** (`view: windsock`): a red-and-white windsock on a mast. As in aviation every stripe stands for about 3 kn – at 15 kn (about 28 km/h) it is fully stretched, in calm air it hangs limp. It points where the wind blows to, a compass on the ground shows the exact direction, and animated it flutters while wind streaks flow past.
+
 **Default size:** 3×3
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `compass` | `compass` or `windsock` |
 | `entity` | *(automatic)* | Own wind speed sensor |
 | `direction_entity` | *(automatic)* | Own wind direction sensor (degrees) |
 | `gust_entity` | *(automatic)* | Own gust sensor |
@@ -360,6 +434,7 @@ Pollen load per plant as a 4-step bar, sorted by load, with a rating text.
 | `online` | `true` | Use online data if there are no sensors |
 | `hide_zero` | `true` | Hide plants without load |
 | `show_tomorrow` | `true` | Show the load for tomorrow (if available) |
+| `hide_when_empty` | `false` | Hide the element when no pollen is reported for today and tomorrow – the elements below move up (like the weather warnings) |
 
 ---
 
@@ -520,6 +595,7 @@ The next hours as a row of icons and temperatures. With `show_chart` it becomes 
 | `show_rain_bars` | `true` | *With chart:* rain bars |
 | `show_pop` | `true` | *With chart:* rain probability (needs `show_precip`) |
 | `show_wind` | `false` | *With chart:* wind row |
+| `show_sun_events` | `false` | Show sunrise and sunset with the time – it takes the place of the nearest hour, so the hourly rhythm stays (like the Weather Forecast card) |
 | `animated` | `false` | Animate the weather icons |
 
 ---
@@ -530,6 +606,8 @@ A line chart of the temperature (optionally with humidity) over the next hours o
 
 **Swipe:** the chart holds up to 48 hours (or 16 days); `range` is the visible window.
 
+**Sunrise and sunset** (`show_sun_events`): the time of sunrise and sunset replaces the nearest hour label on the time axis – highlighted in dark orange. The other labels keep their rhythm.
+
 **Default size:** 6×3
 
 | Option | Default | Description |
@@ -539,6 +617,7 @@ A line chart of the temperature (optionally with humidity) over the next hours o
 | `show_precip` | `true` | Show rain bars |
 | `show_values` | `true` | Show the values in the chart |
 | `show_now` | `true` | Mark "now" |
+| `show_sun_events` | `false` | Show sunrise and sunset – the time replaces the nearest hour label on the time axis (only for 12 / 24 / 48 hours) |
 
 ---
 

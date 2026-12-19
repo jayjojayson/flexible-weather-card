@@ -21,6 +21,12 @@ If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
 **📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/) ([Deutsch](https://jayjojayson.github.io/flexible-weather-card/de.html)) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
 
+### ✨ New in v2.5
+- **New element “Weather buddy”** – a little figure that dresses for the weather: shorts and sunglasses in the heat, jacket in spring, coat, scarf and beanie in the cold, an umbrella and rubber boots in the rain, a closed umbrella when rain is likely, scarf and hair blowing in the wind and a face that laughs or looks sad with the weather. As figure a man, a woman or a **weather frog** that croaks in the rain. Same weather scene and values as the *3D weather*, animated (blinking, waving, umbrella in the wind) or as a still image.
+- **Windsock** as a second display for the wind element
+- **Sunrise and sunset** in the hourly forecast and in the temperature & humidity trend – the time takes the place of the nearest hour
+- **Pollen** can be hidden when there is no pollen
+
 ### ✨ New in v2.2
 - **New element “3D earth”** – a globe like a weather satellite view: real satellite clouds, day and night with city lights, rain radar and your location. It turns slowly or looks at your home, can be turned with the mouse or a finger and zoomed up to 450 %. Optional **wind streams** layer: animated air currents with direction and speed from Open-Meteo (see [where the data comes from](#3d-earth--where-the-data-comes-from)).
 - **New element “3D weather”** – an animated 3D diorama: a floating island with trees, lake, house and a wind turbine under a living sky, with all values as glass cards or freely in the graphic. Seasons, snow, frost, puddles, fog, lightning, rainbow and a warm sunrise / sunset light.
@@ -61,6 +67,17 @@ Everything in detail: [CHANGELOG.md](CHANGELOG.md)
     <td><img width="100%" src="images/current-weather.png" alt="Current weather as weather scene"><br><sub><b>Current weather</b> as animated weather scene</sub></td>
     <td><img width="100%" src="images/hourly-forecast.png" alt="Hourly forecast"><br><sub><b>Hourly forecast</b> with temperature curve, rain and wind</sub></td>
   </tr>
+  <tr>
+    <td><img width="100%" src="images/weatherman.png" alt="Weather buddy in the weather scene"><br><sub><b>Weather buddy</b> – dresses for the (feels-like) temperature, in the weather scene with values</sub></td>
+    <td><img width="100%" src="images/wind-windsock.png" alt="Wind as a windsock"><br><sub><b>Wind as a windsock</b> – stretched by the wind, compass on the ground</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img width="100%" src="images/weatherman-rules.png" alt="Weather buddy: beanie, scarf and hair in the wind, sad in drizzly weather, closed umbrella"><br><sub><b>Weather buddy</b> – beanie and a laugh below 10 °C, scarf and hair blow in the wind, drizzly weather makes it sad, closed umbrella when rain is likely</sub></td>
+  </tr>
+  <tr>
+    <td><img width="100%" src="images/hourly-sun.png" alt="Hourly forecast with sunrise and sunset"><br><sub><b>Hourly forecast</b> with sunrise and sunset – the time takes the place of the nearest hour</sub></td>
+    <td width="50%"></td>
+  </tr>
 </table>
 
 <table>
@@ -76,7 +93,7 @@ Everything in detail: [CHANGELOG.md](CHANGELOG.md)
 
 ## Features
 - ### 🧩 **Layout designer** – popup window with drag & drop, resizing, live preview, undo, templates and keyboard shortcuts
-- ### 🌡️ **27 weather elements** – temperature, min/max, humidity, pressure, wind compass, visibility, precipitation, UV, solar radiation, pollen, weather report, 3D sun dome, sunrise/sunset, moon, daily & hourly forecast, temperature & humidity trend, rain radar, 3D earth, warnings and more
+- ### 🌡️ **28 weather elements** – temperature, min/max, humidity, pressure, wind compass, visibility, precipitation, UV, solar radiation, pollen, weather report, 3D sun dome, sunrise/sunset, moon, daily & hourly forecast, temperature & humidity trend, rain radar, 3D earth, weather buddy, warnings and more
 - ### 🏠 **Uses your HA integrations** – weather entity, own sensors, `sun.sun`, moon sensor, DWD warnings, Meteoalarm
 - ### 🌍 **Online fallback** – missing values are loaded from Open-Meteo (free, no API key); warnings from DWD via Bright Sky
 - ### 🛰️ **Rain radar** – animated radar of the last hour (DWD in Germany, RainViewer worldwide)
@@ -84,6 +101,7 @@ Everything in detail: [CHANGELOG.md](CHANGELOG.md)
 - ### ☀️ **3D sun dome** – sun and moon path from the Sun Position Card, with animated weather effects
 - ### 🎞️ **Animated weather icons** – sun, clouds, rain, snow, thunderstorm, fog, wind
 - ### 🧊 **3D weather** – a diorama with clouds in several depths, rain, hail and snow falling into the scene, fog at the lake and a floating island with swaying trees and a wind turbine that turns with the real wind – the ground shows rain, drought, snow and frost
+- ### 🧍 **Weather buddy** – a figure in the weather scene that wears what fits the (feels-like) temperature, with umbrella in the rain, sunglasses in the sun and scarf and beanie in the cold – as a man, a woman or a weather frog
 - ### 🌍 **3D earth** – a globe with real satellite clouds, day and night with city lights, rain radar and your location – slowly turning or fixed on your home
 - ### 🌦️ **Real weather scene** – the current weather can be shown as an animated sky: realistic, self-shaded clouds (generated once, then only moved), sun with rays, moon in its real phase, stars, rain, snow, hail, lightning, fog and wind
 - ### 📈 **Temperature-colored curves** – forecast and trend lines change color smoothly with the temperature; optional animated low line, wind row and hourly chart
@@ -223,20 +241,21 @@ The *3D earth* element is the only element that **always** needs the internet: t
 
 ## Elements
 
-The card consists of **27 elements**. Each element is explained in detail – with all options, defaults and examples – in the **[element reference](docs/elements.md)**. Overview:
+The card consists of **28 elements**. Each element is explained in detail – with all options, defaults and examples – in the **[element reference](docs/elements.md)**. Overview:
 
 | Group | Type | Element | What it shows |
 | --- | --- | --- | --- |
 | Current | [`header`](docs/elements.md#header--title--date) | Title & date | Heading with date, time and optional weather icon |
 | Current | [`current`](docs/elements.md#current--current-weather) | Current weather | Temperature, condition, feels like, low / high, details – optionally as animated **weather scene** |
 | Current | [`weather3d`](docs/elements.md#weather3d--3d-weather) | 3D weather | Animated 3D diorama (island, clouds, rain, snow, …) with all values on glass cards |
+| Current | [`weatherman`](docs/elements.md#weatherman--weather-buddy) | Weather buddy | Man, woman or weather frog that dresses for the weather (temperature, rain, sun, snow) in the weather scene of the 3D weather, with the same values |
 | Current | [`earth`](docs/elements.md#earth--3d-earth) | 3D earth | Globe with real satellite clouds, day/night line with city lights, rain radar and your location – turning or fixed |
 | Current | [`warnings`](docs/elements.md#warnings--weather-warnings) | Weather warnings | Active warnings (DWD, Meteoalarm) |
 | Measurements | [`temperature`](docs/elements.md#temperature) | Temperature | Value with **thermometer**, optionally on the animated **weather scene** |
 | Measurements | [`minmax`](docs/elements.md#minmax--min--max-today) | Min / max today | Low and high of the day with times |
 | Measurements | [`humidity`](docs/elements.md#humidity) | Humidity | Ring gauge, rating, dew point |
 | Measurements | [`pressure`](docs/elements.md#pressure--air-pressure) | Air pressure | Gauge with colored zones |
-| Measurements | [`wind`](docs/elements.md#wind--wind-compass) | Wind compass | Direction, speed, gusts, Beaufort |
+| Measurements | [`wind`](docs/elements.md#wind--wind-compass) | Wind compass | Direction, speed, gusts, Beaufort – as a compass or a windsock |
 | Measurements | [`visibility`](docs/elements.md#visibility) | Visibility | Landscape that fades into haze |
 | Measurements | [`precipitation`](docs/elements.md#precipitation) | Precipitation | Rain gauge, probability, hourly bars |
 | Measurements | [`uv`](docs/elements.md#uv--uv-index) | UV index | Value, scale, protection hint |

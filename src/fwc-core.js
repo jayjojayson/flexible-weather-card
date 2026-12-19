@@ -10,7 +10,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.4";
+const CARD_VERSION = "v_2.5";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {
@@ -40,7 +40,7 @@ const FWC_I18N = {
       uv: 'UV-Index', sun: 'Sonnenstand 3D', sun_times: 'Sonnenauf- & -untergang', moon: 'Mond', forecast_daily: 'Tagesvorhersage',
       forecast_hourly: 'Stundenvorhersage', chart: 'Temp.- & Luftfeuchteverlauf', warnings: 'Wetterwarnungen', value: 'Messwert',
       sensor: 'Entität', image: 'Bild / iFrame', card: 'HA-Karte', solar: 'Solarstrahlung', pollen: 'Pollenflug', report: 'Wetterbericht',
-      radar: 'Regenradar', weather3d: '3D Wetter', earth: '3D Erde',
+      radar: 'Regenradar', weather3d: '3D Wetter', weatherman: 'Wettermännchen', earth: '3D Erde',
     },
     eldesc: {
       header: 'Überschrift mit Datum und Uhrzeit', current: 'Symbol, Zustand, Temperatur, gefühlt, Min/Max',
@@ -52,7 +52,7 @@ const FWC_I18N = {
       forecast_hourly: 'Die nächsten Stunden', chart: 'Kurven mit Niederschlagsbalken', warnings: 'DWD, Meteoalarm oder online',
       value: 'Ein oder mehrere Werte, frei wählbar', sensor: 'Beliebige HA-Entität, schaltbar', image: 'Bild, GIF oder iFrame',
       card: 'Beliebige Lovelace-Karte einbetten', solar: 'Globalstrahlung in W/m² mit Tageskurve', pollen: 'Belastung je Pollenart',
-      report: 'Wetterbericht als Text (DWD oder automatisch)', radar: 'Animiertes Regenradar (online)', weather3d: 'Animiertes 3D-Diorama mit allen Werten', earth: 'Erdkugel mit Satellitenwolken, Tag/Nacht und Radar (online)',
+      report: 'Wetterbericht als Text (DWD oder automatisch)', radar: 'Animiertes Regenradar (online)', weather3d: 'Animiertes 3D-Diorama mit allen Werten', weatherman: 'Figur, die sich passend zum Wetter anzieht', earth: 'Erdkugel mit Satellitenwolken, Tag/Nacht und Radar (online)',
     },
     group: { current: 'Aktuell', measure: 'Messwerte', astro: 'Sonne & Mond', forecast: 'Vorhersage', other: 'Sonstiges' },
     metric: {
@@ -105,7 +105,7 @@ const FWC_I18N = {
       uv: 'UV index', sun: 'Sun position 3D', sun_times: 'Sunrise & sunset', moon: 'Moon', forecast_daily: 'Daily forecast',
       forecast_hourly: 'Hourly forecast', chart: 'Temperature & humidity trend', warnings: 'Weather warnings', value: 'Value',
       sensor: 'Entity', image: 'Image / iFrame', card: 'HA card', solar: 'Solar radiation', pollen: 'Pollen', report: 'Weather report',
-      radar: 'Rain radar', weather3d: '3D weather', earth: '3D earth',
+      radar: 'Rain radar', weather3d: '3D weather', weatherman: 'Weather buddy', earth: '3D earth',
     },
     eldesc: {
       header: 'Heading with date and time', current: 'Icon, condition, temperature, feels like, min/max',
@@ -117,7 +117,7 @@ const FWC_I18N = {
       forecast_hourly: 'The next hours', chart: 'Curves with precipitation bars', warnings: 'DWD, Meteoalarm or online',
       value: 'One or more values of your choice', sensor: 'Any HA entity, toggleable', image: 'Image, GIF or iFrame',
       card: 'Embed any Lovelace card', solar: 'Global radiation in W/m² with day curve', pollen: 'Load per pollen type',
-      report: 'Weather report as text (DWD or automatic)', radar: 'Animated rain radar (online)', weather3d: 'Animated 3D diorama with all values', earth: 'Globe with satellite clouds, day/night and radar (online)',
+      report: 'Weather report as text (DWD or automatic)', radar: 'Animated rain radar (online)', weather3d: 'Animated 3D diorama with all values', weatherman: 'Figure that dresses for the weather', earth: 'Globe with satellite clouds, day/night and radar (online)',
     },
     group: { current: 'Current', measure: 'Measurements', astro: 'Sun & moon', forecast: 'Forecast', other: 'Other' },
     metric: {
