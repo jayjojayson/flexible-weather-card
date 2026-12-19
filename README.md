@@ -105,7 +105,7 @@ Everything in detail: [CHANGELOG.md](CHANGELOG.md)
 - ### 🌍 **Online fallback** – missing values are loaded from Open-Meteo (free, no API key); warnings from DWD via Bright Sky
 - ### 🛰️ **Rain radar** – animated radar of the last hour (DWD in Germany, RainViewer worldwide)
 - ### 📰 **Weather report** – DWD text report from your HA sensor or generated automatically from the forecast
-- ### ☀️ **3D sun dome** – sun and moon path from the Sun Position Card, with animated weather effects
+- ### ☀️ **3D sun dome** – sun and moon path from the [Sun Position Card](https://github.com/jayjojayson/sun-position-card), with animated weather effects
 - ### 🎞️ **Animated weather icons** – sun, clouds, rain, snow, thunderstorm, fog, wind
 - ### 🧊 **3D weather** – a diorama with clouds in several depths, rain, hail and snow falling into the scene, fog at the lake and a floating island with swaying trees and a wind turbine that turns with the real wind – the ground shows rain, drought, snow and frost
 - ### 🧍 **Weather buddy** – a figure in the weather scene that wears what fits the (feels-like) temperature, with umbrella in the rain, sunglasses in the sun and scarf and beanie in the cold – as a man, a woman or a weather frog
@@ -514,5 +514,5 @@ Documentation lives in `docs/` ([element reference](docs/elements.md) / [German]
 - Weather, solar and pollen data: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, pollen: CAMS) · DWD warnings via [Bright Sky](https://brightsky.dev/)
 - Rain radar: [DWD GeoServer](https://maps.dwd.de/) · [RainViewer](https://www.rainviewer.com/) · map tiles © Esri, HERE, Garmin, © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (optional © CARTO)
 - 3D earth: satellite pictures from [Live Cloud Maps](https://github.com/matteason/live-cloud-maps) by Matt Eason (CC0) – contains modified EUMETSAT data; earth pictures NASA *Blue Marble* and *Earth at Night*; precipitation by [RainViewer](https://www.rainviewer.com/); wind streams by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
-- 3D sun dome and weather effects from my Sun Position Card
+- 3D sun dome and weather effects from my [Sun Position Card](https://github.com/jayjojayson/sun-position-card)
 - French translation: [@jmbrenot](https://github.com/jmbrenot)

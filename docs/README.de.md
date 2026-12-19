@@ -105,7 +105,7 @@ Alles im Detail: [CHANGELOG.de.md](CHANGELOG.de.md)
 - ### 🌍 **Online-Ersatz** – fehlende Werte kommen von Open-Meteo (kostenlos, ohne API-Schlüssel); Warnungen vom DWD über Bright Sky
 - ### 🛰️ **Regenradar** – animiertes Radar der letzten Stunde (DWD in Deutschland, RainViewer weltweit)
 - ### 📰 **Wetterbericht** – DWD-Textbericht aus deinem HA-Sensor oder automatisch aus der Vorhersage erzeugt
-- ### ☀️ **3D-Sonnenkuppel** – Sonnen- und Mondbahn aus der Sun Position Card, mit animierten Wettereffekten
+- ### ☀️ **3D-Sonnenkuppel** – Sonnen- und Mondbahn aus der [Sun Position Card](https://github.com/jayjojayson/sun-position-card), mit animierten Wettereffekten
 - ### 🎞️ **Animierte Wettersymbole** – Sonne, Wolken, Regen, Schnee, Gewitter, Nebel, Wind
 - ### 🧊 **3D Wetter** – ein Diorama mit Wolken in mehreren Ebenen, Regen, Hagel und Schnee, die in die Szene fallen, Nebel am See und einer schwebenden Insel mit wiegenden Bäumen und einem Windrad, das sich mit dem echten Wind dreht – der Boden zeigt Regen, Trockenheit, Schnee und Frost
 - ### 🧍 **Wettermännchen** – eine Figur in der Wetterszene, die trägt, was zur (gefühlten) Temperatur passt, mit Schirm bei Regen, Sonnenbrille in der Sonne und Schal und Mütze bei Kälte – als Mann, Frau oder Wetterfrosch
@@ -514,5 +514,5 @@ Die Dokumentation liegt in `docs/` ([Elementreferenz](elements.de.md), [Farbskal
 - Wetter-, Solar- und Pollendaten: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, Pollen: CAMS) · DWD-Warnungen über [Bright Sky](https://brightsky.dev/)
 - Regenradar: [DWD GeoServer](https://maps.dwd.de/) · [RainViewer](https://www.rainviewer.com/) · Kartenkacheln © Esri, HERE, Garmin, © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende (optional © CARTO)
 - 3D Erde: Satellitenbilder von [Live Cloud Maps](https://github.com/matteason/live-cloud-maps) von Matt Eason (CC0) – enthält veränderte EUMETSAT-Daten; Erdbilder NASA *Blue Marble* und *Earth at Night*; Niederschlag von [RainViewer](https://www.rainviewer.com/); Windströme von [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
-- 3D-Sonnenkuppel und Wettereffekte aus meiner Sun Position Card
+- 3D-Sonnenkuppel und Wettereffekte aus meiner [Sun Position Card](https://github.com/jayjojayson/sun-position-card)
 - Französische Übersetzung: [@jmbrenot](https://github.com/jmbrenot)
