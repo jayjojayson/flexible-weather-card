@@ -383,7 +383,7 @@ Die Regenmenge als **Regenmesser** mit Wellen, die Regenwahrscheinlichkeit und k
 
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
-| `entity` | *(automatisch)* | Eigener Niederschlagssensor (z. B. Regenmesser) |
+| `entity` | *(automatisch)* | Eigener Niederschlagssensor (z. B. Regenmesser). Leer = der Niederschlagssensor aus dem Karten-Editor. Am besten passt ein Sensor mit der Menge von heute – ein Gesamtzähler zeigt seinen Gesamtwert |
 | `mode` | `today` | `today` = Summe von heute · `current` = aktuelle Intensität |
 | `hours` | `12` | Anzahl der Stunden im Balkendiagramm (3–24) |
 | `show_bars` | `true` | Stundenbalken anzeigen (Deckkraft = Regenwahrscheinlichkeit) |

@@ -104,7 +104,9 @@ class FlexibleWeatherCardEditor extends LitElement {
   _schema() {
     const sensors = Object.keys(FWC_SENSOR_CLASSES).map((k) => {
       const dc = FWC_SENSOR_CLASSES[k];
-      return { name: k, selector: { entity: { filter: { domain: ['sensor', 'input_number'], ...(dc ? { device_class: dc } : {}) } } } };
+      // passende Sensoren auch ohne device_class (über Einheit/Name), z. B. Homematic-Regenzähler oder CCU-Systemvariablen
+      const inc = FWC_U.sensorChoices(this.hass, dc, ['sensor', 'input_number'], this._config && this._config.sensors && this._config.sensors[k]);
+      return { name: k, selector: { entity: { filter: { domain: ['sensor', 'input_number'] }, ...(inc ? { include_entities: inc } : {}) } } };
     });
     return [
       { name: 'weather_entity', selector: { entity: { filter: { domain: 'weather' } } } },

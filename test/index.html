@@ -260,6 +260,11 @@
     add('Verlauf 24 h', 472, C({ type: 'chart', h: 3, range: '24', swipe: false, show_sun_events: true }), { lang, light });
     add('Verlauf 48 h, Temp+Feuchte', 740, C({ type: 'chart', h: 3, range: '48', swipe: false, series: 'temperature_humidity', show_sun_events: true }), { lang, light });
     add('Verlauf 24 h ohne Option', 472, C({ type: 'chart', h: 3, range: '24', swipe: false }), { lang, light });
+  } else if (scen === 'precsens') {
+    // Niederschlag aus Sensoren ohne device_class (Homematic-Regenzähler mit mm, CCU-Systemvariable ohne Einheit)
+    const lang = p.get('lang') || 'de', light = p.get('theme') === 'light';
+    ['sensor.hmip_swo_pr_00185d899aa13a_regenzahler', 'sensor.ccu3_sv_w_regen_mm_heute'].forEach(id => add(id, 472, { type: 'custom:flexible-weather-card', weather_entity: 'weather.home', sensors: { precipitation: id },
+      elements: [ { type: 'precipitation', x: 0, y: 0, w: 3, h: 3 }, { type: 'current', x: 3, y: 0, w: 3, h: 3 } ] }, { lang, light }));
   } else if (scen === 'docx') {
     // Doku-Bilder v2.5: Windsack, Stundenvorhersage mit Sonnenzeiten
     const lang = p.get('lang') || 'en', light = p.get('theme') === 'light';

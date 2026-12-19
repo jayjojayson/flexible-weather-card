@@ -658,8 +658,9 @@ const FWC_F_I18N = {
       const sel = customElements.get('ha-selector');
       const f = {};
       if (filter.domain) f.domain = filter.domain;
-      if (filter.device_class) f.device_class = filter.device_class;
-      const selector = { entity: { ...(Object.keys(f).length ? { filter: f } : {}), ...(multiple ? { multiple: true } : {}) } };
+      // device_class nicht als harten Filter: passende Sensoren auch ohne device_class (Einheit/Name) anbieten
+      const inc = filter.device_class ? FWC_U.sensorChoices(this.hass, filter.device_class, filter.domain || ['sensor', 'input_number'], value) : null;
+      const selector = { entity: { ...(Object.keys(f).length ? { filter: f } : {}), ...(inc ? { include_entities: inc } : {}), ...(multiple ? { multiple: true } : {}) } };
       const empty = !value || (Array.isArray(value) && !value.length);
       const shown = empty && inherited && (!Array.isArray(inherited) || inherited.length) ? inherited : value;
       const inh = empty && shown && shown !== value;

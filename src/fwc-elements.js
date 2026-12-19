@@ -2090,12 +2090,14 @@ const FWC_EL = (() => {
       F.bool('show_gauge', 'f.show_gauge', true),
     ],
     needs: (el) => ({ daily: true, hourly: true, fields: { precipitation_probability: 1, ...(el.mode === 'current' ? { precipitation: 1 } : {}) } }),
-    entity: (el, m) => el.entity || m.weatherId,
+    entity: (el, m) => el.entity || (m.cur.precipitation && m.cur.precipitation.src === 'sensor' ? m.cur.precipitation.e : null) || m.weatherId,
     render(el, m, ctx) {
       const unit = m.units.precipitation;
       let amount = null, au = unit;
-      if (el.entity && ctx.hass.states[el.entity]) {
-        const s = ctx.hass.states[el.entity];
+      // eigener Sensor des Elements, sonst der Niederschlagssensor aus der Grundkonfiguration (sensors.precipitation)
+      const ent = el.entity || ((ctx.config && ctx.config.sensors) || {}).precipitation;
+      if (ent && ctx.hass.states[ent] && U.toNum(ctx.hass.states[ent].state) !== null) {
+        const s = ctx.hass.states[ent];
         amount = U.toNum(s.state); au = s.attributes.unit_of_measurement || unit;
       } else if (el.mode === 'current') {
         if (m.cur.precipitation) { amount = m.cur.precipitation.v; au = m.cur.precipitation.u; }

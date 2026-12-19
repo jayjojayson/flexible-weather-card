@@ -121,6 +121,13 @@ window.fwcMockHass = (opts = {}) => {
     'sensor.t_min': { entity_id: 'sensor.t_min', state: '-0.2', attributes: { friendly_name: 'Min', unit_of_measurement: '°C', device_class: 'temperature' } },
     'sensor.t_max': { entity_id: 'sensor.t_max', state: '0.4', attributes: { friendly_name: 'Max', unit_of_measurement: '°C', device_class: 'temperature' } },
     'sensor.balkon_feuchte': { entity_id: 'sensor.balkon_feuchte', state: '92', attributes: { friendly_name: 'Balkon Feuchte', unit_of_measurement: '%', device_class: 'humidity' } },
+    // Niederschlag ohne device_class (wie Homematic-IP-Regenzähler / CCU-Systemvariablen), dazu Gegenproben
+    'sensor.hmip_swo_pr_00185d899aa13a_regenzahler': { entity_id: 'sensor.hmip_swo_pr_00185d899aa13a_regenzahler', state: '1.2', attributes: { friendly_name: 'HmIP-SWO-PR Regenzähler', unit_of_measurement: 'mm' } },
+    'sensor.ccu3_sv_w_regen_mm_heute': { entity_id: 'sensor.ccu3_sv_w_regen_mm_heute', state: '2.4', attributes: { friendly_name: 'sv_W_Regen_mm_heute' } },
+    'binary_sensor.hmip_swo_pr_00185d899aa13a_regen': { entity_id: 'binary_sensor.hmip_swo_pr_00185d899aa13a_regen', state: 'off', attributes: { friendly_name: 'HmIP-SWO-PR Regen' } },
+    'sensor.handy_akku': { entity_id: 'sensor.handy_akku', state: '80', attributes: { friendly_name: 'Handy Akku', unit_of_measurement: '%', device_class: 'battery' } },
+    'sensor.wasserzaehler': { entity_id: 'sensor.wasserzaehler', state: '1234', attributes: { friendly_name: 'Wasserzähler', unit_of_measurement: 'L', device_class: 'water' } },
+    'sensor.ccu3_sv_luftdruck': { entity_id: 'sensor.ccu3_sv_luftdruck', state: '1013', attributes: { friendly_name: 'Luftdruck CCU', unit_of_measurement: 'hPa' } },
     'sensor.balkon_temperatur': { entity_id: 'sensor.balkon_temperatur', state: '10.8', attributes: { friendly_name: 'Balkon', unit_of_measurement: '°C', device_class: 'temperature' } },
   };
   if (opts.sunEl !== undefined) states['sun.sun'] = { entity_id: 'sun.sun', state: opts.sunEl > 0 ? 'above_horizon' : 'below_horizon', attributes: { elevation: opts.sunEl, azimuth: opts.sunEl > 0 ? 180 : 330 } };

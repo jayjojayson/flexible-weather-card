@@ -385,7 +385,7 @@ Rain amount as a **rain gauge** with waves, the rain probability and little bars
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `entity` | *(automatic)* | Own precipitation sensor (e.g. rain gauge) |
+| `entity` | *(automatic)* | Own precipitation sensor (e.g. rain gauge). If empty, the precipitation sensor from the card editor is used. A sensor for today's amount fits best – a total counter shows its total |
 | `mode` | `today` | `today` = sum of today · `current` = current intensity |
 | `hours` | `12` | Number of hours in the bar chart (3–24) |
 | `show_bars` | `true` | Show the hourly bars (opacity = rain probability) |

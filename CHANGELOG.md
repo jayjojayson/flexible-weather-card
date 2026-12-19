@@ -13,6 +13,10 @@
 - *Pollen*: **hide when there is no pollen** (`hide_when_empty`) – like the weather warnings, the element disappears and the elements below move up when no pollen is reported for today and tomorrow.
 - *Title & date*: the editor and the docs now say where the default title comes from – the name of the Home Assistant installation (*Settings → System → General → Name*).
 
+### Fixes
+- **Sensor selection:** in the card editor and the designer the sensor lists no longer show only sensors with a matching `device_class`. Sensors without a device class – e.g. Homematic IP rain counters, CCU system variables, template, MQTT or ESPHome sensors – are now offered too, recognised by their unit (mm, hPa, km/h, °C …) and for precipitation also by their name (rain, Regen, Niederschlag …). Before, the list for *Precipitation* could stay empty ("No items available"). If nothing fits, all sensors are offered.
+- *Precipitation*: the element now uses the precipitation sensor from the card editor (`sensors.precipitation`) also in the *Today* mode – before, it was only shown as inherited in the designer, while the element showed the amount from the forecast.
+
 ### Documentation
 - The [online documentation](https://jayjojayson.github.io/flexible-weather-card/) now covers the new element and the v2.5 options with screenshots in English and German (light and dark): *Weather buddy* (man, woman, frog, rules), the windsock at different wind speeds, the hourly forecast and the temperature & humidity trend with sunrise and sunset (list and chart), *Pollen* with and without pollen, and a new screenshot of the layout designer with the *Weather buddy* in the element list.
 

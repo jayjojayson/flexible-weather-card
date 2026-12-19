@@ -292,9 +292,46 @@ const FWC_U = (() => {
     return isNaN(d.getTime()) ? null : d;
   };
 
+  // Sensorauswahl im Editor/Designer: nicht nur nach device_class filtern. Viele Sensoren (Homematic/CCU-Systemvariablen,
+  // Templates, MQTT, ESPHome …) haben keine device_class – sie werden über ihre Einheit (und beim Niederschlag über den Namen) erkannt.
+  const CLASS_UNITS = {
+    temperature: ['°c', '°f'],
+    humidity: ['%'],
+    pressure: ['hpa', 'mbar', 'bar', 'pa', 'kpa', 'inhg', 'mmhg', 'psi'],
+    atmospheric_pressure: ['hpa', 'mbar', 'bar', 'pa', 'kpa', 'inhg', 'mmhg', 'psi'],
+    wind_speed: ['km/h', 'kmh', 'm/s', 'mph', 'kn', 'kt', 'knots', 'ft/s', 'bft', 'beaufort'],
+    distance: ['km', 'm', 'mi', 'ft', 'yd'],
+    precipitation: ['mm', 'in', 'cm', 'l/m2', 'l/qm', 'l/m^2'],
+    precipitation_intensity: ['mm/h', 'in/h', 'mm/d', 'in/d', 'mm/min', 'l/m2/h', 'l/h'],
+    irradiance: ['w/m2', 'w/m^2', 'btu/(h⋅ft2)', 'btu/(h·ft2)'],
+  };
+  const CLASS_WORDS = { precipitation: /regen|rain|niederschlag|precip|ombro/i, precipitation_intensity: /regen|rain|niederschlag|precip/i };
+  const normUnit = u => String(u || '').toLowerCase().replace(/\s+/g, '').replace(/²/g, '2');
+  // Liste der passenden Entitäten (für include_entities) – null, wenn ohne device_class gefiltert wird
+  const sensorChoices = (hass, deviceClass, domains = ['sensor', 'input_number'], current = null) => {
+    if (!deviceClass || !hass || !hass.states) return null;
+    const dcs = Array.isArray(deviceClass) ? deviceClass : [deviceClass];
+    const units = new Set(dcs.flatMap(d => CLASS_UNITS[d] || []));
+    const words = dcs.map(d => CLASS_WORDS[d]).filter(Boolean);
+    const doms = Array.isArray(domains) ? domains : [domains];
+    const out = Object.keys(hass.states).filter((id) => {
+      if (!doms.includes(id.split('.')[0])) return false;
+      const a = hass.states[id].attributes || {};
+      if (a.device_class && dcs.includes(a.device_class)) return true;
+      if (a.device_class && a.device_class !== 'None') return false; // andere Klasse (z. B. Batterie mit %)
+      const u = normUnit(a.unit_of_measurement);
+      if (u && units.has(u)) return true;
+      if (words.length && !u && isNum(parseFloat(hass.states[id].state))) return words.some(w => w.test(`${id} ${a.friendly_name || ''}`));
+      return false;
+    });
+    if (!out.length) return null; // nichts erkannt: lieber alle Sensoren anbieten als eine leere Liste
+    [].concat(current || []).forEach((id) => { if (id && hass.states[id] && !out.includes(id)) out.push(id); });
+    return out;
+  };
+
   return {
     clamp, lerp, isNum, toNum, esc, n1, n2, uid, hex, rgb, scale, tempColor, uvColor, windColor, BFT_COLORS,
-    toC, fromC, windToMs, msToBft, pressToHpa, hpaTo, lenToKm, kmTo, precToMm, bearing, smoothPath, sameDay, toDate,
+    toC, fromC, windToMs, msToBft, pressToHpa, hpaTo, lenToKm, kmTo, precToMm, bearing, smoothPath, sameDay, toDate, sensorChoices,
   };
 })();
 
