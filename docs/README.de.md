@@ -16,11 +16,16 @@ Die **Flexible Weather Card** ist eine frei gestaltbare Wetter-Card für Home As
 
 Die Card nutzt die Wetter-Integrationen, die du in Home Assistant schon hast (z. B. DWD, Met.no, OpenWeatherMap, Sonne, Mond, DWD-Wetterwarnungen, Meteoalarm). Fehlt etwas, kann sie die Daten stattdessen aus dem Internet laden (Open-Meteo für das Wetter, Bright Sky für DWD-Warnungen) – oder sie berechnet sie (Sonnen- und Mondstand).
 
-Deutsch und Englisch sind enthalten.
+Deutsch und Englisch sind enthalten, Französisch ist in Arbeit – siehe [Übersetzungen](#übersetzungen).
 
 Wenn dir die Card gefällt, freue ich mich über einen Stern ⭐. 🤗
 
-**📖 Dokumentation:** [**Online-Dokumentation**](https://jayjojayson.github.io/flexible-weather-card/de.html) ([English](https://jayjojayson.github.io/flexible-weather-card/)) · [Elemente](elements.de.md) · [Farbskalen](color-scales.md) (englisch) · [Changelog](CHANGELOG.de.md) · [Installation](#installation) · [Layout-Designer](#der-layout-designer) · [Konfiguration](#konfiguration) · [Fehlerbehebung](#fehlerbehebung)
+**📖 Dokumentation:** [**Online-Dokumentation**](https://jayjojayson.github.io/flexible-weather-card/de.html) ([English](https://jayjojayson.github.io/flexible-weather-card/)) · [Elemente](elements.de.md) · [Farbskalen](color-scales.md) (englisch) · [Changelog](CHANGELOG.de.md) · [Installation](#installation) · [Layout-Designer](#der-layout-designer) · [Konfiguration](#konfiguration) · [Fehlerbehebung](#fehlerbehebung) · [Übersetzungen](#übersetzungen)
+
+### ✨ Neu in v2.6
+- **Übersetzungen in eigenen Dateien** – alle Texte stehen jetzt in einer JSON-Datei pro Sprache ([`src/translations/`](../src/translations/)), so kann jeder die Card übersetzen, ohne den Code anzufassen. Fehlende Texte kommen automatisch aus dem Englischen.
+- **Französisch** (begonnen von [@jmbrenot](https://github.com/jmbrenot)) – Wetterzustände, *Aktuelles Wetter* und *Mond* auf Französisch; weitere Texte sind willkommen
+- **Sprachauswahl** im Card-Editor zeigt alle vorhandenen Sprachen automatisch
 
 ### ✨ Neu in v2.5
 - **Neues Element „Wettermännchen“** – eine kleine Figur, die sich passend zum Wetter anzieht: Shorts und Sonnenbrille bei Hitze, Jacke im Frühling, Mantel, Schal und Mütze bei Kälte, Schirm und Gummistiefel bei Regen, ein geschlossener Schirm, wenn Regen wahrscheinlich ist, Schal und Haare, die im Wind wehen, und ein Gesicht, das mit dem Wetter lacht oder traurig schaut. Als Figur ein Mann, eine Frau oder ein **Wetterfrosch**, der bei Regen quakt. Dieselbe Wetterszene und dieselben Werte wie beim *3D Wetter*, animiert (Blinzeln, Winken, Schirm im Wind) oder als Standbild.
@@ -303,7 +308,7 @@ Die Card lässt sich komplett über den visuellen Editor und den Layout-Designer
 | `warning_entities` | `list` | automatisch | Warn-Sensoren (DWD Weather Warnings, Meteoalarm) |
 | `warnings_online` | `boolean` | `true` | DWD-Warnungen über Bright Sky, wenn es keine Warn-Entität gibt |
 | `location` | `map` | HA-Standort | `latitude` / `longitude` für Online-Daten und Berechnungen |
-| `language` | `string` | HA-Sprache | `de` oder `en` |
+| `language` | `string` | HA-Sprache | `de`, `en`, `fr` … – jede Sprache in [`src/translations/`](../src/translations/) |
 | `columns` | `number` | `6` | Anzahl der Rasterspalten (1 – 24) |
 | `row_height` | `number` | `56` | Höhe einer Rasterzeile in px (wie das HA-Sections-Raster) |
 | `gap` | `number` | `8` | Abstand zwischen den Elementen in px |
@@ -472,6 +477,16 @@ Die Gestaltung nutzt [UI eXtension (UIX)](https://uix.lf.technology/) – den Na
 
 > **Du nutzt noch card-mod?** Dieselben Styles funktionieren mit dem alten Schlüssel `card_mod:` statt `uix:`. UIX versteht `card_mod:` ebenfalls, bestehende Konfigurationen funktionieren also nach dem Umstieg auf UIX weiter – sind beide gesetzt, gilt `uix:`.
 
+## Übersetzungen
+
+Die Card gibt es auf **Deutsch** und **Englisch**, **Französisch** ist in Arbeit. Alle Texte stehen in einer JSON-Datei pro Sprache in [`src/translations/`](../src/translations/) – was in einer Sprache fehlt, kommt automatisch aus dem Englischen. `node build.js --missing fr` listet die noch fehlenden Texte auf, und die [Anleitung zum Übersetzen](../src/translations/README.md) erklärt, wie du eine Sprache verbesserst oder eine neue hinzufügst. Pull Requests sind herzlich willkommen!
+
+| Sprache | Datei | Mitwirkende |
+| --- | --- | --- |
+| English | `en.json` | [@jayjojayson](https://github.com/jayjojayson) |
+| Deutsch | `de.json` | [@jayjojayson](https://github.com/jayjojayson) |
+| Français | `fr.json` (in Arbeit) | [@jmbrenot](https://github.com/jmbrenot) |
+
 ---
 
 ## Entwicklung
@@ -480,7 +495,8 @@ Die Quellen liegen in `src/`, `build.js` bündelt sie zu `dist/flexible-weather-
 
 | Datei | Inhalt |
 | --- | --- |
-| `src/fwc-core.js` | Übersetzungen, Formatierung, Einheiten, Astronomie, Online-Daten, Datenmodell, Raster-Logik |
+| `src/translations/*.json` | Alle Texte, eine Datei pro Sprache (siehe [Übersetzungen](#übersetzungen)) |
+| `src/fwc-core.js` | Sprachauswahl, Formatierung, Einheiten, Astronomie, Online-Daten, Datenmodell, Raster-Logik |
 | `src/fwc-earth.js` | Die 3D Erde (WebGL-Kugel, Satellitenbilder, Radar-Mosaik, Drehen) |
 | `src/fwc-elements.js` | Animierte Symbole, 3D-Kuppel und alle Elemente mit ihren Styles |
 | `src/flexible-weather-card.js` | Die Card |
@@ -499,3 +515,4 @@ Die Dokumentation liegt in `docs/` ([Elementreferenz](elements.de.md), [Farbskal
 - Regenradar: [DWD GeoServer](https://maps.dwd.de/) · [RainViewer](https://www.rainviewer.com/) · Kartenkacheln © Esri, HERE, Garmin, © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende (optional © CARTO)
 - 3D Erde: Satellitenbilder von [Live Cloud Maps](https://github.com/matteason/live-cloud-maps) von Matt Eason (CC0) – enthält veränderte EUMETSAT-Daten; Erdbilder NASA *Blue Marble* und *Earth at Night*; Niederschlag von [RainViewer](https://www.rainviewer.com/); Windströme von [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - 3D-Sonnenkuppel und Wettereffekte aus meiner Sun Position Card
+- Französische Übersetzung: [@jmbrenot](https://github.com/jmbrenot)

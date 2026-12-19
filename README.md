@@ -16,11 +16,16 @@ The **Flexible Weather Card** is a freely designable weather card for Home Assis
 
 The card uses the weather integrations you already have in Home Assistant (e.g. DWD, Met.no, OpenWeatherMap, sun, moon, DWD weather warnings, Meteoalarm). If something is missing, it can load the data from the internet instead (Open-Meteo for weather, Bright Sky for DWD warnings) – or calculate it (sun and moon position).
 
-German and English are included.
+German and English are included, French is in progress – see [Translations](#translations).
 
 If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
-**📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/) ([Deutsch](https://jayjojayson.github.io/flexible-weather-card/de.html)) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) ([Deutsch](docs/CHANGELOG.de.md)) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
+**📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/) ([Deutsch](https://jayjojayson.github.io/flexible-weather-card/de.html)) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) ([Deutsch](docs/CHANGELOG.de.md)) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting) · [Translations](#translations)
+
+### ✨ New in v2.6
+- **Translations in their own files** – all texts are now in one JSON file per language ([`src/translations/`](src/translations/)), so everyone can translate the card without touching the code. Missing texts are taken from English automatically.
+- **French** (started by [@jmbrenot](https://github.com/jmbrenot)) – conditions, *Current weather* and *Moon* in French; more texts are welcome
+- **Language selection** in the card editor lists every available language automatically
 
 ### ✨ New in v2.5
 - **New element “Weather buddy”** – a little figure that dresses for the weather: shorts and sunglasses in the heat, jacket in spring, coat, scarf and beanie in the cold, an umbrella and rubber boots in the rain, a closed umbrella when rain is likely, scarf and hair blowing in the wind and a face that laughs or looks sad with the weather. As figure a man, a woman or a **weather frog** that croaks in the rain. Same weather scene and values as the *3D weather*, animated (blinking, waving, umbrella in the wind) or as a still image.
@@ -303,7 +308,7 @@ The card is fully configurable via the visual editor and the layout designer. Yo
 | `warning_entities` | `list` | automatic | Warning sensors (DWD Weather Warnings, Meteoalarm) |
 | `warnings_online` | `boolean` | `true` | DWD warnings via Bright Sky if there is no warning entity |
 | `location` | `map` | HA location | `latitude` / `longitude` for online data and calculations |
-| `language` | `string` | HA language | `de` or `en` |
+| `language` | `string` | HA language | `de`, `en`, `fr` … – every language in [`src/translations/`](src/translations/) |
 | `columns` | `number` | `6` | Number of grid columns (1 – 24) |
 | `row_height` | `number` | `56` | Height of a grid row in px (like the HA sections grid) |
 | `gap` | `number` | `8` | Gap between elements in px |
@@ -472,6 +477,16 @@ Styling uses [UI eXtension (UIX)](https://uix.lf.technology/) – the successor 
 
 > **Still using card-mod?** The same styles work with the old key `card_mod:` instead of `uix:`. UIX also understands `card_mod:`, so existing configurations keep working after switching to UIX – but `uix:` wins if both are set.
 
+## Translations
+
+The card is available in **German** and **English**, **French** is in progress. All texts live in one JSON file per language in [`src/translations/`](src/translations/) – texts that are missing in a language are taken from English automatically. `node build.js --missing fr` lists what is still missing, and the [translation guide](src/translations/README.md) explains how to improve a language or add a new one. Pull requests are very welcome!
+
+| Language | File | Contributors |
+| --- | --- | --- |
+| English | `en.json` | [@jayjojayson](https://github.com/jayjojayson) |
+| Deutsch | `de.json` | [@jayjojayson](https://github.com/jayjojayson) |
+| Français | `fr.json` (in progress) | [@jmbrenot](https://github.com/jmbrenot) |
+
 ---
 
 ## Development
@@ -480,7 +495,8 @@ The sources are in `src/`, `build.js` bundles them into `dist/flexible-weather-c
 
 | File | Content |
 | --- | --- |
-| `src/fwc-core.js` | Translations, formatting, units, astronomy, online data, data model, grid logic |
+| `src/translations/*.json` | All texts, one file per language (see [Translations](#translations)) |
+| `src/fwc-core.js` | Language handling, formatting, units, astronomy, online data, data model, grid logic |
 | `src/fwc-earth.js` | The 3D earth (WebGL globe, satellite pictures, radar mosaic, turning) |
 | `src/fwc-elements.js` | Animated icons, 3D dome and all elements with their styles |
 | `src/flexible-weather-card.js` | The card |
@@ -499,3 +515,4 @@ Documentation lives in `docs/` ([element reference](docs/elements.md) / [German]
 - Rain radar: [DWD GeoServer](https://maps.dwd.de/) · [RainViewer](https://www.rainviewer.com/) · map tiles © Esri, HERE, Garmin, © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (optional © CARTO)
 - 3D earth: satellite pictures from [Live Cloud Maps](https://github.com/matteason/live-cloud-maps) by Matt Eason (CC0) – contains modified EUMETSAT data; earth pictures NASA *Blue Marble* and *Earth at Night*; precipitation by [RainViewer](https://www.rainviewer.com/); wind streams by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
 - 3D sun dome and weather effects from my Sun Position Card
+- French translation: [@jmbrenot](https://github.com/jmbrenot)

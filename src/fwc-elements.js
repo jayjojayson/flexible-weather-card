@@ -2983,7 +2983,7 @@ const FWC_EL = (() => {
   const mdInline = s2 => U.esc(s2).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<b>$1</b>');
   // DWD-Text in Abschnitte zerlegen: Titel, Ausgabezeit, Schlagzeile, Lage-Abschnitte, Tage
   const parseReport = (txt) => {
-    const days = FWC_I18N.de.weekday_names.concat(FWC_I18N.en.weekday_names);
+    const days = [...new Set(FWC_LANGS.flatMap(l => FWC_I18N[l].weekday_names))];
     const out = { title: '', issued: '', headline: '', sections: [], days: [], signature: '' };
     const blocks = String(txt || '').replace(/\r/g, '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
     let inDays = false;
@@ -3020,66 +3020,37 @@ const FWC_EL = (() => {
     return out;
   };
   // Automatischer Wetterbericht aus der Vorhersage. Kurz: 1–2 Sätze, ausführlich: 5–7 zusammenhängende Sätze je Tag.
-  const REP_TXT = {
-    de: {
-      adj: { sunny: 'sonnig', 'clear-night': 'klar', partlycloudy: 'wechselnd bewölkt', cloudy: 'stark bewölkt', fog: 'neblig-trüb', rainy: 'regnerisch',
-        pouring: 'nass mit kräftigem Regen', snowy: 'winterlich mit Schneefall', 'snowy-rainy': 'nasskalt mit Schneeregen', hail: 'unbeständig mit Hagelschauern',
-        lightning: 'gewittrig', 'lightning-rainy': 'gewittrig mit kräftigen Schauern', windy: 'windig', 'windy-variant': 'windig und wolkig', exceptional: 'unwetterartig' },
-      dirs: ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'],
-      wind: ['kaum spürbar', 'schwach', 'schwach', 'schwach bis mäßig', 'mäßig', 'frisch', 'stark', 'stark', 'stürmisch', 'stürmisch', 'stürmisch', 'orkanartig', 'orkanartig'],
-      part: h => (h < 11 ? 'am Vormittag' : h < 14 ? 'zur Mittagszeit' : h < 18 ? 'am Nachmittag' : 'am Abend'),
-      ref: (i, wd) => (i === 0 ? 'Heute' : i === 1 ? 'Morgen' : `Am ${wd}`),
-      now: (t, a) => `Aktuell sind es ${t}, es ist ${a}.`,
-      day: (r, a) => `${r} wird es überwiegend ${a}.`,
-      rest: a => `Im weiteren Tagesverlauf bleibt es überwiegend ${a}.`,
-      tRise: (lo, hi, p) => `Die Temperatur steigt von ${lo} Grad am Morgen auf bis zu ${hi} Grad ${p}.`,
-      tRange: (lo, hi) => `Die Temperaturen liegen zwischen ${lo} und ${hi} Grad.`,
-      tFlat: v => `Die Temperatur bleibt nahezu konstant bei ${v} Grad.`,
-      rainHigh: (p, w, mm) => `Mit hoher Wahrscheinlichkeit von ${p} Prozent fällt Niederschlag${w ? `, vor allem ${w}` : ''}${mm ? `, insgesamt etwa ${mm} mm` : ''}.`,
-      rainMid: (p, w) => `Zeitweise sind Schauer möglich${w ? `, am ehesten ${w}` : ''}, das Risiko liegt bei ${p} Prozent.`,
-      dry: 'Es bleibt weitgehend trocken.',
-      between: (a, b) => (a === b ? `gegen ${a} Uhr` : `zwischen ${a} und ${b} Uhr`),
-      wind_s: (adj, dir, v) => `Der Wind weht ${adj} aus ${dir} mit etwa ${v}.`,
-      gusty: 'Dabei sind kräftige Böen möglich.',
-      uv: (cat, v) => `Die UV-Belastung ist ${cat} (Index ${v}), Sonnenschutz ist sinnvoll.`,
-      hum: v => `Die Luftfeuchtigkeit liegt im Mittel bei etwa ${v} Prozent.`,
-      press: v => `Der Luftdruck liegt bei ${v} hPa.`,
-      night: (wd, lo, frost) => `In der Nacht zum ${wd} kühlt es auf ${lo} Grad ab${frost ? ', örtlich ist mit Frost und Glätte zu rechnen' : ''}.`,
-      warmer: (wd, v) => `Am ${wd} wird es mit bis zu ${v} Grad spürbar wärmer.`,
-      colder: (wd, v) => `Am ${wd} wird es mit höchstens ${v} Grad deutlich kühler.`,
-      same: (wd, v) => `Am ${wd} bleibt es mit bis zu ${v} Grad ähnlich temperiert.`,
-    },
-    en: {
-      adj: { sunny: 'sunny', 'clear-night': 'clear', partlycloudy: 'partly cloudy', cloudy: 'overcast', fog: 'foggy', rainy: 'rainy', pouring: 'wet with heavy rain',
-        snowy: 'wintry with snowfall', 'snowy-rainy': 'cold with sleet', hail: 'unsettled with hail showers', lightning: 'thundery', 'lightning-rainy': 'thundery with heavy showers',
-        windy: 'windy', 'windy-variant': 'windy and cloudy', exceptional: 'stormy' },
-      dirs: ['the north', 'the northeast', 'the east', 'the southeast', 'the south', 'the southwest', 'the west', 'the northwest'],
-      wind: ['barely noticeable', 'light', 'light', 'light to moderate', 'moderate', 'fresh', 'strong', 'strong', 'stormy', 'stormy', 'stormy', 'violent', 'violent'],
-      part: h => (h < 11 ? 'in the morning' : h < 14 ? 'around midday' : h < 18 ? 'in the afternoon' : 'in the evening'),
-      ref: (i, wd) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : wd),
-      now: (t, a) => `It is currently ${t} and ${a}.`,
-      day: (r, a) => `${r} will be mostly ${a}.`,
-      rest: a => `For the rest of the day it stays mostly ${a}.`,
-      tRise: (lo, hi, p) => `Temperatures rise from ${lo} degrees in the morning to ${hi} degrees ${p}.`,
-      tRange: (lo, hi) => `Temperatures range between ${lo} and ${hi} degrees.`,
-      tFlat: v => `The temperature stays almost constant at ${v} degrees.`,
-      rainHigh: (p, w, mm) => `Precipitation is likely (${p} percent)${w ? `, mainly ${w}` : ''}${mm ? `, about ${mm} mm in total` : ''}.`,
-      rainMid: (p, w) => `Showers are possible at times${w ? `, most likely ${w}` : ''}, with a ${p} percent chance.`,
-      dry: 'It stays mostly dry.',
-      between: (a, b) => (a === b ? `around ${a}` : `between ${a} and ${b}`),
-      wind_s: (adj, dir, v) => `The wind is ${adj} from ${dir} at about ${v}.`,
-      gusty: 'Strong gusts are possible.',
-      uv: (cat, v) => `UV exposure is ${cat} (index ${v}), sun protection is advisable.`,
-      hum: v => `Humidity averages around ${v} percent.`,
-      press: v => `Air pressure is ${v} hPa.`,
-      night: (wd, lo, frost) => `During the night to ${wd} it cools down to ${lo} degrees${frost ? ', with local frost and icy patches' : ''}.`,
-      warmer: (wd, v) => `${wd} will be noticeably warmer with up to ${v} degrees.`,
-      colder: (wd, v) => `${wd} will be noticeably cooler with at most ${v} degrees.`,
-      same: (wd, v) => `${wd} stays similar with up to ${v} degrees.`,
-    },
+  // Satzbausteine des automatischen Wetterberichts: src/translations/<sprache>.json, Abschnitt card.report_text
+  const repTxt = (lang) => {
+    const R = (FWC_I18N[lang] || FWC_I18N.en).report_text;
+    const fill = (str, v) => String(str).replace(/\{(\w+)\}/g, (x, k) => (v[k] !== undefined ? v[k] : x));
+    return {
+      adj: R.adj, dirs: R.dirs, wind: R.wind, dir_variable: R.dir_variable,
+      part: h => R.part[h < 11 ? 0 : h < 14 ? 1 : h < 18 ? 2 : 3],
+      ref: (i, wd) => (i === 0 ? R.ref_today : i === 1 ? R.ref_tomorrow : fill(R.ref_day, { wd })),
+      now: (t, a) => fill(R.now, { t, a }),
+      day: (r, a) => fill(R.day, { r, a }),
+      rest: a => fill(R.rest, { a }),
+      tRise: (lo, hi, p) => fill(R.t_rise, { lo, hi, p }),
+      tRange: (lo, hi) => fill(R.t_range, { lo, hi }),
+      tFlat: v => fill(R.t_flat, { v }),
+      rainHigh: (p, w, mm) => fill(R.rain_high, { p, when: w ? fill(R.rain_high_when, { w }) : '', amount: mm ? fill(R.rain_high_amount, { mm }) : '' }),
+      rainMid: (p, w) => fill(R.rain_mid, { p, when: w ? fill(R.rain_mid_when, { w }) : '' }),
+      dry: R.dry,
+      between: (a, b) => (a === b ? fill(R.between_one, { a }) : fill(R.between_two, { a, b })),
+      wind_s: (adj, dir, v) => fill(R.wind_s, { adj, dir, v }),
+      gusty: R.gusty,
+      uv: (cat, v) => fill(R.uv, { cat, v }),
+      hum: v => fill(R.hum, { v }),
+      press: v => fill(R.press, { v }),
+      night: (wd, lo, frost) => fill(R.night, { wd, lo, frost: frost ? R.night_frost : '' }),
+      warmer: (wd, v) => fill(R.warmer, { wd, v }),
+      colder: (wd, v) => fill(R.colder, { wd, v }),
+      same: (wd, v) => fill(R.same, { wd, v }),
+    };
   };
   const autoReport = (m, ctx, long) => {
-    const T = REP_TXT[ctx.lang] || REP_TXT.en;
+    const T = repTxt(ctx.lang);
     const comp = ctx.t('compass');
     const N = v => ctx.f.num(v, 0);
     const adj = c => T.adj[c] || condText(ctx, c).toLowerCase();
@@ -3121,7 +3092,7 @@ const FWC_EL = (() => {
       const wb = U.isNum(d.bearing) ? d.bearing : (hrs.find(f => U.isNum(f.bearing)) || {}).bearing;
       if (ws !== null) {
         const bft = U.msToBft(U.windToMs(ws, m.units.wind));
-        out.push(T.wind_s(T.wind[bft], U.isNum(wb) ? T.dirs[Math.round(wb / 45) % 8] : (ctx.lang === 'de' ? 'wechselnden Richtungen' : 'variable directions'), `${N(ws)} ${m.units.wind}`));
+        out.push(T.wind_s(T.wind[bft], U.isNum(wb) ? T.dirs[Math.round(wb / 45) % 8] : T.dir_variable, `${N(ws)} ${m.units.wind}`));
         if (bft >= 6) out.push(T.gusty);
       }
       // Zusatz: UV, Luftfeuchte oder Luftdruck
@@ -3184,7 +3155,7 @@ const FWC_EL = (() => {
         rep = autoReport(m, ctx, el.length !== 'short');
       }
       // Tabs: Lage (alles), Heute, Morgen, Übermorgen
-      const todayName = ctx.lang === 'de' ? FWC_I18N.de.weekday_names[m.now.getDay()] : FWC_I18N.en.weekday_names[m.now.getDay()];
+      const todayName = (FWC_I18N[ctx.lang] || FWC_I18N.en).weekday_names[m.now.getDay()];
       let iToday = rep.days.findIndex(d => d.day && todayName.toLowerCase().startsWith(d.day.toLowerCase().slice(0, 3)));
       if (iToday < 0) iToday = 0;
       const tabs = [['all', ctx.t('w.all_days')]];

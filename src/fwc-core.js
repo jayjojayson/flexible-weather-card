@@ -10,7 +10,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.5";
+const CARD_VERSION = "v_2.6";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {
@@ -26,165 +26,27 @@ const fireEvent = (node, type, detail, options = {}) => {
 /* ------------------------------------------------------------------------------------------------
  * Übersetzungen (de / en). Fehlende Sprachen fallen auf Englisch zurück.
  * ---------------------------------------------------------------------------------------------- */
-const FWC_I18N = {
-  de: {
-    cond: {
-      'clear-night': 'Klare Nacht', cloudy: 'Bewölkt', fog: 'Nebel', hail: 'Hagel', lightning: 'Gewitter',
-      'lightning-rainy': 'Gewitter mit Regen', partlycloudy: 'Teilweise bewölkt', pouring: 'Starkregen', rainy: 'Regen',
-      snowy: 'Schnee', 'snowy-rainy': 'Schneeregen', sunny: 'Sonnig', windy: 'Windig', 'windy-variant': 'Windig & bewölkt',
-      exceptional: 'Unwetter',
-    },
-    el: {
-      header: 'Titel & Datum', current: 'Aktuelles Wetter', temperature: 'Temperatur', minmax: 'Min / Max heute',
-      humidity: 'Luftfeuchte', pressure: 'Luftdruck', wind: 'Wind', visibility: 'Sichtweite', precipitation: 'Niederschlag',
-      uv: 'UV-Index', sun: 'Sonnenstand 3D', sun_times: 'Sonnenauf- & -untergang', moon: 'Mond', forecast_daily: 'Tagesvorhersage',
-      forecast_hourly: 'Stundenvorhersage', chart: 'Temp.- & Luftfeuchteverlauf', warnings: 'Wetterwarnungen', value: 'Messwert',
-      sensor: 'Entität', image: 'Bild / iFrame', card: 'HA-Karte', solar: 'Solarstrahlung', pollen: 'Pollenflug', report: 'Wetterbericht',
-      radar: 'Regenradar', weather3d: '3D Wetter', weatherman: 'Wettermännchen', earth: '3D Erde',
-    },
-    eldesc: {
-      header: 'Überschrift mit Datum und Uhrzeit', current: 'Symbol, Zustand, Temperatur, gefühlt, Min/Max',
-      temperature: 'Große Temperatur mit Farbskala', minmax: 'Tagesspanne mit aktueller Temperatur',
-      humidity: 'Ring-Anzeige mit Taupunkt', pressure: 'Barometer mit Wetterlage', wind: 'Kompass, Böen, Beaufort',
-      visibility: 'Landschaft, die im Dunst verschwindet', precipitation: 'Regenmesser und die nächsten Stunden',
-      uv: 'UV-Skala mit Schutzhinweis', sun: '3D-Kuppel mit Sonnen- und Mondbahn', sun_times: 'Tagbogen mit Tageslänge',
-      moon: 'Mondphase, Beleuchtung, Auf-/Untergang', forecast_daily: 'Mehrere Tage als Liste oder Spalten',
-      forecast_hourly: 'Die nächsten Stunden', chart: 'Kurven mit Niederschlagsbalken', warnings: 'DWD, Meteoalarm oder online',
-      value: 'Ein oder mehrere Werte, frei wählbar', sensor: 'Beliebige HA-Entität, schaltbar', image: 'Bild, GIF oder iFrame',
-      card: 'Beliebige Lovelace-Karte einbetten', solar: 'Globalstrahlung in W/m² mit Tageskurve', pollen: 'Belastung je Pollenart',
-      report: 'Wetterbericht als Text (DWD oder automatisch)', radar: 'Animiertes Regenradar (online)', weather3d: 'Animiertes 3D-Diorama mit allen Werten', weatherman: 'Figur, die sich passend zum Wetter anzieht', earth: 'Erdkugel mit Satellitenwolken, Tag/Nacht und Radar (online)',
-    },
-    group: { current: 'Aktuell', measure: 'Messwerte', astro: 'Sonne & Mond', forecast: 'Vorhersage', other: 'Sonstiges' },
-    metric: {
-      temperature: 'Temperatur', apparent_temperature: 'Gefühlt', dew_point: 'Taupunkt', humidity: 'Luftfeuchte',
-      pressure: 'Luftdruck', wind_speed: 'Wind', wind_gust: 'Böen', wind_bearing: 'Windrichtung', visibility: 'Sichtweite',
-      uv_index: 'UV-Index', cloud_coverage: 'Bewölkung', precipitation: 'Niederschlag', precipitation_probability: 'Regenrisiko',
-      ozone: 'Ozon', solar_radiation: 'Solarstrahlung',
-    },
-    solar: ['Keine', 'Gering', 'Mäßig', 'Hoch', 'Sehr hoch'],
-    pollen_type: { alder: 'Erle', birch: 'Birke', grass: 'Gräser', mugwort: 'Beifuß', olive: 'Olive', ragweed: 'Ambrosia', hazel: 'Hasel', ash: 'Esche', rye: 'Roggen' },
-    pollen_level: ['Keine', 'Gering', 'Mittel', 'Hoch', 'Sehr hoch'],
-    weekday_names: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
-    w: {
-      feels_like: 'Gefühlt', clouds: 'Bewölkung', dew_point: 'Taupunkt', gust: 'Böen', today: 'Heute', tomorrow: 'Morgen', now: 'Jetzt',
-      remaining: 'noch', illuminated: 'beleuchtet', full_in: 'Vollmond in {n} T.', new_in: 'Neumond in {n} T.', full_today: 'Vollmond heute', new_today: 'Neumond heute',
-      no_warnings: 'Keine Warnungen', no_data: 'Keine Daten', loading: 'Lade Daten …', next_hours: 'Nächste {n} Std.',
-      today_sum: 'Heute', advance: 'Vorabinfo', until: 'bis', from: 'ab', max_today: 'Max. heute',
-      beaufort: 'Bft', not_found: 'Nicht gefunden', data_by: 'Daten', warnings_by: 'Warnungen', instructions: 'Hinweise', elevation: 'Höhe', azimuth: 'Azimut',
-      select_entity: 'Bitte Entität wählen', empty_card: 'Noch keine Elemente – öffne den Layout-Designer im Karten-Editor.',
-      no_url: 'Bitte URL eintragen', no_card: 'Bitte Karten-Konfiguration eintragen',
-      temp: 'Temperatur', hum: 'Luftfeuchte', day_sum: 'Tagessumme', no_pollen: 'Kein Pollenflug', pollen_eu: 'Pollendaten online nur für Europa',
-      day_after: 'Übermorgen', all_days: 'Alle', report_auto: 'Automatisch erstellt aus der Vorhersage',
-      r_temp: '{lo} bis {hi} °', r_rain: 'Regenrisiko {p} %', r_rain_mm: '{mm} mm', r_wind: 'Wind aus {d} mit {v}', r_now: 'Aktuell {t}, {c}.',
-      radar_loading: 'Radar wird geladen …', radar_none: 'Radar nicht erreichbar', earth_loading: 'Satellitenbild wird geladen …', earth_error: 'Satellitenbild nicht erreichbar', lowest: 'Tiefstwert', highest: 'Höchstwert',
-    },
-    humidity: ['Sehr trocken', 'Trocken', 'Angenehm', 'Feucht', 'Sehr feucht'],
-    pressure: ['Sturm', 'Regen', 'Wechselhaft', 'Schön', 'Sehr trocken'],
-    visibility: ['Dichter Nebel', 'Nebel', 'Dunst', 'Mäßig', 'Gut', 'Sehr gut', 'Ausgezeichnet'],
-    uv: ['Niedrig', 'Mäßig', 'Hoch', 'Sehr hoch', 'Extrem'],
-    uv_hint: ['Kein Schutz nötig', 'Sonnenschutz empfohlen', 'Schutz erforderlich', 'Mittags Schatten suchen', 'Draußen möglichst meiden'],
-    beaufort: ['Windstille', 'Leiser Zug', 'Leichte Brise', 'Schwache Brise', 'Mäßige Brise', 'Frische Brise', 'Starker Wind',
-      'Steifer Wind', 'Stürmischer Wind', 'Sturm', 'Schwerer Sturm', 'Orkanartiger Sturm', 'Orkan'],
-    compass: ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'],
-    moon: {
-      new_moon: 'Neumond', waxing_crescent: 'Zunehmende Sichel', first_quarter: 'Erstes Viertel', waxing_gibbous: 'Zunehmender Mond',
-      full_moon: 'Vollmond', waning_gibbous: 'Abnehmender Mond', last_quarter: 'Letztes Viertel', waning_crescent: 'Abnehmende Sichel',
-    },
-    warn_level: ['Keine', 'Wetterwarnung', 'Markantes Wetter', 'Unwetter', 'Extremes Unwetter'],
-  },
-  en: {
-    cond: {
-      'clear-night': 'Clear night', cloudy: 'Cloudy', fog: 'Fog', hail: 'Hail', lightning: 'Thunderstorm',
-      'lightning-rainy': 'Thunderstorm & rain', partlycloudy: 'Partly cloudy', pouring: 'Heavy rain', rainy: 'Rain',
-      snowy: 'Snow', 'snowy-rainy': 'Sleet', sunny: 'Sunny', windy: 'Windy', 'windy-variant': 'Windy & cloudy',
-      exceptional: 'Severe weather',
-    },
-    el: {
-      header: 'Title & date', current: 'Current weather', temperature: 'Temperature', minmax: 'Min / max today',
-      humidity: 'Humidity', pressure: 'Air pressure', wind: 'Wind', visibility: 'Visibility', precipitation: 'Precipitation',
-      uv: 'UV index', sun: 'Sun position 3D', sun_times: 'Sunrise & sunset', moon: 'Moon', forecast_daily: 'Daily forecast',
-      forecast_hourly: 'Hourly forecast', chart: 'Temperature & humidity trend', warnings: 'Weather warnings', value: 'Value',
-      sensor: 'Entity', image: 'Image / iFrame', card: 'HA card', solar: 'Solar radiation', pollen: 'Pollen', report: 'Weather report',
-      radar: 'Rain radar', weather3d: '3D weather', weatherman: 'Weather buddy', earth: '3D earth',
-    },
-    eldesc: {
-      header: 'Heading with date and time', current: 'Icon, condition, temperature, feels like, min/max',
-      temperature: 'Large temperature with color scale', minmax: 'Day range with current temperature',
-      humidity: 'Ring gauge with dew point', pressure: 'Barometer with weather tendency', wind: 'Compass, gusts, Beaufort',
-      visibility: 'Landscape fading into the haze', precipitation: 'Rain gauge and the next hours',
-      uv: 'UV scale with protection hint', sun: '3D dome with sun and moon path', sun_times: 'Day arc with day length',
-      moon: 'Moon phase, illumination, rise/set', forecast_daily: 'Several days as list or columns',
-      forecast_hourly: 'The next hours', chart: 'Curves with precipitation bars', warnings: 'DWD, Meteoalarm or online',
-      value: 'One or more values of your choice', sensor: 'Any HA entity, toggleable', image: 'Image, GIF or iFrame',
-      card: 'Embed any Lovelace card', solar: 'Global radiation in W/m² with day curve', pollen: 'Load per pollen type',
-      report: 'Weather report as text (DWD or automatic)', radar: 'Animated rain radar (online)', weather3d: 'Animated 3D diorama with all values', weatherman: 'Figure that dresses for the weather', earth: 'Globe with satellite clouds, day/night and radar (online)',
-    },
-    group: { current: 'Current', measure: 'Measurements', astro: 'Sun & moon', forecast: 'Forecast', other: 'Other' },
-    metric: {
-      temperature: 'Temperature', apparent_temperature: 'Feels like', dew_point: 'Dew point', humidity: 'Humidity',
-      pressure: 'Pressure', wind_speed: 'Wind', wind_gust: 'Gusts', wind_bearing: 'Wind direction', visibility: 'Visibility',
-      uv_index: 'UV index', cloud_coverage: 'Cloud cover', precipitation: 'Precipitation', precipitation_probability: 'Chance of rain',
-      ozone: 'Ozone', solar_radiation: 'Solar radiation',
-    },
-    solar: ['None', 'Low', 'Moderate', 'High', 'Very high'],
-    pollen_type: { alder: 'Alder', birch: 'Birch', grass: 'Grass', mugwort: 'Mugwort', olive: 'Olive', ragweed: 'Ragweed', hazel: 'Hazel', ash: 'Ash', rye: 'Rye' },
-    pollen_level: ['None', 'Low', 'Moderate', 'High', 'Very high'],
-    weekday_names: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-    w: {
-      feels_like: 'Feels like', clouds: 'Cloud cover', dew_point: 'Dew point', gust: 'Gusts', today: 'Today', tomorrow: 'Tomorrow', now: 'Now',
-      remaining: 'left', illuminated: 'illuminated', full_in: 'Full moon in {n} d', new_in: 'New moon in {n} d', full_today: 'Full moon today', new_today: 'New moon today',
-      no_warnings: 'No warnings', no_data: 'No data', loading: 'Loading …', next_hours: 'Next {n} h',
-      today_sum: 'Today', advance: 'Advance', until: 'until', from: 'from', max_today: 'Max today',
-      beaufort: 'Bft', not_found: 'Not found', data_by: 'Data', warnings_by: 'Warnings', instructions: 'Instructions', elevation: 'Elevation', azimuth: 'Azimuth',
-      select_entity: 'Please select an entity', empty_card: 'No elements yet – open the layout designer in the card editor.',
-      no_url: 'Please enter a URL', no_card: 'Please enter a card configuration',
-      temp: 'Temperature', hum: 'Humidity', day_sum: 'Day total', no_pollen: 'No pollen', pollen_eu: 'Online pollen data for Europe only',
-      day_after: 'Day after', all_days: 'All', report_auto: 'Generated automatically from the forecast',
-      r_temp: '{lo} to {hi} °', r_rain: 'chance of rain {p} %', r_rain_mm: '{mm} mm', r_wind: 'wind from {d} at {v}', r_now: 'Currently {t}, {c}.',
-      radar_loading: 'Loading radar …', radar_none: 'Radar not reachable', earth_loading: 'Loading satellite image …', earth_error: 'Satellite image not reachable', lowest: 'Low', highest: 'High',
-    },
-    humidity: ['Very dry', 'Dry', 'Comfortable', 'Humid', 'Very humid'],
-    pressure: ['Stormy', 'Rain', 'Change', 'Fair', 'Very dry'],
-    visibility: ['Dense fog', 'Fog', 'Haze', 'Moderate', 'Good', 'Very good', 'Excellent'],
-    uv: ['Low', 'Moderate', 'High', 'Very high', 'Extreme'],
-    uv_hint: ['No protection needed', 'Sun protection advised', 'Protection required', 'Seek shade at midday', 'Avoid being outside'],
-    beaufort: ['Calm', 'Light air', 'Light breeze', 'Gentle breeze', 'Moderate breeze', 'Fresh breeze', 'Strong breeze',
-      'Near gale', 'Gale', 'Strong gale', 'Storm', 'Violent storm', 'Hurricane'],
-    compass: ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'],
-    moon: {
-      new_moon: 'New moon', waxing_crescent: 'Waxing crescent', first_quarter: 'First quarter', waxing_gibbous: 'Waxing gibbous',
-      full_moon: 'Full moon', waning_gibbous: 'Waning gibbous', last_quarter: 'Last quarter', waning_crescent: 'Waning crescent',
-    },
-    warn_level: ['None', 'Weather warning', 'Notable weather', 'Severe weather', 'Extreme weather'],
-  },
-  fr: {
-    cond: {
-      'clear-night': 'Nuit dégagée', cloudy: 'Couvert', fog: 'Brouillard', hail: 'Grêle', lightning: 'Orage',
-      'lightning-rainy': 'Orage et pluie', partlycloudy: 'Partiellement nuageux', pouring: 'Forte pluie', rainy: 'Pluie',
-      snowy: 'Neige', 'snowy-rainy': 'Pluie et neige mêlées', sunny: 'Ensoleillé', windy: 'Venteux', 'windy-variant': 'Venteux et nuageux',
-      exceptional: 'Temps violent',
-    },
-    el: { current: 'Météo actuelle', moon: 'Phase de la Lune' },
-    w: {
-      feels_like: 'Ressenti',
-      illuminated: 'éclairée',
-      full_in: 'Pleine lune dans {n} j',
-      new_in: 'Nouvelle lune dans {n} j',
-      full_today: 'Pleine lune aujourd’hui',
-      new_today: 'Nouvelle lune aujourd’hui',
-    },
-    moon: {
-      new_moon: 'Nouvelle lune',
-      waxing_crescent: 'Premier croissant',
-      first_quarter: 'Premier quartier',
-      waxing_gibbous: 'Lune gibbeuse croissante',
-      full_moon: 'Pleine lune',
-      waning_gibbous: 'Lune gibbeuse décroissante',
-      last_quarter: 'Dernier quartier',
-      waning_crescent: 'Dernier croissant',
-    },
-  },
+// Texte aller Sprachen stehen in src/translations/<sprache>.json und werden von build.js als FWC_TRANSLATIONS
+// in das Bundle geschrieben. Englisch ist die vollständige Referenz: Was in einer Sprache fehlt (oder leer ist),
+// wird automatisch aus dem Englischen genommen – so kann jede Übersetzung Schritt für Schritt wachsen.
+const fwcMergeLang = (base, over) => {
+  if (over === undefined || over === null || over === '') return base;
+  if (Array.isArray(base) || typeof base !== 'object' || base === null) return over;
+  const out = { ...base };
+  Object.keys(over).forEach((k) => { out[k] = k in base ? fwcMergeLang(base[k], over[k]) : over[k]; });
+  return out;
 };
+const FWC_LANGS = Object.keys(FWC_TRANSLATIONS);
+// fwcSection('card') -> { de: {...}, en: {...}, fr: {...} } mit englischen Texten als Ersatz
+const fwcSection = (sec) => {
+  const out = {};
+  FWC_LANGS.forEach((l) => { out[l] = fwcMergeLang(FWC_TRANSLATIONS.en[sec] || {}, (FWC_TRANSLATIONS[l] || {})[sec]); });
+  return out;
+};
+// Sprachen für die Auswahl im Editor: [{ value: 'de', label: 'Deutsch' }, …]
+const FWC_LANG_OPTIONS = FWC_LANGS.map(l => ({ value: l, label: (FWC_TRANSLATIONS[l]._meta && FWC_TRANSLATIONS[l]._meta.name) || l }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+const FWC_I18N = fwcSection('card');
 
 const fwcLang = (hass, config) => {
   const raw = (config && config.language) || (hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en';
@@ -1070,7 +932,7 @@ const FWC_MODEL = (() => {
       } else if (needs.warnings.online !== false && cfg.warnings_online !== false && loc) {
         const bs = FWC_ONLINE.brightSky(loc.lat, loc.lon, ext.notify);
         if (bs) {
-          const pick = (o) => (o ? (o[lang] || o.de || o.en || '') : '');
+          const pick = (o) => (o ? (o[lang] || o.en || o.de || '') : '');
           warnings = bs.alerts.map(a => ({
             ...a, event: pick(a.event), headline: pick(a.headline), description: pick(a.description), instruction: pick(a.instruction),
           })).sort((x, y) => y.level - x.level);

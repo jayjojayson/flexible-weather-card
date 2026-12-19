@@ -6,44 +6,8 @@
  * Das Layout selbst wird im Layout-Designer (Popup) per Drag & Drop gestaltet.
  */
 
-const FWC_E_I18N = {
-  de: {
-    sources: 'Datenquellen', weather_entity: 'Wetter-Entität (z. B. DWD, Met.no, OpenWeatherMap)',
-    online_fallback: 'Fehlende Werte online laden (Open-Meteo)', sensors: 'Eigene Sensoren (überschreiben die Wetter-Entität)',
-    astro: 'Sonne, Mond & Warnungen', sun_entity: 'Sonnen-Entität (leer = sun.sun oder berechnet)', moon_entity: 'Mondphasen-Sensor (leer = berechnet)',
-    warning_entities: 'Warn-Entitäten (DWD Weather Warnings, Meteoalarm; leer = automatisch)', warnings_online: 'Warnungen online laden, wenn keine Entität (DWD / Bright Sky, nur DE)',
-    location: 'Standort (leer = Home-Assistant-Standort)', latitude: 'Breitengrad', longitude: 'Längengrad',
-    display: 'Allgemein', language: 'Sprache', show_attribution: 'Datenquelle in der Karte nennen (online)', animations: 'Animationen',
-    lang_auto: 'Wie Home Assistant', layout: 'Layout', open_designer: 'Layout-Designer öffnen',
-    designer_hint: 'Ordne alle Wetter-Elemente frei per Drag & Drop an – Temperatur, Wind, Sonnenstand, Vorhersage, Warnungen und mehr.',
-    elements: '{n} Elemente', columns: '{n} Spalten', no_layout: 'Noch kein Layout – im Designer eine Vorlage wählen oder frei starten.',
-    info_online: 'Keine Wetter-Entität gewählt: Die Karte lädt die Daten von Open-Meteo (kostenlos, ohne Schlüssel).',
-    info_offline: 'Keine Wetter-Entität und Online-Daten aus: Es stehen nur eigene Sensoren sowie berechnete Sonnen- und Monddaten zur Verfügung.',
-    s_temperature: 'Temperatur', s_apparent_temperature: 'Gefühlte Temperatur', s_dew_point: 'Taupunkt', s_humidity: 'Luftfeuchte', s_pressure: 'Luftdruck',
-    s_wind_speed: 'Windgeschwindigkeit', s_wind_gust: 'Böen', s_wind_bearing: 'Windrichtung', s_visibility: 'Sichtweite', s_uv_index: 'UV-Index',
-    s_cloud_coverage: 'Bewölkung', s_precipitation: 'Niederschlag (aktuell)', s_precipitation_probability: 'Regenwahrscheinlichkeit',
-    s_temperature_min: 'Tiefstwert heute (Min-Temperatur)', s_temperature_max: 'Höchstwert heute (Max-Temperatur)',
-    s_solar_radiation: 'Solarstrahlung (W/m²)', element_radius: 'Eckenradius aller Elemente (px, leer = Theme)', font_scale: 'Schriftgröße (0,8 – 1,3)',
-  },
-  en: {
-    sources: 'Data sources', weather_entity: 'Weather entity (e.g. DWD, Met.no, OpenWeatherMap)',
-    online_fallback: 'Load missing values online (Open-Meteo)', sensors: 'Own sensors (override the weather entity)',
-    astro: 'Sun, moon & warnings', sun_entity: 'Sun entity (empty = sun.sun or calculated)', moon_entity: 'Moon phase sensor (empty = calculated)',
-    warning_entities: 'Warning entities (DWD Weather Warnings, Meteoalarm; empty = automatic)', warnings_online: 'Load warnings online if no entity (DWD / Bright Sky, Germany only)',
-    location: 'Location (empty = Home Assistant location)', latitude: 'Latitude', longitude: 'Longitude',
-    display: 'General', language: 'Language', show_attribution: 'Name the data source in the card (online)', animations: 'Animations',
-    lang_auto: 'Like Home Assistant', layout: 'Layout', open_designer: 'Open layout designer',
-    designer_hint: 'Arrange all weather elements freely by drag & drop – temperature, wind, sun position, forecast, warnings and more.',
-    elements: '{n} elements', columns: '{n} columns', no_layout: 'No layout yet – pick a template in the designer or start from scratch.',
-    info_online: 'No weather entity selected: the card loads its data from Open-Meteo (free, no key).',
-    info_offline: 'No weather entity and online data off: only your own sensors plus calculated sun and moon data are available.',
-    s_temperature: 'Temperature', s_apparent_temperature: 'Feels like', s_dew_point: 'Dew point', s_humidity: 'Humidity', s_pressure: 'Pressure',
-    s_wind_speed: 'Wind speed', s_wind_gust: 'Gusts', s_wind_bearing: 'Wind direction', s_visibility: 'Visibility', s_uv_index: 'UV index',
-    s_cloud_coverage: 'Cloud cover', s_precipitation: 'Precipitation (current)', s_precipitation_probability: 'Chance of rain',
-    s_temperature_min: 'Low today (min temperature)', s_temperature_max: 'High today (max temperature)',
-    s_solar_radiation: 'Solar radiation (W/m²)', element_radius: 'Corner radius of all elements (px, empty = theme)', font_scale: 'Font size (0.8 – 1.3)',
-  },
-};
+// Texte: src/translations/<sprache>.json, Abschnitt "editor"
+const FWC_E_I18N = fwcSection('editor');
 
 const FWC_SENSOR_CLASSES = {
   // Min/Max oft als Systemvariable/Template ohne device_class
@@ -131,7 +95,7 @@ class FlexibleWeatherCardEditor extends LitElement {
       {
         type: 'expandable', name: 'display_group', flatten: true, title: this._e('display'), icon: 'mdi:cog-outline',
         schema: [
-          { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: this._e('lang_auto') }, { value: 'de', label: 'Deutsch' }, { value: 'en', label: 'English' }] } } },
+          { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: this._e('lang_auto') }, ...FWC_LANG_OPTIONS] } } },
           { name: 'element_radius', selector: { number: { min: 0, max: 40, step: 1, mode: 'box', unit_of_measurement: 'px' } } },
           { name: 'font_scale', selector: { number: { min: 0.8, max: 1.3, step: 0.05, mode: 'slider' } } },
           { name: 'animations', selector: { boolean: {} } },

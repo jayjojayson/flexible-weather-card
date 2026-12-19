@@ -256,7 +256,7 @@
 
 <section class="hero" id="top">
   <div>
-    <span class="pill">Home Assistant · Lovelace-Card · v2.5</span>
+    <span class="pill">Home Assistant · Lovelace-Card · v2.6</span>
     <h1>Flexible Weather Card</h1>
     <p>Eine frei gestaltbare Wetter-Card für Home Assistant. Zieh die Wetterelemente, die du möchtest, auf ein Raster, ändere ihre Größe und stell jedes Element so ein, wie es dir gefällt – im visuellen Layout-Designer, ganz ohne YAML.</p>
     <div class="btns">
@@ -264,7 +264,7 @@
       <a class="btn" href="#elements">Alle 28 Elemente ansehen</a>
       <a class="btn" href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a>
     </div>
-    <div class="stats"><div><b>28</b>Wetterelemente</div><div><b>DE · EN</b>Sprachen</div><div><b>0 €</b>kein API-Schlüssel nötig</div></div>
+    <div class="stats"><div><b>28</b>Wetterelemente</div><div><b>DE · EN · FR</b>Sprachen</div><div><b>0 €</b>kein API-Schlüssel nötig</div></div>
   </div>
   <div class="hero-show" role="region" aria-roledescription="carousel" aria-label="Screenshots des Layout-Designers"><div class="hero-img"><figure class="slide on" data-cap="Wettermännchen (Frosch), Windsack und Stundenvorhersage mit Sonnenuntergang"><img class="v-dk" src="img/de/designer.png" alt="Der Layout-Designer mit Wettermännchen, Windsack, Luftfeuchte und Stundenvorhersage"><img class="v-lt" src="img/de/light/designer.png" alt="Der Layout-Designer mit Wettermännchen, Windsack, Luftfeuchte und Stundenvorhersage"></figure><figure class="slide" data-cap="3D-Wetterinsel, Tagesvorhersage als Diagramm, Sonnenkuppel und Mond" aria-hidden="true"><img class="v-dk" src="img/de/designer-island.png" alt="Der Layout-Designer mit 3D-Wetter, Tagesdiagramm, Sonnenstand und Mond" loading="lazy"><img class="v-lt" src="img/de/light/designer-island.png" alt="Der Layout-Designer mit 3D-Wetter, Tagesdiagramm, Sonnenstand und Mond" loading="lazy"></figure><figure class="slide" data-cap="Wetterszene, Messwerte, Verlauf mit Sonnenzeiten, Pollenflug" aria-hidden="true"><img class="v-dk" src="img/de/designer-dashboard.png" alt="Der Layout-Designer mit Wetterszene, Temperatur, Luftdruck, UV, Verlauf, Sonnenzeiten und Pollenflug" loading="lazy"><img class="v-lt" src="img/de/light/designer-dashboard.png" alt="Der Layout-Designer mit Wetterszene, Temperatur, Luftdruck, UV, Verlauf, Sonnenzeiten und Pollenflug" loading="lazy"></figure></div><div class="hero-nav"><div class="hero-dots"><button type="button" aria-label="Screenshot zeigen 1" class="on" aria-current="true"></button><button type="button" aria-label="Screenshot zeigen 2"></button><button type="button" aria-label="Screenshot zeigen 3"></button></div><span class="hero-cap" aria-live="polite">Wettermännchen (Frosch), Windsack und Stundenvorhersage mit Sonnenuntergang</span></div></div>
 </section>
@@ -418,7 +418,7 @@
 <td><code>language</code></td>
 <td><code>string</code></td>
 <td>HA-Sprache</td>
-<td><code>de</code> oder <code>en</code></td>
+<td><code>de</code>, <code>en</code>, <code>fr</code> … – jede Sprache in <code>src/translations/</code></td>
 </tr>
 <tr>
 <td><code>columns</code></td>
@@ -1577,11 +1577,12 @@
 <li>Regenradar: <a href="https://maps.dwd.de/">DWD GeoServer</a> · <a href="https://www.rainviewer.com/">RainViewer</a> · Kartenkacheln © Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende (optional © CARTO)</li>
 <li>3D Erde: Satellitenbilder von <a href="https://github.com/matteason/live-cloud-maps">Live Cloud Maps</a> von Matt Eason (CC0) – enthält veränderte EUMETSAT-Daten; Erdbilder NASA <em>Blue Marble</em> und <em>Earth at Night</em>; Niederschlag von <a href="https://www.rainviewer.com/">RainViewer</a>; Windströme von <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)</li>
 <li>3D-Sonnenkuppel und Wettereffekte aus meiner Sun Position Card</li>
+<li>Französische Übersetzung: <a href="https://github.com/jmbrenot">@jmbrenot</a> · mithelfen beim Übersetzen: <a href="https://github.com/jayjojayson/flexible-weather-card/tree/main/src/translations">src/translations</a></li>
 </ul>
 </section>
 
 <footer>
-  <span>Flexible Weather Card v2.5 · von <a href="https://github.com/jayjojayson">jayjojayson</a></span>
+  <span>Flexible Weather Card v2.6 · von <a href="https://github.com/jayjojayson">jayjojayson</a></span>
   <span><a href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/issues">Issues</a></span>
 </footer>
 </div>

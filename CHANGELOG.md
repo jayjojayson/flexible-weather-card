@@ -2,6 +2,15 @@
 
 [Deutsche Version](docs/CHANGELOG.de.md)
 
+## v2.6
+
+### Translations
+- **All texts in their own files:** the texts of the card, the card editor, the layout designer and the automatic weather report moved out of the code into one JSON file per language – `src/translations/en.json`, `de.json`, `fr.json`. English is the complete reference; whatever is missing or empty in a language is taken from English automatically, so a translation can grow step by step. `build.js` checks the files, shows how complete every language is and writes them into the bundle; `node build.js --missing <code>` lists the missing texts of a language. A [translation guide](src/translations/README.md) explains how to improve a language or add a new one.
+- **French** – first French texts by [@jmbrenot](https://github.com/jmbrenot) (pull request #2): weather conditions, *Current weather* (incl. *feels like*) and the *Moon* element (phases, illumination, next full / new moon). All other texts are still English and can be translated in `fr.json`.
+- **Language selection:** the card editor now lists every available language automatically (before only German and English). With *Like Home Assistant* the card uses the language of the HA profile if a translation exists.
+- *Weather report*: the generated report now builds its sentences from text templates with placeholders (`card.report_text`) instead of code, so it can be translated like everything else. The texts in German and English are unchanged.
+- DWD warnings online (Bright Sky): in languages other than German the English warning text is used.
+
 ## v2.5
 
 ### New element

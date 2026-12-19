@@ -256,7 +256,7 @@
 
 <section class="hero" id="top">
   <div>
-    <span class="pill">Home Assistant · Lovelace card · v2.5</span>
+    <span class="pill">Home Assistant · Lovelace card · v2.6</span>
     <h1>Flexible Weather Card</h1>
     <p>A freely designable weather card for Home Assistant. Drag the weather elements you want onto a grid, resize them and set every element up the way you like – in a visual layout designer, no YAML needed.</p>
     <div class="btns">
@@ -264,7 +264,7 @@
       <a class="btn" href="#elements">Browse the 28 elements</a>
       <a class="btn" href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a>
     </div>
-    <div class="stats"><div><b>28</b>weather elements</div><div><b>DE · EN</b>languages</div><div><b>0 €</b>no API key needed</div></div>
+    <div class="stats"><div><b>28</b>weather elements</div><div><b>DE · EN · FR</b>languages</div><div><b>0 €</b>no API key needed</div></div>
   </div>
   <div class="hero-show" role="region" aria-roledescription="carousel" aria-label="Screenshots of the layout designer"><div class="hero-img"><figure class="slide on" data-cap="Weather buddy (frog), windsock and hourly forecast with sunset"><img class="v-dk" src="img/designer.png" alt="The layout designer with the weather buddy, windsock, humidity and hourly forecast"><img class="v-lt" src="img/light/designer.png" alt="The layout designer with the weather buddy, windsock, humidity and hourly forecast"></figure><figure class="slide" data-cap="3D weather island, daily forecast as a chart, sun dome and moon" aria-hidden="true"><img class="v-dk" src="img/designer-island.png" alt="The layout designer with 3D weather, daily forecast chart, sun position and moon" loading="lazy"><img class="v-lt" src="img/light/designer-island.png" alt="The layout designer with 3D weather, daily forecast chart, sun position and moon" loading="lazy"></figure><figure class="slide" data-cap="Weather scene, measurements, trend with sunrise and sunset, pollen" aria-hidden="true"><img class="v-dk" src="img/designer-dashboard.png" alt="The layout designer with weather scene, temperature, pressure, UV, trend chart, sun times and pollen" loading="lazy"><img class="v-lt" src="img/light/designer-dashboard.png" alt="The layout designer with weather scene, temperature, pressure, UV, trend chart, sun times and pollen" loading="lazy"></figure></div><div class="hero-nav"><div class="hero-dots"><button type="button" aria-label="Show screenshot 1" class="on" aria-current="true"></button><button type="button" aria-label="Show screenshot 2"></button><button type="button" aria-label="Show screenshot 3"></button></div><span class="hero-cap" aria-live="polite">Weather buddy (frog), windsock and hourly forecast with sunset</span></div></div>
 </section>
@@ -418,7 +418,7 @@
 <td><code>language</code></td>
 <td><code>string</code></td>
 <td>HA language</td>
-<td><code>de</code> or <code>en</code></td>
+<td><code>de</code>, <code>en</code>, <code>fr</code> … – every language in <code>src/translations/</code></td>
 </tr>
 <tr>
 <td><code>columns</code></td>
@@ -1577,11 +1577,12 @@
 <li>Rain radar: <a href="https://maps.dwd.de/">DWD GeoServer</a> · <a href="https://www.rainviewer.com/">RainViewer</a> · map tiles © Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (optional © CARTO)</li>
 <li>3D earth: satellite pictures from <a href="https://github.com/matteason/live-cloud-maps">Live Cloud Maps</a> by Matt Eason (CC0) – contains modified EUMETSAT data; earth pictures NASA <em>Blue Marble</em> and <em>Earth at Night</em>; precipitation by <a href="https://www.rainviewer.com/">RainViewer</a>; wind streams by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)</li>
 <li>3D sun dome and weather effects from my Sun Position Card</li>
+<li>French translation: <a href="https://github.com/jmbrenot">@jmbrenot</a> · help translating: <a href="https://github.com/jayjojayson/flexible-weather-card/tree/main/src/translations">src/translations</a></li>
 </ul>
 </section>
 
 <footer>
-  <span>Flexible Weather Card v2.5 · by <a href="https://github.com/jayjojayson">jayjojayson</a></span>
+  <span>Flexible Weather Card v2.6 · by <a href="https://github.com/jayjojayson">jayjojayson</a></span>
   <span><a href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/issues">Issues</a></span>
 </footer>
 </div>

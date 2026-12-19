@@ -265,6 +265,17 @@
     const lang = p.get('lang') || 'de', light = p.get('theme') === 'light';
     ['sensor.hmip_swo_pr_00185d899aa13a_regenzahler', 'sensor.ccu3_sv_w_regen_mm_heute'].forEach(id => add(id, 472, { type: 'custom:flexible-weather-card', weather_entity: 'weather.home', sensors: { precipitation: id },
       elements: [ { type: 'precipitation', x: 0, y: 0, w: 3, h: 3 }, { type: 'current', x: 3, y: 0, w: 3, h: 3 } ] }, { lang, light }));
+  } else if (scen === 'i18n') {
+    // Sprachtest: alle Textelemente in der Sprache aus der URL (?lang=de|en|fr), Card-Sprache automatisch (HA-Profil)
+    const lang = p.get('lang') || 'de';
+    const E = (type, w, h, o = {}) => ({ type, w, h, ...o });
+    const els = [E('header', 6, 1), E('current', 6, 3), E('warnings', 6, 2), E('minmax', 3, 2), E('humidity', 3, 3), E('pressure', 3, 3), E('wind', 3, 3), E('visibility', 3, 2),
+      E('precipitation', 3, 3), E('uv', 3, 2), E('solar', 3, 3), E('pollen', 6, 3), E('value', 3, 2, { values: ['humidity', 'dew_point', 'pressure'] }), E('sun_times', 3, 2), E('moon', 3, 2),
+      E('forecast_daily', 6, 4), E('forecast_hourly', 6, 2, { swipe: false, show_sun_events: true }), E('chart', 6, 3, { swipe: false, show_sun_events: true }),
+      E('report', 6, 5), E('report', 6, 3, { length: 'short' }), E('weatherman', 6, 5, { show_values: true }), E('weather3d', 6, 5, { show_cards: true })];
+    let y = 0, x = 0;
+    els.forEach(e => { if (x + e.w > 6) { x = 0; y += 3; } e.x = x; e.y = y; x += e.w; if (x >= 6) { x = 0; y += e.h; } });
+    add('i18n ' + lang, 600, { type: 'custom:flexible-weather-card', weather_entity: 'weather.home', elements: els }, { lang });
   } else if (scen === 'docx') {
     // Doku-Bilder v2.5: Windsack, Stundenvorhersage mit Sonnenzeiten
     const lang = p.get('lang') || 'en', light = p.get('theme') === 'light';
