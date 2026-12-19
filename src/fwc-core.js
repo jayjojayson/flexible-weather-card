@@ -157,6 +157,33 @@ const FWC_I18N = {
     },
     warn_level: ['None', 'Weather warning', 'Notable weather', 'Severe weather', 'Extreme weather'],
   },
+  fr: {
+    cond: {
+      'clear-night': 'Nuit dégagée', cloudy: 'Couvert', fog: 'Brouillard', hail: 'Grêle', lightning: 'Orage',
+      'lightning-rainy': 'Orage et pluie', partlycloudy: 'Partiellement nuageux', pouring: 'Forte pluie', rainy: 'Pluie',
+      snowy: 'Neige', 'snowy-rainy': 'Pluie et neige mêlées', sunny: 'Ensoleillé', windy: 'Venteux', 'windy-variant': 'Venteux et nuageux',
+      exceptional: 'Temps violent',
+    },
+    el: { current: 'Météo actuelle', moon: 'Phase de la Lune' },
+    w: {
+      feels_like: 'Ressenti',
+      illuminated: 'éclairée',
+      full_in: 'Pleine lune dans {n} j',
+      new_in: 'Nouvelle lune dans {n} j',
+      full_today: 'Pleine lune aujourd’hui',
+      new_today: 'Nouvelle lune aujourd’hui',
+    },
+    moon: {
+      new_moon: 'Nouvelle lune',
+      waxing_crescent: 'Premier croissant',
+      first_quarter: 'Premier quartier',
+      waxing_gibbous: 'Lune gibbeuse croissante',
+      full_moon: 'Pleine lune',
+      waning_gibbous: 'Lune gibbeuse décroissante',
+      last_quarter: 'Dernier quartier',
+      waning_crescent: 'Dernier croissant',
+    },
+  },
 };
 
 const fwcLang = (hass, config) => {

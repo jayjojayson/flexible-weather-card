@@ -47,6 +47,8 @@ Eine Überschrift für die Card: Titel mit Datum und Uhrzeit. Auf Wunsch rechts 
 
 ## `current` – Aktuelles Wetter
 
+Bei automatischer Sprachwahl zeigt die Karte für französische Home-Assistant-Profile den Wetterzustand und die gefühlte Temperatur auf Französisch an.
+
 Das große „Jetzt“-Element: Temperatur, Wetterzustand, gefühlte Temperatur, Tief / Hoch des Tages und eine Zeile mit Details (Luftfeuchte, Wind, Regenwahrscheinlichkeit).
 
 **Standardgröße:** 6×3 · **Daten:** Wetter-Entität oder `sensors.temperature`; Tief / Hoch aus `sensors.temperature_min` / `temperature_max`, aus den Entitäten eines `minmax`-Elements, sonst aus der Vorhersage.
@@ -520,6 +522,8 @@ Ein kleiner Sonnenbogen mit Sonnenaufgang, Sonnenuntergang, Tageslänge und verb
 ---
 
 ## `moon` – Mond
+
+Bei automatischer Sprachwahl zeigt das Mondelement die Phase, Beleuchtung und den nächsten Voll- oder Neumond für französische Home-Assistant-Profile auf Französisch an.
 
 Der Mond in seiner echten Phase mit Beleuchtung, Mondauf- / -untergang und dem nächsten Voll- / Neumond.
 
