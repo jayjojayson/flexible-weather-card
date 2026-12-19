@@ -47,6 +47,8 @@ A heading for the card: title plus date and time. Optionally shows the current w
 
 ## `current` – Current weather
 
+In automatic language mode, French Home Assistant profiles show weather conditions and the feels-like label in French.
+
 The big "now" element: temperature, condition, feels-like temperature, low / high of the day and a row of details (humidity, wind, rain probability).
 
 **Default size:** 6×3 · **Data:** weather entity or `sensors.temperature`; low / high from `sensors.temperature_min` / `temperature_max`, from the entities of a `minmax` element, otherwise from the forecast.
@@ -522,6 +524,8 @@ A small sun arc with sunrise, sunset, day length and remaining daylight. At nigh
 ---
 
 ## `moon`
+
+In automatic language mode, French Home Assistant profiles show the Moon element’s phase, illumination and next full or new moon in French.
 
 The moon in its real phase with illumination, moonrise / moonset and the next full / new moon.
 
