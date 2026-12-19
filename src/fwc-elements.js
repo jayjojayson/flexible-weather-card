@@ -4336,7 +4336,8 @@ const FWC_EL = (() => {
     .ch-now { position: absolute; top: 10%; bottom: 0; width: 0; border-left: 1.5px dashed var(--primary-text-color); opacity: .35; }
     .ch-x { position: relative; height: 16px; flex-shrink: 0; font-size: calc(10.5px * var(--fwc-scale, 1)); color: var(--secondary-text-color); }
     .ch-x span { position: absolute; transform: translateX(-50%); white-space: nowrap; top: 2px; }
-    .ch-x span:first-child { transform: translateX(-10%); }
+    .ch-x > span:first-child { transform: translateX(-10%); }
+    .ch-x > span:last-child:not(:first-child) { transform: translateX(-88%); }
     .ch-x .fh-sun { position: static; transform: none; top: auto; }
     .ch-x .fh-sun .ap { position: static; transform: none; font-size: .8em; margin-left: 2px; }
     @container (max-width: 360px) { .ch-x span.alt:not(.sun) { display: none; } }

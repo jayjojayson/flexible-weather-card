@@ -87,8 +87,18 @@
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 11px; font-weight: 500; font-size: 15px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
   .btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .btn:hover { text-decoration: none; filter: brightness(1.08); }
-  .hero-img { border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; line-height: 0; }
+  .hero-img { border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; line-height: 0; display: grid; cursor: zoom-in; }
   .hero-img img { display: block; width: 100%; height: auto; }
+  /* Bildwechsel auf der Startseite: alle Bilder liegen übereinander, das aktive wird eingeblendet */
+  .hero-img .slide { grid-area: 1 / 1; margin: 0; opacity: 0; transition: opacity .8s ease; }
+  .hero-img .slide.on { opacity: 1; }
+  .hero-nav { display: flex; align-items: center; gap: 12px; margin-top: 14px; min-height: 22px; }
+  .hero-dots { display: flex; gap: 7px; }
+  .hero-dots button { width: 9px; height: 9px; padding: 0; border-radius: 99px; border: 0; background: var(--line2); cursor: pointer; transition: width .3s, background .3s; }
+  .hero-dots button.on { width: 24px; background: var(--accent); }
+  .hero-dots button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .hero-cap { color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+  @media (prefers-reduced-motion: reduce) { .hero-img .slide, .hero-dots button { transition: none; } }
   .stats { display: flex; gap: 28px; margin-top: 28px; color: var(--muted); font-size: 14px; }
   .stats b { white-space: nowrap; display: block; color: var(--text); font-size: 22px; }
 
@@ -256,7 +266,7 @@
     </div>
     <div class="stats"><div><b>28</b>Wetterelemente</div><div><b>DE · EN</b>Sprachen</div><div><b>0 €</b>kein API-Schlüssel nötig</div></div>
   </div>
-  <div class="hero-img"><img class="v-dk" src="img/de/designer.png" alt="Der Layout-Designer der Flexible Weather Card"><img class="v-lt" src="img/de/light/designer.png" alt="Der Layout-Designer der Flexible Weather Card"></div>
+  <div class="hero-show" role="region" aria-roledescription="carousel" aria-label="Screenshots des Layout-Designers"><div class="hero-img"><figure class="slide on" data-cap="Wettermännchen (Frosch), Windsack und Stundenvorhersage mit Sonnenuntergang"><img class="v-dk" src="img/de/designer.png" alt="Der Layout-Designer mit Wettermännchen, Windsack, Luftfeuchte und Stundenvorhersage"><img class="v-lt" src="img/de/light/designer.png" alt="Der Layout-Designer mit Wettermännchen, Windsack, Luftfeuchte und Stundenvorhersage"></figure><figure class="slide" data-cap="3D-Wetterinsel, Tagesvorhersage als Diagramm, Sonnenkuppel und Mond" aria-hidden="true"><img class="v-dk" src="img/de/designer-island.png" alt="Der Layout-Designer mit 3D-Wetter, Tagesdiagramm, Sonnenstand und Mond" loading="lazy"><img class="v-lt" src="img/de/light/designer-island.png" alt="Der Layout-Designer mit 3D-Wetter, Tagesdiagramm, Sonnenstand und Mond" loading="lazy"></figure><figure class="slide" data-cap="Wetterszene, Messwerte, Verlauf mit Sonnenzeiten, Pollenflug" aria-hidden="true"><img class="v-dk" src="img/de/designer-dashboard.png" alt="Der Layout-Designer mit Wetterszene, Temperatur, Luftdruck, UV, Verlauf, Sonnenzeiten und Pollenflug" loading="lazy"><img class="v-lt" src="img/de/light/designer-dashboard.png" alt="Der Layout-Designer mit Wetterszene, Temperatur, Luftdruck, UV, Verlauf, Sonnenzeiten und Pollenflug" loading="lazy"></figure></div><div class="hero-nav"><div class="hero-dots"><button type="button" aria-label="Screenshot zeigen 1" class="on" aria-current="true"></button><button type="button" aria-label="Screenshot zeigen 2"></button><button type="button" aria-label="Screenshot zeigen 3"></button></div><span class="hero-cap" aria-live="polite">Wettermännchen (Frosch), Windsack und Stundenvorhersage mit Sonnenuntergang</span></div></div>
 </section>
 
 <section class="page" id="features">
@@ -1602,6 +1612,30 @@
   document.querySelectorAll('.shots img').forEach((i) => i.addEventListener('click', () => { lbi.src = i.src; lbi.alt = i.alt; lb.classList.add('open'); }));
   lb.addEventListener('click', () => lb.classList.remove('open'));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  // Bildwechsel auf der Startseite (alle 5 s; Pause bei Maus/Fokus und bei „reduzierter Bewegung“)
+  const show = document.querySelector('.hero-show');
+  if (show) {
+    const slides = [...show.querySelectorAll('.slide')], dots = [...show.querySelectorAll('.hero-dots button')], cap = show.querySelector('.hero-cap');
+    let cur = 0, timer = null, hold = false;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const go = (i) => {
+      cur = (i + slides.length) % slides.length;
+      slides.forEach((s, k) => { s.classList.toggle('on', k === cur); s.setAttribute('aria-hidden', k === cur ? 'false' : 'true'); });
+      dots.forEach((d, k) => { d.classList.toggle('on', k === cur); if (k === cur) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+      cap.textContent = slides[cur].dataset.cap;
+    };
+    const start = () => { clearInterval(timer); if (!still && !hold) timer = setInterval(() => { if (!document.hidden) go(cur + 1); }, 5000); };
+    dots.forEach((d, k) => d.addEventListener('click', () => { go(k); start(); }));
+    show.addEventListener('mouseenter', () => { hold = true; clearInterval(timer); });
+    show.addEventListener('mouseleave', () => { hold = false; start(); });
+    show.addEventListener('focusin', () => { hold = true; clearInterval(timer); });
+    show.addEventListener('focusout', () => { hold = false; start(); });
+    show.querySelector('.hero-img').addEventListener('click', () => {
+      const img = [...slides[cur].querySelectorAll('img')].find(i => i.offsetParent !== null) || slides[cur].querySelector('img');
+      lbi.src = img.currentSrc || img.src; lbi.alt = img.alt; lb.classList.add('open');
+    });
+    start();
+  }
   // Menü auf dem Handy schließen
   document.querySelectorAll('.nav a').forEach((a) => a.addEventListener('click', () => document.body.classList.remove('nav-open')));
   // Suche: Navigation und Elemente filtern
