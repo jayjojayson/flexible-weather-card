@@ -1506,7 +1506,7 @@ const FWC_EL = (() => {
       chip('mdi:sun-wireless-outline', ctx.t('el.uv'), ctx.f.num(uvv, uvv < 10 ? 1 : 0), '', ctx.t('uv')[ci], U.uvColor(uvv));
     }
     if (el.show_sun !== false && m.sun && m.sun.rise && m.sun.set) {
-      const lab = String(m.lang || '').startsWith('de') ? 'Sonne' : 'Sun';
+      const lab = ctx.t('w3d_sun');
       chips.push(html`<div class="w3d-chip" style="--c:#ffcf70;--ll:${L(lab) + 2.6};--len:8.5;--sl:0"><div class="w3d-cl-h"><ha-icon icon="mdi:weather-sunset"></ha-icon><span>${lab}</span></div>
         <div class="w3d-cv sm"><ha-icon icon="mdi:arrow-up-thin"></ha-icon><b>${ctx.f.time(m.sun.rise)}</b></div>
         <div class="w3d-cv sm"><ha-icon icon="mdi:arrow-down-thin"></ha-icon><b>${ctx.f.time(m.sun.set)}</b></div></div>`);
@@ -1588,7 +1588,7 @@ const FWC_EL = (() => {
       F.bool('show_visibility', 'f.w3d_visibility', false),
       F.bool('show_dew_point', 'f.w3d_dew', false),
       F.bool('show_clouds', 'f.w3d_clouds', false),
-      F.bool('animated', 'f.animated', true),
+      F.bool('animated', 'f.animation', true),
     ],
     needs: (el) => ({
       condition: true, daily: true,
@@ -1635,7 +1635,7 @@ const FWC_EL = (() => {
       F.bool('show_visibility', 'f.w3d_visibility', false),
       F.bool('show_dew_point', 'f.w3d_dew', false),
       F.bool('show_clouds', 'f.w3d_clouds', false),
-      F.bool('animated', 'f.animated', true),
+      F.bool('animated', 'f.animation', true),
     ],
     needs: (el) => {
       const n = TYPES.weather3d.needs(el);
@@ -2044,18 +2044,69 @@ const FWC_EL = (() => {
   };
 
   /* --- Sichtweite ---------------------------------------------------------------------------- */
+  // Sichtweite als Entfernungsskala: Wahrzeichen in echter Entfernung (logarithmisch 50 m – 60 km). Was in Sichtweite liegt,
+  // leuchtet in der Farbe der Einstufung, dahinter verschwinden die Wahrzeichen unscharf im Dunst.
+  const VIS_COLORS = ['#e5484d', '#f76b15', '#ffa94d', '#f5c542', '#7bc96f', '#2fbfc9', '#4c9eff'];
+  const VIS_MIN = 0.05, VIS_MAX = 60;
+  const visPos = k => U.clamp(Math.log(k / VIS_MIN) / Math.log(VIS_MAX / VIS_MIN), 0, 1) * 100;
+  // [Entfernung km, Höhe in % der Szene, viewBox, Pfad]
+  const VIS_MARKS = [
+    [0.1, 30, '0 0 10 24', 'M5 0a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 1 1 0-5.2zM2.2 7h5.6l1.4 8h-2l-.6 9h-3.2l-.6-9h-2z'],
+    [0.35, 36, '0 0 24 20', 'M1 10L12 1l11 9h-2.4v10H3.4V10zM9 20v-6h6v6zM17 4.2h2.6v4.4L17 6.5z'],
+    [0.8, 50, '0 0 16 26', 'M8 0l6 9h-3l5 8h-4l4 6H9.2v3H6.8v-3H0l4-6H0l5-8H2z'],
+    [2, 82, '0 0 22 40', 'M9 0h1v4h2.2v1H10v3l4 8v24H5V16l4-8V5H6.8V4H9zM14 25l8 5v10h-8z'],
+    [5, 96, '0 0 30 44', 'M14.2 12h1.6l1.2 32h-4z'],
+    [14, 42, '0 0 60 18', 'M0 18C8 9 14 5 22 6s14 8 20 7 12-6 18-2v7z'],
+    [35, 66, '0 0 64 30', 'M0 30L16 8l6 6 10-14 12 16 6-5 14 19zM28.4 5L32 0l3.6 4.9-2.2-.9-1.6 1.6L30.2 4zM13.5 11.4L16 8l2.2 3.1-1.4-.4-1 1z'],
+  ];
+  const visScale = (el, ctx, vis, km, ci, anim) => {
+    const c = VIS_COLORS[ci], p = visPos(km);
+    const metric = !/^(mi|ft|yd)$/i.test(vis.u || 'km');
+    const ticks = metric ? [[0.1, '100 m'], [1, '1 km'], [10, '10 km']] : [[0.1609, '0.1 mi'], [1.609, '1 mi'], [16.09, '10 mi']];
+    const marks = VIS_MARKS.map(([d, h, vb, path], i) => {
+      const seen = km >= d;
+      // hinter der Sichtgrenze: je weiter weg, desto blasser und unschärfer
+      const q = seen ? 1 : U.clamp(Math.pow(km / d, 0.8), 0, 1);
+      const turbine = i === 4 ? `<g class="vsc-rot${anim && seen ? ' spin' : ''}" style="transform-origin:15px 12px"><path d="M15 12l-1.2-11.5a1.2 1.2 0 0 1 2.4 0zM15 12l10.6 4.6a1.2 1.2 0 0 1-1.2 2.1zM15 12l-9.4 6.9a1.2 1.2 0 0 1-1.2-2.1z"/><circle cx="15" cy="12" r="1.6"/></g>` : '';
+      return `<svg class="vsc-lm${seen ? ' seen' : ''}" viewBox="${vb}" preserveAspectRatio="xMidYMax meet" style="left:${n1(visPos(d))}%;height:${h}%;${seen ? '' : `opacity:${n1(0.1 + 0.4 * q)};filter:blur(${n1(2.2 * (1 - q))}px)`}" aria-hidden="true"><path d="${path}"/>${turbine}</svg>`;
+    }).join('');
+    return html`<div class="vsc${anim ? ' anim' : ''}" style="--vc:${c};--p:${n1(p)}%">
+      <div class="vis-txt">
+        ${el.show_title !== false ? html`<div class="vis-lbl"><ha-icon icon="mdi:eye-outline"></ha-icon>${el.title || ctx.t('metric.visibility')}</div>` : ''}
+        <div class="vis-val">${ctx.f.num(vis.v, vis.v < 10 ? 1 : 0)}<span class="u">${vis.u}</span></div>
+        ${el.show_label !== false ? html`<div class="vis-cat vsc-cat">${ctx.t('visibility')[ci]}</div>` : ''}
+      </div>
+      <div class="vsc-scene">
+        <div class="vsc-lit"></div>
+        ${raw(marks)}
+        <div class="vsc-fog"></div>
+        <div class="vsc-mk"><i></i></div>
+        <div class="vsc-ground"></div>
+        <div class="vsc-ticks">${ticks.map(([d, l]) => html`<span class="vsc-tk" style="left:${n1(visPos(d))}%">${l}</span>`)}</div>
+      </div>
+    </div>`;
+  };
+
   TYPES.visibility = {
     group: 'measure', icon: 'mdi:eye-outline', w: 3, h: 2, minW: 2, minH: 1, accent: 'var(--blue-grey-color, #607d8b)', titled: false, ownTitle: true,
-    fields: [F.entity('entity', 'f.vis_entity', { domain: ['sensor', 'input_number'], device_class: 'distance', inherit: fromSensors('visibility') }), F.bool('show_label', 'f.show_label', true)],
+    fields: [
+      F.entity('entity', 'f.vis_entity', { domain: ['sensor', 'input_number'], device_class: 'distance', inherit: fromSensors('visibility') }),
+      F.select('view', 'f.vis_view', ['scale', 'landscape'], 'scale'),
+      F.bool('show_label', 'f.show_label', true),
+      F.bool('animated', 'f.animation', true),
+    ],
     needs: () => ({ fields: { visibility: 1 } }),
     entity: (el, m) => el.entity || (m.cur.visibility || {}).e,
     render(el, m, ctx) {
       const vis = valOf(ctx, el, m, 'visibility');
       if (!vis) return noData(ctx, 'mdi:eye-off-outline');
       const km = U.lenToKm(vis.v, vis.u || 'km');
+      const ci = km < 0.2 ? 0 : km < 1 ? 1 : km < 4 ? 2 : km < 10 ? 3 : km < 20 ? 4 : km < 40 ? 5 : 6;
+      // Animation: global (Card) und je Element abschaltbar
+      const anim = ctx.anim && el.animated !== false;
+      if (el.view !== 'landscape') return visScale(el, ctx, vis, km, ci, anim);
       const f = (dist) => U.clamp(km / dist, 0.04, 1);
       const layer = (dist, d, op) => `<path d="${d}" fill="currentColor" fill-opacity="${n1(op * f(dist))}"/>`;
-      const ci = km < 0.2 ? 0 : km < 1 ? 1 : km < 4 ? 2 : km < 10 ? 3 : km < 20 ? 4 : km < 40 ? 5 : 6;
       const haze = U.clamp(1 - km / 10, 0, 0.85);
       const svg = `<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMax slice" class="vis-svg" aria-hidden="true">
         <defs><linearGradient id="fwc-vis-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64b5f6" stop-opacity=".16"/><stop offset="1" stop-color="#64b5f6" stop-opacity="0"/></linearGradient>
@@ -2066,7 +2117,7 @@ const FWC_EL = (() => {
         ${layer(8, 'M0 65 Q40 53 80 62 T150 60 T200 62 V80 H0 Z', 0.2)}
         ${layer(2, 'M0 73 Q50 64 100 71 T200 69 V80 H0 Z', 0.28)}
         <g fill="currentColor" fill-opacity="${n1(0.4 * f(1.5))}"><path d="M166 70 l5 -12 l5 12 Z"/><rect x="170" y="70" width="2" height="3"/><path d="M180 71 l4 -9 l4 9 Z"/><rect x="183" y="71" width="2" height="2.5"/></g>
-        <rect y="26" width="200" height="54" fill="url(#fwc-vis-haze)" opacity="${n1(haze)}" class="${ctx.anim ? 'fwc-a-haze' : ''}"/>
+        <rect y="26" width="200" height="54" fill="url(#fwc-vis-haze)" opacity="${n1(haze)}" class="${anim ? 'fwc-a-haze' : ''}"/>
       </svg>`;
       return html`<div class="vis">
         ${raw(svg, 'vis-gfx')}
@@ -3054,12 +3105,14 @@ const FWC_EL = (() => {
     const comp = ctx.t('compass');
     const N = v => ctx.f.num(v, 0);
     const adj = c => T.adj[c] || condText(ctx, c).toLowerCase();
+    // Jeder Satz beginnt groß – auch wenn er mit einem kleingeschriebenen Wort beginnt (z. B. französische Wochentage)
+    const cap = s => String(s).charAt(0).toLocaleUpperCase(ctx.lang) + String(s).slice(1);
     const shortText = (d, i) => {
       const parts = [];
       parts.push(`${condText(ctx, d.cond)}, ${ctx.t('w.r_temp', { lo: N(d.low), hi: N(d.temp) }).replace(' °', '°')}`);
       if (U.isNum(d.pop) && d.pop >= 10) parts.push(`${ctx.t('w.r_rain', { p: Math.round(d.pop) })}${d.precip > 0 ? ` (${ctx.t('w.r_rain_mm', { mm: ctx.f.num(d.precip, 1) })})` : ''}`);
       if (U.isNum(d.wind)) parts.push(ctx.t('w.r_wind', { d: U.isNum(d.bearing) ? comp[Math.round(d.bearing / 22.5) % 16] : '–', v: `${N(d.wind)} ${m.units.wind}` }));
-      let txt = `${parts.join('. ').replace(/^./, c => c.toUpperCase())}.`;
+      let txt = `${parts.map(cap).join('. ')}.`;
       if (i === 0 && m.cur.temperature) txt = `${ctx.t('w.r_now', { t: `${ctx.f.num(m.cur.temperature.v, 1)} ${m.cur.temperature.u}`, c: condText(ctx, m.condition) })} ${txt}`;
       return txt;
     };
@@ -3117,7 +3170,7 @@ const FWC_EL = (() => {
       res = res.concat(extra.slice(0, Math.max(0, room)), tail);
       const fill = extra.slice(Math.max(0, room));
       while (res.length < 5 && fill.length) res.splice(res.length - tail.length, 0, fill.shift());
-      return res.slice(0, 7).join(' ');
+      return res.slice(0, 7).map(cap).join(' ');
     };
     return {
       title: '', issued: ctx.t('w.report_auto'), headline: m.daily[0] ? condText(ctx, m.daily[0].cond) : '', sections: [], signature: '',
@@ -3338,7 +3391,7 @@ const FWC_EL = (() => {
       { ...F.bool('show_condition', 'f.show_condition', true), visible: el => el.show_temp !== false },
       F.bool('show_values', 'f.earth_values', false),
       F.select('quality', 'f.earth_quality', ['low', 'normal', 'high'], 'normal'),
-      F.bool('animated', 'f.animated', true),
+      F.bool('animated', 'f.animation', true),
     ],
     needs: el => ({
       condition: el.show_temp !== false,
@@ -4086,6 +4139,47 @@ const FWC_EL = (() => {
     .t-visibility .fwc-body { margin: -10px -12px; }
     .t-visibility.style-none .fwc-body { margin: 0; }
     .vis { position: relative; height: 100%; }
+    /* Sichtweite als Entfernungsskala */
+    .vsc { position: relative; height: 100%; overflow: hidden; container-type: size;
+      background: radial-gradient(120% 90% at var(--p) 100%, color-mix(in srgb, var(--vc) 14%, transparent), transparent 70%); }
+    .vsc .vis-val { color: var(--primary-text-color); }
+    .vsc-cat { color: color-mix(in srgb, var(--vc) 72%, var(--primary-text-color)) !important; font-weight: 600; }
+    .vsc-scene { position: absolute; left: 14px; right: 14px; bottom: 20px; height: clamp(28px, 40cqh, 62px); }
+    .vsc-lm { position: absolute; bottom: 0; transform: translateX(-50%); overflow: visible; fill: var(--secondary-text-color); transition: opacity .6s, filter .6s; }
+    .vsc-lm.seen { fill: color-mix(in srgb, var(--vc) 72%, var(--primary-text-color)); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--vc) 45%, transparent)); }
+    .vsc-rot.spin { animation: fwc-vsc-spin 6s linear infinite; }
+    @keyframes fwc-vsc-spin { to { transform: rotate(360deg); } }
+    /* beleuchteter Bereich bis zur Sichtgrenze */
+    .vsc-lit { position: absolute; left: -14px; bottom: 0; width: calc(var(--p) + 14px); height: 115%;
+      background: linear-gradient(to top, color-mix(in srgb, var(--vc) 28%, transparent), transparent 85%);
+      -webkit-mask: linear-gradient(to right, transparent, #000 30%), linear-gradient(to top, #000 35%, transparent 95%); -webkit-mask-composite: source-in;
+      mask: linear-gradient(to right, transparent, #000 30%), linear-gradient(to top, #000 35%, transparent 95%); mask-composite: intersect; }
+    .vsc.anim .vsc-lit::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--vc) 30%, transparent) 50%, transparent 60%);
+      background-size: 250% 100%; animation: fwc-vsc-shine 5s ease-in-out infinite; }
+    @keyframes fwc-vsc-shine { from { background-position: 120% 0; } to { background-position: -20% 0; } }
+    /* Dunst hinter der Sichtgrenze */
+    .vsc-fog { position: absolute; left: var(--p); right: -14px; bottom: 0; height: 115%; pointer-events: none;
+      background: linear-gradient(to right, transparent, color-mix(in srgb, var(--secondary-text-color) 22%, transparent) 35%, color-mix(in srgb, var(--secondary-text-color) 34%, transparent));
+      -webkit-mask: linear-gradient(to top, #000 30%, transparent 95%); mask: linear-gradient(to top, #000 30%, transparent 95%); }
+    .vsc.anim .vsc-fog { background-size: 160% 100%; animation: fwc-vsc-fog 9s ease-in-out infinite alternate; }
+    @keyframes fwc-vsc-fog { from { background-position: 0 0; } to { background-position: 100% 0; } }
+    /* Sichtgrenze */
+    .vsc-mk { position: absolute; left: var(--p); bottom: 0; height: 108%; width: 2px; margin-left: -1px; border-radius: 2px;
+      background: linear-gradient(to top, var(--vc), transparent); box-shadow: 0 0 8px var(--vc); }
+    .vsc-mk i { position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--vc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vc) 30%, transparent); }
+    .vsc.anim .vsc-mk i { animation: fwc-vsc-pulse 2.4s ease-out infinite; }
+    @keyframes fwc-vsc-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--vc) 55%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+    .vsc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; --gr: color-mix(in srgb, var(--secondary-text-color) 35%, transparent);
+      background: linear-gradient(to right, var(--vc) var(--p), var(--gr) var(--p)); }
+    .vsc-ground::before, .vsc-ground::after { content: ''; position: absolute; top: 0; height: 2px; width: 14px; }
+    .vsc-ground::before { left: -14px; background: var(--vc); }
+    .vsc-ground::after { right: -14px; background: var(--gr); }
+    .vsc-ticks { position: absolute; left: 0; right: 0; bottom: -17px; height: 14px; }
+    .vsc-tk { position: absolute; transform: translateX(-50%); font-size: calc(10px * var(--fwc-scale, 1)); line-height: 14px; color: var(--secondary-text-color); white-space: nowrap; opacity: .85; }
+    .vsc-tk::before { content: ''; position: absolute; left: 50%; top: -5px; width: 1px; height: 4px; background: currentColor; opacity: .6; }
+    @container (max-height: 100px) { .vsc-scene { height: 38%; bottom: 14px; } .vsc-ticks { display: none; } }
+    @container (max-height: 64px) { .vsc-scene { left: 42%; height: 64%; bottom: 8px; } .vsc .vis-txt { height: 100%; justify-content: center; box-sizing: border-box; } }
+    @container (max-width: 220px) { .vsc-ticks { display: none; } .vsc-scene { bottom: 12px; height: clamp(24px, 30cqh, 44px); } }
     .vis-gfx svg, .vis-svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--primary-text-color); }
     .vis-txt { position: relative; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; }
     .vis-lbl { display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fwc-scale, 1)); font-weight: 500; color: var(--secondary-text-color); }

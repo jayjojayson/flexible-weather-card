@@ -366,14 +366,20 @@ A compass with the wind direction, speed in the middle, gusts and the Beaufort s
 
 ## `visibility`
 
-Visibility in km / mi, drawn as a landscape that fades into haze the shorter the visibility is.
+Visibility in km / mi.
+
+**Distance scale** (`view: scale`, default): landmarks at their real distance on a logarithmic scale from 50 m to 60 km – a person, a house, a tree, a church tower, a wind turbine, hills and mountains. Everything within the visibility lights up in the color of the rating (red in dense fog to blue in excellent visibility), a glowing marker shows the limit, and behind it the landmarks fade blurred into drifting haze. Colorful and easy to read even in fog.
+
+**Landscape** (`view: landscape`): the previous display – a landscape that fades into haze the shorter the visibility is.
 
 **Default size:** 3×2 · **Data:** weather entity, own sensor or Open-Meteo (many integrations don't provide it).
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `entity` | *(automatic)* | Own visibility sensor |
+| `view` | `scale` | `scale` (distance scale with landmarks) or `landscape` (landscape in the haze) |
 | `show_label` | `true` | Show the label |
+| `animated` | `true` | Animation (wind turbine, light and haze or drifting haze) |
 
 ---
 

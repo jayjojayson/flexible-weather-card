@@ -16,7 +16,7 @@ Die **Flexible Weather Card** ist eine frei gestaltbare Wetter-Card für Home As
 
 Die Card nutzt die Wetter-Integrationen, die du in Home Assistant schon hast (z. B. DWD, Met.no, OpenWeatherMap, Sonne, Mond, DWD-Wetterwarnungen, Meteoalarm). Fehlt etwas, kann sie die Daten stattdessen aus dem Internet laden (Open-Meteo für das Wetter, Bright Sky für DWD-Warnungen) – oder sie berechnet sie (Sonnen- und Mondstand).
 
-Deutsch und Englisch sind enthalten, Französisch ist in Arbeit – siehe [Übersetzungen](#übersetzungen).
+Deutsch, Englisch und Französisch sind enthalten – siehe [Übersetzungen](#übersetzungen).
 
 Wenn dir die Card gefällt, freue ich mich über einen Stern ⭐. 🤗
 
@@ -24,7 +24,8 @@ Wenn dir die Card gefällt, freue ich mich über einen Stern ⭐. 🤗
 
 ### ✨ Neu in v2.6
 - **Übersetzungen in eigenen Dateien** – alle Texte stehen jetzt in einer JSON-Datei pro Sprache ([`src/translations/`](../src/translations/)), so kann jeder die Card übersetzen, ohne den Code anzufassen. Fehlende Texte kommen automatisch aus dem Englischen.
-- **Französisch** (begonnen von [@jmbrenot](https://github.com/jmbrenot)) – Wetterzustände, *Aktuelles Wetter* und *Mond* auf Französisch; weitere Texte sind willkommen
+- **Französisch** – vollständige französische Übersetzung von [@jmbrenot](https://github.com/jmbrenot)
+- **Sichtweite als Entfernungsskala** – Wahrzeichen in echter Entfernung leuchten in der Farbe der Einstufung, hinter der Sichtgrenze verschwinden sie im Dunst – die neue Standardansicht (die bisherige Landschaft: `view: landscape`)
 - **Sprachauswahl** im Card-Editor zeigt alle vorhandenen Sprachen automatisch
 
 ### ✨ Neu in v2.5
@@ -83,7 +84,7 @@ Alles im Detail: [CHANGELOG.de.md](CHANGELOG.de.md)
   </tr>
   <tr>
     <td><img width="100%" src="../images/hourly-sun.png" alt="Stundenvorhersage mit Sonnenauf- und -untergang"><br><sub><b>Stundenvorhersage</b> mit Sonnenauf- und -untergang – die Uhrzeit ersetzt die nächstliegende Stunde</sub></td>
-    <td width="50%"></td>
+    <td width="50%"><img width="100%" src="../images/visibility-scale.png" alt="Sichtweite als Entfernungsskala"><br><sub><b>Sichtweite als Entfernungsskala</b> – Wahrzeichen leuchten bis zur Sichtgrenze, dahinter verschwinden sie im Dunst</sub></td>
   </tr>
 </table>
 
@@ -265,7 +266,7 @@ Die Card besteht aus **28 Elementen**. Jedes Element ist ausführlich erklärt �
 | Messwerte | [`humidity`](elements.de.md#humidity--luftfeuchte) | Luftfeuchte | Ringanzeige, Einstufung, Taupunkt |
 | Messwerte | [`pressure`](elements.de.md#pressure--luftdruck) | Luftdruck | Anzeige mit farbigen Zonen |
 | Messwerte | [`wind`](elements.de.md#wind--windkompass) | Windkompass | Richtung, Geschwindigkeit, Böen, Beaufort – als Kompass oder Windsack |
-| Messwerte | [`visibility`](elements.de.md#visibility--sichtweite) | Sichtweite | Landschaft, die im Dunst verschwindet |
+| Messwerte | [`visibility`](elements.de.md#visibility--sichtweite) | Sichtweite | Entfernungsskala mit Wahrzeichen – oder Landschaft, die im Dunst verschwindet |
 | Messwerte | [`precipitation`](elements.de.md#precipitation--niederschlag) | Niederschlag | Regenmesser, Wahrscheinlichkeit, Stundenbalken |
 | Messwerte | [`uv`](elements.de.md#uv--uv-index) | UV-Index | Wert, Skala, Schutzhinweis |
 | Messwerte | [`solar`](elements.de.md#solar--solarstrahlung) | Solarstrahlung | W/m², Tageskurve, Tagessumme |
@@ -479,13 +480,13 @@ Die Gestaltung nutzt [UI eXtension (UIX)](https://uix.lf.technology/) – den Na
 
 ## Übersetzungen
 
-Die Card gibt es auf **Deutsch** und **Englisch**, **Französisch** ist in Arbeit. Alle Texte stehen in einer JSON-Datei pro Sprache in [`src/translations/`](../src/translations/) – was in einer Sprache fehlt, kommt automatisch aus dem Englischen. `node build.js --missing fr` listet die noch fehlenden Texte auf, und die [Anleitung zum Übersetzen](../src/translations/README.md) erklärt, wie du eine Sprache verbesserst oder eine neue hinzufügst. Pull Requests sind herzlich willkommen!
+Die Card gibt es auf **Deutsch**, **Englisch** und **Französisch**. Alle Texte stehen in einer JSON-Datei pro Sprache in [`src/translations/`](../src/translations/) – was in einer Sprache fehlt, kommt automatisch aus dem Englischen. `node build.js --missing fr` listet die noch fehlenden Texte auf, und die [Anleitung zum Übersetzen](../src/translations/README.md) erklärt, wie du eine Sprache verbesserst oder eine neue hinzufügst. Pull Requests sind herzlich willkommen!
 
 | Sprache | Datei | Mitwirkende |
 | --- | --- | --- |
 | English | `en.json` | [@jayjojayson](https://github.com/jayjojayson) |
 | Deutsch | `de.json` | [@jayjojayson](https://github.com/jayjojayson) |
-| Français | `fr.json` (in Arbeit) | [@jmbrenot](https://github.com/jmbrenot) |
+| Français | `fr.json` | [@jmbrenot](https://github.com/jmbrenot) |
 
 ---
 

@@ -4,12 +4,18 @@
 
 ## v2.6
 
+### Elemente
+- *Sichtweite*: zweite Darstellung **Entfernungsskala** (`view: scale`) – Wahrzeichen in ihrer echten Entfernung auf einer logarithmischen Skala von 50 m bis 60 km (Person, Haus, Baum, Kirchturm, Windrad, Hügel, Berge). Alles in Sichtweite leuchtet in der Farbe der Einstufung, von Rot bei dichtem Nebel bis Blau bei ausgezeichneter Sicht; eine leuchtende Markierung zeigt die Grenze, dahinter verschwinden die Wahrzeichen unscharf im treibenden Dunst. Die Entfernungsskala ist die **neue Standardansicht**; die bisherige Landschaft gibt es weiter als `view: landscape`. Neuer Schalter **Animation** (`animated`), um die Animation des Elements abzuschalten.
+- Designer: Optionen mit bis zu drei Möglichkeiten (z. B. *Darstellung*) erscheinen immer als Knöpfe statt als Klappliste – lange Beschriftungen brechen um. Der Schalter für die Animation von *3D Wetter*, *Wettermännchen*, *3D Erde* und *Sichtweite* heißt jetzt *Animation* statt *Animiertes Symbol*.
+
 ### Übersetzungen
 - **Alle Texte in eigenen Dateien:** Die Texte der Card, des Card-Editors, des Layout-Designers und des automatischen Wetterberichts stehen nicht mehr im Code, sondern in einer JSON-Datei pro Sprache – `src/translations/en.json`, `de.json`, `fr.json`. Englisch ist die vollständige Vorlage; was in einer Sprache fehlt oder leer ist, kommt automatisch aus dem Englischen, eine Übersetzung kann also Schritt für Schritt wachsen. `build.js` prüft die Dateien, zeigt, wie vollständig jede Sprache ist, und schreibt sie ins Bundle; `node build.js --missing <code>` listet die fehlenden Texte einer Sprache auf. Eine [Anleitung zum Übersetzen](../src/translations/README.md) erklärt, wie man eine Sprache verbessert oder eine neue hinzufügt.
-- **Französisch** – erste französische Texte von [@jmbrenot](https://github.com/jmbrenot) (Pull Request #2): Wetterzustände, *Aktuelles Wetter* (inkl. *gefühlt*) und das Element *Mond* (Phasen, Beleuchtung, nächster Voll- / Neumond). Alle anderen Texte sind noch Englisch und können in `fr.json` übersetzt werden.
+- **Französisch** – vollständige französische Übersetzung von [@jmbrenot](https://github.com/jmbrenot): erste Texte für Wetterzustände, *Aktuelles Wetter* und *Mond* (Pull Request #2), danach alle Texte der Card, des Card-Editors, des Layout-Designers und des Wetterberichts (Pull Request #3).
 - **Sprachauswahl:** Der Card-Editor zeigt jetzt alle vorhandenen Sprachen automatisch (vorher nur Deutsch und Englisch). Mit *Wie Home Assistant* nutzt die Card die Sprache des HA-Profils, wenn es dafür eine Übersetzung gibt.
 - *Wetterbericht*: Der erzeugte Bericht baut seine Sätze jetzt aus Textvorlagen mit Platzhaltern (`card.report_text`) statt aus Code, so lässt er sich wie alles andere übersetzen. Die Texte auf Deutsch und Englisch sind unverändert.
 - DWD-Warnungen online (Bright Sky): In anderen Sprachen als Deutsch wird der englische Warntext genutzt.
+- *Wetterbericht*: Jeder Satz beginnt jetzt mit einem Großbuchstaben – auch wenn er mit einem kleingeschriebenen Wort anfängt, z. B. französischen Wochentagen, oder im Kurzbericht (*Chance of rain …*, *Wind from …*).
+- *3D Wetter*: Die Wertekarte für Sonnenauf- / -untergang hieß immer *Sun* / *Sonne* – sie wird jetzt wie alle anderen Texte übersetzt (z. B. *Soleil*).
 
 ## v2.5
 

@@ -561,7 +561,8 @@ const FWC_F_I18N = fwcSection('fields');
               <button class="more-btn" title=${this._f('f.add_value')} aria-label=${this._f('f.add_value')} @click=${add}><ha-icon icon="mdi:plus"></ha-icon></button>
             </div></div>`;
           }
-          if (opts.length <= 4 && opts.every(o => String(o[1]).length < 14)) return html`<div class="field"><span>${label}</span>${this._seg(opts, cur, v => set(v), true)}</div>`;
+          // Ansichten und kurze Auswahlen als Knopfleiste: bis 3 Möglichkeiten immer (lange Texte brechen um), bei 4 nur mit kurzen Texten
+          if (opts.length <= 3 || (opts.length <= 4 && opts.every(o => String(o[1]).length < 14))) return html`<div class="field"><span>${label}</span>${this._seg(opts, cur, v => set(v), true)}</div>`;
           return html`<div class="field"><span>${label}</span><select @change=${e => set(e.target.value)}>${opts.map(([v, l]) => html`<option value=${v} ?selected=${v === cur}>${l}</option>`)}</select></div>`;
         }
         case 'values': {
@@ -862,7 +863,7 @@ const FWC_F_I18N = fwcSection('fields');
         .seg button + button { border-left: 1px solid var(--ed-line); }
         .seg button.on { background: color-mix(in srgb, var(--ed-accent) 18%, transparent); color: var(--ed-accent); font-weight: 600; }
         .seg.small { display: flex; }
-        .seg.small button { padding: 6px 8px; flex: 1; justify-content: center; font-size: 12.5px; }
+        .seg.small button { padding: 6px 8px; flex: 1 1 0; min-width: 0; justify-content: center; font-size: 12.5px; white-space: normal; text-align: center; line-height: 1.25; }
         .width-seg button { padding: 6px 9px; font-size: 12px; }
         .width-seg button span { font-variant-numeric: tabular-nums; }
         .zoom-seg button { padding: 6px 8px; font-size: 12px; }

@@ -16,7 +16,7 @@ The **Flexible Weather Card** is a freely designable weather card for Home Assis
 
 The card uses the weather integrations you already have in Home Assistant (e.g. DWD, Met.no, OpenWeatherMap, sun, moon, DWD weather warnings, Meteoalarm). If something is missing, it can load the data from the internet instead (Open-Meteo for weather, Bright Sky for DWD warnings) – or calculate it (sun and moon position).
 
-German and English are included, French is in progress – see [Translations](#translations).
+German, English and French are included – see [Translations](#translations).
 
 If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
@@ -24,7 +24,8 @@ If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
 ### ✨ New in v2.6
 - **Translations in their own files** – all texts are now in one JSON file per language ([`src/translations/`](src/translations/)), so everyone can translate the card without touching the code. Missing texts are taken from English automatically.
-- **French** (started by [@jmbrenot](https://github.com/jmbrenot)) – conditions, *Current weather* and *Moon* in French; more texts are welcome
+- **French** – complete French translation by [@jmbrenot](https://github.com/jmbrenot)
+- **Visibility as a distance scale** – landmarks at their real distance light up in the color of the rating, behind the visibility limit they fade into the haze – the new default display (the previous landscape: `view: landscape`)
 - **Language selection** in the card editor lists every available language automatically
 
 ### ✨ New in v2.5
@@ -83,7 +84,7 @@ Everything in detail: [CHANGELOG.md](CHANGELOG.md)
   </tr>
   <tr>
     <td><img width="100%" src="images/hourly-sun.png" alt="Hourly forecast with sunrise and sunset"><br><sub><b>Hourly forecast</b> with sunrise and sunset – the time takes the place of the nearest hour</sub></td>
-    <td width="50%"></td>
+    <td width="50%"><img width="100%" src="images/visibility-scale.png" alt="Visibility as a distance scale"><br><sub><b>Visibility as a distance scale</b> – landmarks light up up to the visibility limit, behind it they fade into the haze</sub></td>
   </tr>
 </table>
 
@@ -265,7 +266,7 @@ The card consists of **28 elements**. Each element is explained in detail – wi
 | Measurements | [`humidity`](docs/elements.md#humidity) | Humidity | Ring gauge, rating, dew point |
 | Measurements | [`pressure`](docs/elements.md#pressure--air-pressure) | Air pressure | Gauge with colored zones |
 | Measurements | [`wind`](docs/elements.md#wind--wind-compass) | Wind compass | Direction, speed, gusts, Beaufort – as a compass or a windsock |
-| Measurements | [`visibility`](docs/elements.md#visibility) | Visibility | Landscape that fades into haze |
+| Measurements | [`visibility`](docs/elements.md#visibility) | Visibility | Distance scale with landmarks – or a landscape that fades into haze |
 | Measurements | [`precipitation`](docs/elements.md#precipitation) | Precipitation | Rain gauge, probability, hourly bars |
 | Measurements | [`uv`](docs/elements.md#uv--uv-index) | UV index | Value, scale, protection hint |
 | Measurements | [`solar`](docs/elements.md#solar--solar-radiation) | Solar radiation | W/m², curve of the day, day total |
@@ -479,13 +480,13 @@ Styling uses [UI eXtension (UIX)](https://uix.lf.technology/) – the successor 
 
 ## Translations
 
-The card is available in **German** and **English**, **French** is in progress. All texts live in one JSON file per language in [`src/translations/`](src/translations/) – texts that are missing in a language are taken from English automatically. `node build.js --missing fr` lists what is still missing, and the [translation guide](src/translations/README.md) explains how to improve a language or add a new one. Pull requests are very welcome!
+The card is available in **German**, **English** and **French**. All texts live in one JSON file per language in [`src/translations/`](src/translations/) – texts that are missing in a language are taken from English automatically. `node build.js --missing fr` lists what is still missing, and the [translation guide](src/translations/README.md) explains how to improve a language or add a new one. Pull requests are very welcome!
 
 | Language | File | Contributors |
 | --- | --- | --- |
 | English | `en.json` | [@jayjojayson](https://github.com/jayjojayson) |
 | Deutsch | `de.json` | [@jayjojayson](https://github.com/jayjojayson) |
-| Français | `fr.json` (in progress) | [@jmbrenot](https://github.com/jmbrenot) |
+| Français | `fr.json` | [@jmbrenot](https://github.com/jmbrenot) |
 
 ---
 

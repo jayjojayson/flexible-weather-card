@@ -3,11 +3,11 @@
 Jeder Baustein der Card ist ein **Element**. Du platzierst Elemente im [Layout-Designer](../README.md#the-layout-designer) (oder in YAML unter `elements:`). Diese Seite erklärt, was jedes Element zeigt, woher seine Daten kommen und welche Optionen es hat.
 
 - [Optionen aller Elemente](#optionen-aller-elemente)
-- **Aktuell:** [Titel & Datum](#header) · [Aktuelles Wetter](#current) · [3D Wetter](#weather3d) · [Wettermännchen](#weatherman) · [3D Erde](#earth) · [Wetterwarnungen](#warnings)
-- **Messwerte:** [Temperatur](#temperature) · [Min / Max heute](#minmax) · [Luftfeuchte](#humidity) · [Luftdruck](#pressure) · [Windkompass](#wind) · [Sichtweite](#visibility) · [Niederschlag](#precipitation) · [UV-Index](#uv) · [Solarstrahlung](#solar) · [Pollenflug](#pollen) · [Wetterbericht](#report) · [Messwert](#value)
-- **Sonne & Mond:** [Sonnenstand 3D](#sun) · [Sonnenauf- & -untergang](#sun_times) · [Mond](#moon)
-- **Vorhersage:** [Tagesvorhersage](#forecast_daily) · [Stundenvorhersage](#forecast_hourly) · [Temp.- & Luftfeuchteverlauf](#chart) · [Regenradar](#radar)
-- **Sonstiges:** [Entität](#sensor) · [Bild / iFrame](#image) · [HA-Karte](#card)
+- **Aktuell:** [Titel & Datum](#header--titel--datum) · [Aktuelles Wetter](#current--aktuelles-wetter) · [3D Wetter](#weather3d--3d-wetter) · [Wettermännchen](#weatherman--wettermännchen) · [3D Erde](#earth--3d-erde) · [Wetterwarnungen](#warnings--wetterwarnungen)
+- **Messwerte:** [Temperatur](#temperature--temperatur) · [Min / Max heute](#minmax--min--max-heute) · [Luftfeuchte](#humidity--luftfeuchte) · [Luftdruck](#pressure--luftdruck) · [Windkompass](#wind--windkompass) · [Sichtweite](#visibility--sichtweite) · [Niederschlag](#precipitation--niederschlag) · [UV-Index](#uv--uv-index) · [Solarstrahlung](#solar--solarstrahlung) · [Pollenflug](#pollen--pollenflug) · [Wetterbericht](#report--wetterbericht) · [Messwert](#value--messwert)
+- **Sonne & Mond:** [Sonnenstand 3D](#sun--sonnenstand-3d) · [Sonnenauf- & -untergang](#sun_times--sonnenauf----untergang) · [Mond](#moon--mond)
+- **Vorhersage:** [Tagesvorhersage](#forecast_daily--tagesvorhersage) · [Stundenvorhersage](#forecast_hourly--stundenvorhersage) · [Temp.- & Luftfeuchteverlauf](#chart--temp---luftfeuchteverlauf) · [Regenradar](#radar--regenradar)
+- **Sonstiges:** [Entität](#sensor--entität) · [Bild / iFrame](#image--bild--iframe) · [HA-Karte](#card--ha-karte)
 
 > **Woher kommen die Werte?** Jedes Element nimmt die erste Quelle, die einen Wert hat: eigene Entität → `sensors:` der Card → deine Wetter-Entität → Open-Meteo (online). Details unter [Datenquellen](../README.md#data-sources).
 >
@@ -364,14 +364,20 @@ Ein Kompass mit Windrichtung, der Geschwindigkeit in der Mitte, Böen und der Be
 
 ## `visibility` – Sichtweite
 
-Sichtweite in km / mi, gezeichnet als Landschaft, die umso mehr im Dunst verschwindet, je kürzer die Sicht ist.
+Sichtweite in km / mi.
+
+**Entfernungsskala** (`view: scale`, Standard): Wahrzeichen in ihrer echten Entfernung auf einer logarithmischen Skala von 50 m bis 60 km – eine Person, ein Haus, ein Baum, ein Kirchturm, ein Windrad, Hügel und Berge. Alles in Sichtweite leuchtet in der Farbe der Einstufung (Rot bei dichtem Nebel bis Blau bei ausgezeichneter Sicht), eine leuchtende Markierung zeigt die Grenze, dahinter verschwinden die Wahrzeichen unscharf im treibenden Dunst. Auch bei Nebel farbig und gut lesbar.
+
+**Landschaft** (`view: landscape`): die bisherige Darstellung – eine Landschaft, die umso mehr im Dunst verschwindet, je kürzer die Sicht ist.
 
 **Standardgröße:** 3×2 · **Daten:** Wetter-Entität, eigener Sensor oder Open-Meteo (viele Integrationen liefern den Wert nicht).
 
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
 | `entity` | *(automatisch)* | Eigener Sichtweiten-Sensor |
+| `view` | `scale` | `scale` (Entfernungsskala mit Wahrzeichen) oder `landscape` (Landschaft im Dunst) |
 | `show_label` | `true` | Beschriftung anzeigen |
+| `animated` | `true` | Animation (Windrad, Lichtschein und Dunst bzw. treibender Dunst) |
 
 ---
 

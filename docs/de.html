@@ -1029,7 +1029,7 @@
     </aside>
   </div>
 </section>
-<section class="el" id="el-visibility" data-name="sichtweite visibility" data-opts="entity show_label">
+<section class="el" id="el-visibility" data-name="sichtweite visibility" data-opts="entity view show_label animated">
   <header class="el-head">
     <h3>Sichtweite</h3>
     <code class="type">type: visibility</code>
@@ -1037,13 +1037,15 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/de/visibility.png" alt="Sichtweite – Landschaft, die im Dunst verschwindet" loading="lazy"><img class="v-lt" src="img/de/light/visibility.png" alt="Sichtweite – Landschaft, die im Dunst verschwindet" loading="lazy"><figcaption>Landschaft, die im Dunst verschwindet</figcaption></figure></div>
-      <p>Sichtweite in km / mi, gezeichnet als Landschaft, die umso mehr im Dunst verschwindet, je kürzer die Sicht ist.</p>
+      <div class="shots"><figure class="wide"><img class="v-dk" src="img/de/visibility-scale.png" alt="Sichtweite als Entfernungsskala bei 0,3, 2,5, 8 und 30 km" loading="lazy"><img class="v-lt" src="img/de/light/visibility-scale.png" alt="Sichtweite als Entfernungsskala bei 0,3, 2,5, 8 und 30 km" loading="lazy"><figcaption>Entfernungsskala (<code>view: scale</code>) bei 0,3, 2,5, 8 und 30 km</figcaption></figure><figure><img class="v-dk" src="img/de/visibility.png" alt="Sichtweite – Landschaft, die im Dunst verschwindet" loading="lazy"><img class="v-lt" src="img/de/light/visibility.png" alt="Sichtweite – Landschaft, die im Dunst verschwindet" loading="lazy"><figcaption>Landschaft (<code>view: landscape</code>)</figcaption></figure></div>
+      <p>Sichtweite in km / mi.</p>
+      <p><strong>Entfernungsskala</strong> (<code>view: scale</code>, Standard): Wahrzeichen in ihrer echten Entfernung auf einer logarithmischen Skala von 50 m bis 60 km – eine Person, ein Haus, ein Baum, ein Kirchturm, ein Windrad, Hügel und Berge. Alles in Sichtweite leuchtet in der Farbe der Einstufung (Rot bei dichtem Nebel bis Blau bei ausgezeichneter Sicht), eine leuchtende Markierung zeigt die Grenze, dahinter verschwinden die Wahrzeichen unscharf im treibenden Dunst. Auch bei Nebel farbig und gut lesbar.</p>
+      <p><strong>Landschaft</strong> (<code>view: landscape</code>): die bisherige Darstellung – eine Landschaft, die umso mehr im Dunst verschwindet, je kürzer die Sicht ist.</p>
 <p class="data"><span class="lbl">Daten</span> Wetter-Entität, eigener Sensor oder Open-Meteo (viele Integrationen liefern den Wert nicht).</p>
     </div>
     <aside class="el-opts">
       <h4>Einstellungen</h4>
-      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Eigener Sichtweiten-Sensor</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Beschriftung anzeigen</div></div>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Eigener Sichtweiten-Sensor</div></div><div class="opt"><div class="on"><code>view</code><span class="def"><code>scale</code></span></div><div class="od"><code>scale</code> (Entfernungsskala mit Wahrzeichen) oder <code>landscape</code> (Landschaft im Dunst)</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Beschriftung anzeigen</div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>true</code></span></div><div class="od">Animation (Windrad, Lichtschein und Dunst bzw. treibender Dunst)</div></div>
       <p class="common"><a href="#common">+ Optionen aller Elemente</a> (Position, Größe, Beschriftung, Stil, Farbe, Tipp-Aktion)</p>
     </aside>
   </div>

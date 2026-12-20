@@ -1029,7 +1029,7 @@
     </aside>
   </div>
 </section>
-<section class="el" id="el-visibility" data-name="visibility visibility" data-opts="entity show_label">
+<section class="el" id="el-visibility" data-name="visibility visibility" data-opts="entity view show_label animated">
   <header class="el-head">
     <h3>Visibility</h3>
     <code class="type">type: visibility</code>
@@ -1037,13 +1037,15 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/visibility.png" alt="Visibility – Landscape fading into haze" loading="lazy"><img class="v-lt" src="img/light/visibility.png" alt="Visibility – Landscape fading into haze" loading="lazy"><figcaption>Landscape fading into haze</figcaption></figure></div>
-      <p>Visibility in km / mi, drawn as a landscape that fades into haze the shorter the visibility is.</p>
+      <div class="shots"><figure class="wide"><img class="v-dk" src="img/visibility-scale.png" alt="Visibility as a distance scale at 0.3, 2.5, 8 and 30 km" loading="lazy"><img class="v-lt" src="img/light/visibility-scale.png" alt="Visibility as a distance scale at 0.3, 2.5, 8 and 30 km" loading="lazy"><figcaption>Distance scale (<code>view: scale</code>) at 0.3, 2.5, 8 and 30 km</figcaption></figure><figure><img class="v-dk" src="img/visibility.png" alt="Visibility – Landscape fading into haze" loading="lazy"><img class="v-lt" src="img/light/visibility.png" alt="Visibility – Landscape fading into haze" loading="lazy"><figcaption>Landscape (<code>view: landscape</code>)</figcaption></figure></div>
+      <p>Visibility in km / mi.</p>
+      <p><strong>Distance scale</strong> (<code>view: scale</code>, default): landmarks at their real distance on a logarithmic scale from 50 m to 60 km – a person, a house, a tree, a church tower, a wind turbine, hills and mountains. Everything within the visibility lights up in the color of the rating (red in dense fog to blue in excellent visibility), a glowing marker shows the limit, and behind it the landmarks fade blurred into drifting haze. Colorful and easy to read even in fog.</p>
+      <p><strong>Landscape</strong> (<code>view: landscape</code>): the previous display – a landscape that fades into haze the shorter the visibility is.</p>
 <p class="data"><span class="lbl">Data</span> weather entity, own sensor or Open-Meteo (many integrations don't provide it).</p>
     </div>
     <aside class="el-opts">
       <h4>Settings</h4>
-      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own visibility sensor</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Show the label</div></div>
+      <div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatic)</em></span></div><div class="od">Own visibility sensor</div></div><div class="opt"><div class="on"><code>view</code><span class="def"><code>scale</code></span></div><div class="od"><code>scale</code> (distance scale with landmarks) or <code>landscape</code> (landscape in the haze)</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Show the label</div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>true</code></span></div><div class="od">Animation (wind turbine, light and haze or drifting haze)</div></div>
       <p class="common"><a href="#common">+ options every element has</a> (position, size, label, style, color, tap action)</p>
     </aside>
   </div>

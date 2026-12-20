@@ -6,7 +6,7 @@ All texts of the Flexible Weather Card – the card itself, the card editor, the
 | --- | --- | --- |
 | `en.json` | English | complete – the **reference** for all other languages |
 | `de.json` | Deutsch | complete |
-| `fr.json` | Français | started by [@jmbrenot](https://github.com/jmbrenot) – contributions welcome |
+| `fr.json` | Français | complete – by [@jmbrenot](https://github.com/jmbrenot) |
 
 **Anything that is missing (or empty) in a language is taken from English automatically.** So a translation can grow step by step – every translated text shows up in the card right away, the rest stays English.
 
@@ -33,9 +33,9 @@ All texts of the Flexible Weather Card – the card itself, the card editor, the
 3. Run `node build.js`. It checks the JSON, shows how complete every language is and builds `dist/flexible-weather-card.js`:
 
    ```
-     de: 672 / 672 texts (100 %)
-     en: 672 / 672 texts (100 %)
-     fr: 31 / 672 texts (4 %)
+     de: 676 / 676 texts (100 %)
+     en: 676 / 676 texts (100 %)
+     it: 212 / 676 texts (31 %)
    ```
 
    Keys that don't exist in `en.json` are reported as *unknown keys* – usually a typo.

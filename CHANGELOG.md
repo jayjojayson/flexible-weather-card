@@ -4,12 +4,18 @@
 
 ## v2.6
 
+### Elements
+- *Visibility*: second display **distance scale** (`view: scale`) – landmarks at their real distance on a logarithmic scale from 50 m to 60 km (person, house, tree, church tower, wind turbine, hills, mountains). Everything within the visibility lights up in the color of the rating, from red in dense fog to blue in excellent visibility; a glowing marker shows the limit, and behind it the landmarks fade blurred into drifting haze. The distance scale is the **new default**; the previous landscape stays available as `view: landscape`. New switch **Animation** (`animated`) to turn the animation of the element off.
+- Designer: options with up to three choices (e.g. *Display*) are always shown as buttons instead of a drop-down list – long labels wrap. The switch for the animation of *3D weather*, *Weather buddy*, *3D earth* and *Visibility* is now called *Animation* instead of *Animated icon*.
+
 ### Translations
 - **All texts in their own files:** the texts of the card, the card editor, the layout designer and the automatic weather report moved out of the code into one JSON file per language – `src/translations/en.json`, `de.json`, `fr.json`. English is the complete reference; whatever is missing or empty in a language is taken from English automatically, so a translation can grow step by step. `build.js` checks the files, shows how complete every language is and writes them into the bundle; `node build.js --missing <code>` lists the missing texts of a language. A [translation guide](src/translations/README.md) explains how to improve a language or add a new one.
-- **French** – first French texts by [@jmbrenot](https://github.com/jmbrenot) (pull request #2): weather conditions, *Current weather* (incl. *feels like*) and the *Moon* element (phases, illumination, next full / new moon). All other texts are still English and can be translated in `fr.json`.
+- **French** – complete French translation by [@jmbrenot](https://github.com/jmbrenot): first texts for weather conditions, *Current weather* and *Moon* (pull request #2), then all texts of the card, the card editor, the layout designer and the weather report (pull request #3).
 - **Language selection:** the card editor now lists every available language automatically (before only German and English). With *Like Home Assistant* the card uses the language of the HA profile if a translation exists.
 - *Weather report*: the generated report now builds its sentences from text templates with placeholders (`card.report_text`) instead of code, so it can be translated like everything else. The texts in German and English are unchanged.
 - DWD warnings online (Bright Sky): in languages other than German the English warning text is used.
+- *Weather report*: every sentence now starts with a capital letter – also when it begins with a word written in lower case, e.g. French weekdays, or in the short report (*Chance of rain …*, *Wind from …*).
+- *3D weather*: the value card for sunrise / sunset was always *Sun* / *Sonne* – it is now translated like all other texts (e.g. *Soleil*).
 
 ## v2.5
 
