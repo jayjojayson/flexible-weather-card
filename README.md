@@ -28,28 +28,6 @@ If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 - **Visibility as a distance scale** – landmarks at their real distance light up in the color of the rating, behind the visibility limit they fade into the haze – the new default display (the previous landscape: `view: landscape`)
 - **Language selection** in the card editor lists every available language automatically
 
-### ✨ New in v2.5
-- **New element “Weather buddy”** – a little figure that dresses for the weather: shorts and sunglasses in the heat, jacket in spring, coat, scarf and beanie in the cold, an umbrella and rubber boots in the rain, a closed umbrella when rain is likely, scarf and hair blowing in the wind and a face that laughs or looks sad with the weather. As figure a man, a woman or a **weather frog** that croaks in the rain. Same weather scene and values as the *3D weather*, animated (blinking, waving, umbrella in the wind) or as a still image.
-- **Windsock** as a second display for the wind element
-- **Sunrise and sunset** in the hourly forecast and in the temperature & humidity trend – the time takes the place of the nearest hour
-- **Pollen** can be hidden when there is no pollen
-- **Sensor selection** also offers sensors without a device class (e.g. Homematic IP rain counters, CCU system variables)
-
-### ✨ New in v2.2
-- **New element “3D earth”** – a globe like a weather satellite view: real satellite clouds, day and night with city lights, rain radar and your location. It turns slowly or looks at your home, can be turned with the mouse or a finger and zoomed up to 450 %. Optional **wind streams** layer: animated air currents with direction and speed from Open-Meteo (see [where the data comes from](#3d-earth--where-the-data-comes-from)).
-- **New element “3D weather”** – an animated 3D diorama: a floating island with trees, lake, house and a wind turbine under a living sky, with all values as glass cards or freely in the graphic. Seasons, snow, frost, puddles, fog, lightning, rainbow and a warm sunrise / sunset light.
-- **Sun position 3D** can show the 3D island on the ground of the dome, with a wind turbine or windsock and the weather values in the corners
-- **Sunrise / sunset atmosphere** – warm sky and glow while the sun is close to the horizon, in *3D weather*, *Current weather* and *Temperature*
-- **Weather scene** in *Current weather* **and now also in *Temperature*** (as background, layout unchanged)
-- **Humidity and air pressure** also as column view with the course of the next hours
-- **Narrow elements** (e.g. on a tablet): *Current weather* moves *feels like*, high / low and the details below the temperature instead of hiding them
-- **Card grows proportionally** on wide screens (`design_width`, `keep_proportions`) and the *Dashboard page* template is shown in two columns on phones
-- **Swipe** through further days / hours in the daily forecast, hourly forecast and trend chart
-- **Temperature-colored curves**, animated low line, wind row and hourly chart
-- **Thermometer** whose fill level and color follow the temperature
-- **Image / iFrame presets** for Windy, WetterOnline, a radar loop and the DWD warning map
-- **Own min / max sensors** are used in *Current weather*
-
 Everything in detail: [CHANGELOG.md](CHANGELOG.md)
 
 ## Screenshots
