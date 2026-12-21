@@ -28,28 +28,6 @@ Wenn dir die Card gefällt, freue ich mich über einen Stern ⭐. 🤗
 - **Sichtweite als Entfernungsskala** – Wahrzeichen in echter Entfernung leuchten in der Farbe der Einstufung, hinter der Sichtgrenze verschwinden sie im Dunst – die neue Standardansicht (die bisherige Landschaft: `view: landscape`)
 - **Sprachauswahl** im Card-Editor zeigt alle vorhandenen Sprachen automatisch
 
-### ✨ Neu in v2.5
-- **Neues Element „Wettermännchen“** – eine kleine Figur, die sich passend zum Wetter anzieht: Shorts und Sonnenbrille bei Hitze, Jacke im Frühling, Mantel, Schal und Mütze bei Kälte, Schirm und Gummistiefel bei Regen, ein geschlossener Schirm, wenn Regen wahrscheinlich ist, Schal und Haare, die im Wind wehen, und ein Gesicht, das mit dem Wetter lacht oder traurig schaut. Als Figur ein Mann, eine Frau oder ein **Wetterfrosch**, der bei Regen quakt. Dieselbe Wetterszene und dieselben Werte wie beim *3D Wetter*, animiert (Blinzeln, Winken, Schirm im Wind) oder als Standbild.
-- **Windsack** als zweite Darstellung des Wind-Elements
-- **Sonnenauf- und -untergang** in der Stundenvorhersage und im Temp.- & Luftfeuchteverlauf – die Uhrzeit ersetzt die nächstliegende Stunde
-- **Pollenflug** lässt sich ausblenden, wenn kein Pollenflug ist
-- **Sensorauswahl** bietet auch Sensoren ohne Geräteklasse an (z. B. Homematic-IP-Regenzähler, CCU-Systemvariablen)
-
-### ✨ Neu in v2.2
-- **Neues Element „3D Erde“** – eine Erdkugel wie der Blick eines Wettersatelliten: echte Satellitenwolken, Tag und Nacht mit Stadtlichtern, Regenradar und dein Standort. Sie dreht sich langsam oder schaut auf dein Zuhause, lässt sich mit Maus oder Finger drehen und bis 450 % zoomen. Optionale Ebene **Windströme**: animierte Luftströmungen mit Richtung und Stärke von Open-Meteo (siehe [woher die Daten kommen](#3d-erde--woher-die-daten-kommen)).
-- **Neues Element „3D Wetter“** – ein animiertes 3D-Diorama: eine schwebende Insel mit Bäumen, See, Haus und Windrad unter einem lebendigen Himmel, mit allen Werten als Glaskarten oder frei in der Grafik. Jahreszeiten, Schnee, Frost, Pfützen, Nebel, Blitze, Regenbogen und warmes Licht bei Sonnenauf- und -untergang.
-- **Sonnenstand 3D** kann die 3D-Insel auf dem Boden der Kuppel zeigen, mit Windrad oder Windsack und den Wetterwerten in den Ecken
-- **Stimmung bei Sonnenauf- und -untergang** – warmer Himmel und Leuchten, solange die Sonne nah am Horizont steht, in *3D Wetter*, *Aktuelles Wetter* und *Temperatur*
-- **Wetterszene** in *Aktuelles Wetter* **und jetzt auch in *Temperatur*** (als Hintergrund, Aufbau unverändert)
-- **Luftfeuchte und Luftdruck** auch als Säulenansicht mit dem Verlauf der nächsten Stunden
-- **Schmale Elemente** (z. B. auf dem Tablet): *Aktuelles Wetter* schiebt *gefühlt*, Tief / Hoch und die Details unter die Temperatur, statt sie auszublenden
-- **Card wächst proportional** auf breiten Bildschirmen (`design_width`, `keep_proportions`), und die Vorlage *Dashboard-Seite* wird auf dem Handy zweispaltig gezeigt
-- **Wischen** durch weitere Tage / Stunden in Tagesvorhersage, Stundenvorhersage und Verlaufsdiagramm
-- **Nach Temperatur eingefärbte Kurven**, animierte Tiefstwert-Linie, Windzeile und Stundendiagramm
-- **Thermometer**, dessen Füllstand und Farbe der Temperatur folgen
-- **Bild-/iFrame-Vorlagen** für Windy, WetterOnline, einen Radarfilm und die DWD-Warnkarte
-- **Eigene Min-/Max-Sensoren** werden in *Aktuelles Wetter* genutzt
-
 Alles im Detail: [CHANGELOG.de.md](CHANGELOG.de.md)
 
 ## Screenshots
