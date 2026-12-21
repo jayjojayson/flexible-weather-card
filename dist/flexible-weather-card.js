@@ -3376,10 +3376,16 @@ const FWC_EL = (() => {
 
     const color = el.temp_colors !== false && tc !== null ? U.tempColor(tc) : '#ffffff';
     const fl = m.cur.apparent_temperature;
+    // Einzelne Werte anklickbar: öffnen die Detailansicht ihres Sensors (ohne eigenen Sensor die Wetter-Entität).
+    // Nicht im Designer und nicht, wenn das Element eine eigene tap_action hat – dann gilt die für das ganze Element.
+    const subTap = !ctx.design && !el.tap_action && typeof ctx.moreInfo === 'function';
+    const eidOf = (v) => (v && v.e) || m.weatherId || null;
+    const tapAttr = (eid) => (subTap && eid ? (e) => ctx.moreInfo(e, el, eid) : null);
+    const tapCls = (eid) => (subTap && eid ? 'w3d-tap' : '');
     const chips = [];
     // Länge der Texte steuert die Schriftgröße, damit alles in der Karte bleibt
     const L = (v) => String(v).length;
-    const chip = (icon, label, val, unit, sub, col) => chips.push(html`<div class="w3d-chip" style="--c:${col || '#fff'};--ll:${L(label) + 2.6};--len:${n1(L(val) + (unit ? L(unit) * 0.6 + 0.5 : 0))};--sl:${L(sub || '')}">
+    const chip = (icon, label, val, unit, sub, col, eid) => chips.push(html`<div class="w3d-chip ${tapCls(eid)}" @click=${tapAttr(eid)} style="--c:${col || '#fff'};--ll:${L(label) + 2.6};--len:${n1(L(val) + (unit ? L(unit) * 0.6 + 0.5 : 0))};--sl:${L(sub || '')}">
       <div class="w3d-cl-h"><ha-icon .icon=${icon}></ha-icon><span>${label}</span></div>
       <div class="w3d-cv"><b>${val}</b>${unit ? html`<small>${unit}</small>` : ''}</div>${sub ? html`<div class="w3d-cs">${sub}</div>` : ''}</div>`);
     if (el.show_wind !== false && ws) {
@@ -3388,36 +3394,39 @@ const FWC_EL = (() => {
       const dir = wb && U.isNum(wb.v) ? ctx.t('compass')[Math.round(wb.v / 22.5) % 16] : '';
       const sub = [dir, g && U.isNum(g.v) ? `${ctx.t('w.gust')} ${ctx.f.num(g.v, 0)}` : ''].filter(Boolean).join(' · ');
       const v = ctx.f.num(ws.v, 0);
-      chips.push(html`<div class="w3d-chip" style="--c:${col};--ll:${L(ctx.t('el.wind')) + 2.6};--len:${n1(L(v) + L(ws.u) * 0.6 + 0.5)};--sl:${L(sub)}">
+      const weid = eidOf(ws);
+      chips.push(html`<div class="w3d-chip ${tapCls(weid)}" @click=${tapAttr(weid)} style="--c:${col};--ll:${L(ctx.t('el.wind')) + 2.6};--len:${n1(L(v) + L(ws.u) * 0.6 + 0.5)};--sl:${L(sub)}">
         <div class="w3d-cl-h"><span class="w3d-arrow">${raw(`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${col}" fill-opacity=".25" stroke="${col}"/>${rot !== null ? `<g transform="rotate(${rot} 12 12)"><path d="M12 4.5 L16 15 L12 12.8 L8 15Z" fill="${col}"/></g>` : ''}</svg>`)}</span><span>${ctx.t('el.wind')}</span></div>
         <div class="w3d-cv"><b>${v}</b><small>${ws.u}</small></div>
         ${sub ? html`<div class="w3d-cs">${sub}</div>` : ''}</div>`);
     }
-    if (el.show_humidity !== false && hum) chip('mdi:water-percent', ctx.t('el.humidity'), ctx.f.num(hum.v, 0), '%', '', '#7fd4ff');
+    if (el.show_humidity !== false && hum) chip('mdi:water-percent', ctx.t('el.humidity'), ctx.f.num(hum.v, 0), '%', '', '#7fd4ff', eidOf(hum));
     const pr = m.cur.pressure;
-    if (el.show_pressure !== false && pr) chip('mdi:gauge', ctx.t('el.pressure'), ctx.f.num(U.pressToHpa(pr.v, pr.u), 0), 'hPa', '', '#c5b3ff');
+    if (el.show_pressure !== false && pr) chip('mdi:gauge', ctx.t('el.pressure'), ctx.f.num(U.pressToHpa(pr.v, pr.u), 0), 'hPa', '', '#c5b3ff', eidOf(pr));
     const pop = m.cur.precipitation_probability;
     if (el.show_precip !== false && (pop || U.isNum(m.today.precip))) {
       chip('mdi:umbrella-outline', ctx.t('el.precipitation'), pop ? ctx.f.num(pop.v, 0) : '–', pop ? '%' : '',
-        U.isNum(m.today.precip) ? `${ctx.f.num(m.today.precip, 1)} ${m.units.precipitation}` : '', '#82b8ff');
+        U.isNum(m.today.precip) ? `${ctx.f.num(m.today.precip, 1)} ${m.units.precipitation}` : '', '#82b8ff',
+        (pop && pop.src === 'sensor' && pop.e) || (m.cur.precipitation && m.cur.precipitation.src === 'sensor' && m.cur.precipitation.e) || m.weatherId || null);
     }
     const uvv = m.cur.uv_index ? m.cur.uv_index.v : m.today.uv;
     if (el.show_uv !== false && U.isNum(uvv)) {
       const ci = uvv < 3 ? 0 : uvv < 6 ? 1 : uvv < 8 ? 2 : uvv < 11 ? 3 : 4;
-      chip('mdi:sun-wireless-outline', ctx.t('el.uv'), ctx.f.num(uvv, uvv < 10 ? 1 : 0), '', ctx.t('uv')[ci], U.uvColor(uvv));
+      chip('mdi:sun-wireless-outline', ctx.t('el.uv'), ctx.f.num(uvv, uvv < 10 ? 1 : 0), '', ctx.t('uv')[ci], U.uvColor(uvv), eidOf(m.cur.uv_index));
     }
     if (el.show_sun !== false && m.sun && m.sun.rise && m.sun.set) {
       const lab = ctx.t('w3d_sun');
-      chips.push(html`<div class="w3d-chip" style="--c:#ffcf70;--ll:${L(lab) + 2.6};--len:8.5;--sl:0"><div class="w3d-cl-h"><ha-icon icon="mdi:weather-sunset"></ha-icon><span>${lab}</span></div>
+      const seid = (m.sun && m.sun.e) || null;
+      chips.push(html`<div class="w3d-chip ${tapCls(seid)}" @click=${tapAttr(seid)} style="--c:#ffcf70;--ll:${L(lab) + 2.6};--len:8.5;--sl:0"><div class="w3d-cl-h"><ha-icon icon="mdi:weather-sunset"></ha-icon><span>${lab}</span></div>
         <div class="w3d-cv sm"><ha-icon icon="mdi:arrow-up-thin"></ha-icon><b>${ctx.f.time(m.sun.rise)}</b></div>
         <div class="w3d-cv sm"><ha-icon icon="mdi:arrow-down-thin"></ha-icon><b>${ctx.f.time(m.sun.set)}</b></div></div>`);
     }
     const vis = m.cur.visibility;
-    if (el.show_visibility === true && vis) chip('mdi:eye-outline', ctx.t('el.visibility'), ctx.f.num(vis.v, vis.v < 10 ? 1 : 0), vis.u, '', '#b0c4d6');
+    if (el.show_visibility === true && vis) chip('mdi:eye-outline', ctx.t('el.visibility'), ctx.f.num(vis.v, vis.v < 10 ? 1 : 0), vis.u, '', '#b0c4d6', eidOf(vis));
     const dp = m.cur.dew_point;
-    if (el.show_dew_point === true && dp) chip('mdi:thermometer-water', ctx.t('w.dew_point'), ctx.f.num(dp.v, 1), dp.u, '', '#7fe0d6');
+    if (el.show_dew_point === true && dp) chip('mdi:thermometer-water', ctx.t('w.dew_point'), ctx.f.num(dp.v, 1), dp.u, '', '#7fe0d6', eidOf(dp));
     const cc = m.cur.cloud_coverage;
-    if (el.show_clouds === true && cc) chip('mdi:cloud-outline', ctx.t('w.clouds'), ctx.f.num(cc.v, 0), '%', '', '#d5dde6');
+    if (el.show_clouds === true && cc) chip('mdi:cloud-outline', ctx.t('w.clouds'), ctx.f.num(cc.v, 0), '%', '', '#d5dde6', eidOf(cc));
     const n = chips.length;
     const showTemp = el.show_temp !== false;
     const hasHL = el.show_minmax !== false && (U.isNum(m.today.max) || U.isNum(m.today.min));
@@ -3425,19 +3434,20 @@ const FWC_EL = (() => {
     // daneben unten rechts eine kleine freie Liste mit Wind, Luftfeuchte und Luftdruck – ohne Linien und Boxen
     const tags = [];
     if (el.show_values === true) {
-      if (!showTemp && t) tags.push(html`<div class="w3d-tag temp" style="--c:${color}"><b>${ctx.f.num(t.v, 1)}</b><small>${t.u}</small></div>`);
+      const teid = eidOf(t);
+      if (!showTemp && t) tags.push(html`<div class="w3d-tag temp ${tapCls(teid)}" @click=${tapAttr(teid)} style="--c:${color}"><b>${ctx.f.num(t.v, 1)}</b><small>${t.u}</small></div>`);
       const rows = [];
-      const row = (col, icon, val, unit) => rows.push(html`<div class="w3d-vr" style="--c:${col}">${icon}<b>${val}</b><small>${unit}</small></div>`);
+      const row = (col, icon, val, unit, eid) => rows.push(html`<div class="w3d-vr ${tapCls(eid)}" @click=${tapAttr(eid)} style="--c:${col}">${icon}<b>${val}</b><small>${unit}</small></div>`);
       // Werte, die schon als Karte angezeigt werden, nicht doppelt zeigen
       const dup = (k) => n > 0 && el[k] !== false;
       if (ws && !dup('show_wind')) {
         const rotT = wb && U.isNum(wb.v) ? (wb.v + 180) % 360 : null;
         const colT = U.windColor(windMs);
-        row(colT, rotT !== null ? html`<span class="w3d-arrow">${raw(`<svg viewBox="0 0 24 24"><g transform="rotate(${rotT} 12 12)"><path d="M12 3 L17 16 L12 13 L7 16 Z" fill="${colT}"/></g></svg>`)}</span>` : html`<ha-icon icon="mdi:weather-windy"></ha-icon>`, ctx.f.num(ws.v, 0), ws.u);
+        row(colT, rotT !== null ? html`<span class="w3d-arrow">${raw(`<svg viewBox="0 0 24 24"><g transform="rotate(${rotT} 12 12)"><path d="M12 3 L17 16 L12 13 L7 16 Z" fill="${colT}"/></g></svg>`)}</span>` : html`<ha-icon icon="mdi:weather-windy"></ha-icon>`, ctx.f.num(ws.v, 0), ws.u, eidOf(ws));
       }
-      if (hum && !dup('show_humidity')) row('#7fd4ff', html`<ha-icon icon="mdi:water-percent"></ha-icon>`, ctx.f.num(hum.v, 0), '%');
+      if (hum && !dup('show_humidity')) row('#7fd4ff', html`<ha-icon icon="mdi:water-percent"></ha-icon>`, ctx.f.num(hum.v, 0), '%', eidOf(hum));
       const prv = m.cur.pressure;
-      if (prv && !dup('show_pressure')) row('#c5b3ff', html`<ha-icon icon="mdi:gauge"></ha-icon>`, ctx.f.num(U.pressToHpa(prv.v, prv.u), 0), 'hPa');
+      if (prv && !dup('show_pressure')) row('#c5b3ff', html`<ha-icon icon="mdi:gauge"></ha-icon>`, ctx.f.num(U.pressToHpa(prv.v, prv.u), 0), 'hPa', eidOf(prv));
       if (rows.length) tags.push(html`<div class="w3d-tag list">${rows}</div>`);
     }
     const mode = `${man ? 'wm' : ''} ${n === 0 ? 'solo' : ''} ${showTemp ? '' : 'notemp'} ${o.scene ? '' : 'noscene'} ${o.landscape ? '' : 'noland'} ${tags.length ? 'vals' : ''}`;
@@ -3446,7 +3456,7 @@ const FWC_EL = (() => {
       <div class="w3d-stage"><div class="w3d-sway">
         ${e.front}
         <div class="w3d-ui">
-          ${showTemp ? html`<div class="w3d-main w3d-glass" style="--tc:${color}">
+          ${showTemp ? html`<div class="w3d-main w3d-glass ${tapCls(eidOf(t))}" @click=${tapAttr(eidOf(t))} style="--tc:${color}">
             <div class="w3d-temp">${t ? ctx.f.num(t.v, 1) : '–'}<span>${t ? t.u : ''}</span></div>
             ${el.show_condition !== false ? html`<div class="w3d-cond">${condText(ctx, m.condition)}</div>` : ''}
             <div class="w3d-hl">
@@ -5596,6 +5606,12 @@ const FWC_EL = (() => {
     .fe:not(.stars) .fe-main, .fe:not(.stars) .fe-vals { color: var(--primary-text-color); }
     .fe:not(.stars) .fe-attr { color: var(--secondary-text-color); }
     .w3d-vr { display: flex; align-items: center; gap: .32em; white-space: nowrap; }
+    .w3d-tap { pointer-events: auto; cursor: pointer; }
+    .w3d-chip.w3d-tap, .w3d-main.w3d-tap { transition: filter .15s ease, box-shadow .15s ease; }
+    .w3d-chip.w3d-tap:hover, .w3d-main.w3d-tap:hover { filter: brightness(1.15); box-shadow: 0 0 0 1px rgba(255,255,255,.35) inset; }
+    .w3d-vr.w3d-tap { border-radius: 6px; padding: 2px 3px; margin: -2px -3px; }
+    .w3d-vr.w3d-tap:hover, .w3d-tag.temp.w3d-tap:hover { background: rgba(255,255,255,.14); }
+    .w3d-tag.temp.w3d-tap { border-radius: 8px; padding: 2px 4px; margin: -2px -4px; }
     .w3d-vr b { font-weight: 600; font-size: 1.12em; font-variant-numeric: tabular-nums; }
     .w3d-vr small { font-size: .78em; opacity: .82; margin-left: -.1em; }
     .w3d-vr ha-icon { --mdc-icon-size: 1.25em; color: var(--c); display: inline-flex; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
@@ -6890,6 +6906,14 @@ class FlexibleWeatherCard extends LitElement {
     else fireEvent(this, 'hass-more-info', { entityId: eid });
   }
 
+  // Klick auf einen einzelnen Wert innerhalb eines Elements (z. B. Wind im 3D-Wetter): Detailansicht dieses Werts
+  _onSubTap(ev, el, eid) {
+    if (this.designMode || !this.hass || !eid || (el && el.tap_action)) return;
+    ev.stopPropagation();
+    if (this._swipeAt && Date.now() - this._swipeAt < 350) return;
+    fireEvent(this, 'hass-more-info', { entityId: eid });
+  }
+
   _toggleExpand(key) {
     const s = new Set(this._expanded);
     if (s.has(key)) s.delete(key); else s.add(key);
@@ -6922,6 +6946,7 @@ class FlexibleWeatherCard extends LitElement {
       hass: this.hass, config: cfg, lang, t, f: this._formatters(lang), uid: this._uid, anim, design: !!this.designMode,
       expanded: this._expanded, toggleExpand: (k) => this._toggleExpand(k), childCard: (el) => this._childCard(el),
       onTap: (e, el, def) => this._onTap(e, el, def), clickable: (el, def) => this._clickable(el, def), notify: this._notify,
+      moreInfo: (e, el, eid) => this._onSubTap(e, el, eid),
       ui: { get: k => this._ui.get(k), set: (k, v) => { this._ui.set(k, v); this.requestUpdate(); } },
     };
 

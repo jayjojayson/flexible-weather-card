@@ -462,6 +462,14 @@ class FlexibleWeatherCard extends LitElement {
     else fireEvent(this, 'hass-more-info', { entityId: eid });
   }
 
+  // Klick auf einen einzelnen Wert innerhalb eines Elements (z. B. Wind im 3D-Wetter): Detailansicht dieses Werts
+  _onSubTap(ev, el, eid) {
+    if (this.designMode || !this.hass || !eid || (el && el.tap_action)) return;
+    ev.stopPropagation();
+    if (this._swipeAt && Date.now() - this._swipeAt < 350) return;
+    fireEvent(this, 'hass-more-info', { entityId: eid });
+  }
+
   _toggleExpand(key) {
     const s = new Set(this._expanded);
     if (s.has(key)) s.delete(key); else s.add(key);
@@ -494,6 +502,7 @@ class FlexibleWeatherCard extends LitElement {
       hass: this.hass, config: cfg, lang, t, f: this._formatters(lang), uid: this._uid, anim, design: !!this.designMode,
       expanded: this._expanded, toggleExpand: (k) => this._toggleExpand(k), childCard: (el) => this._childCard(el),
       onTap: (e, el, def) => this._onTap(e, el, def), clickable: (el, def) => this._clickable(el, def), notify: this._notify,
+      moreInfo: (e, el, eid) => this._onSubTap(e, el, eid),
       ui: { get: k => this._ui.get(k), set: (k, v) => { this._ui.set(k, v); this.requestUpdate(); } },
     };
 

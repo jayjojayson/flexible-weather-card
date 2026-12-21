@@ -5,6 +5,7 @@
 ## v2.6
 
 ### Elements
+- *3D weather* and *Weather buddy*: **every value can be clicked** – the temperature field, the value cards (wind, humidity, air pressure, precipitation, UV, sun, visibility, dew point, cloud cover) and the values shown freely in the graphic each open the detail view of their own sensor (the sun card opens `sun.sun`). Values without their own sensor open the weather entity. A click on the rest of the graphic still opens the weather entity. Not in the designer, and not when the element has its own `tap_action`.
 - *Visibility*: second display **distance scale** (`view: scale`) – landmarks at their real distance on a logarithmic scale from 50 m to 60 km (person, house, tree, church tower, wind turbine, hills, mountains). Everything within the visibility lights up in the color of the rating, from red in dense fog to blue in excellent visibility; a glowing marker shows the limit, and behind it the landmarks fade blurred into drifting haze. The distance scale is the **new default**; the previous landscape stays available as `view: landscape`. New switch **Animation** (`animated`) to turn the animation of the element off.
 - Designer: options with up to three choices (e.g. *Display*) are always shown as buttons instead of a drop-down list – long labels wrap. The switch for the animation of *3D weather*, *Weather buddy*, *3D earth* and *Visibility* is now called *Animation* instead of *Animated icon*.
 

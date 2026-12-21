@@ -5,6 +5,7 @@
 ## v2.6
 
 ### Elemente
+- *3D Wetter* und *Wettermännchen*: **jeder Wert ist anklickbar** – das Temperaturfeld, die Wertekarten (Wind, Luftfeuchte, Luftdruck, Niederschlag, UV, Sonne, Sichtweite, Taupunkt, Bewölkung) und die frei in der Grafik angezeigten Werte öffnen jeweils die Detailansicht ihres eigenen Sensors (die Sonnenkarte öffnet `sun.sun`). Werte ohne eigenen Sensor öffnen die Wetter-Entität. Ein Klick auf den Rest der Grafik öffnet wie bisher die Wetter-Entität. Nicht im Designer und nicht, wenn das Element eine eigene `tap_action` hat.
 - *Sichtweite*: zweite Darstellung **Entfernungsskala** (`view: scale`) – Wahrzeichen in ihrer echten Entfernung auf einer logarithmischen Skala von 50 m bis 60 km (Person, Haus, Baum, Kirchturm, Windrad, Hügel, Berge). Alles in Sichtweite leuchtet in der Farbe der Einstufung, von Rot bei dichtem Nebel bis Blau bei ausgezeichneter Sicht; eine leuchtende Markierung zeigt die Grenze, dahinter verschwinden die Wahrzeichen unscharf im treibenden Dunst. Die Entfernungsskala ist die **neue Standardansicht**; die bisherige Landschaft gibt es weiter als `view: landscape`. Neuer Schalter **Animation** (`animated`), um die Animation des Elements abzuschalten.
 - Designer: Optionen mit bis zu drei Möglichkeiten (z. B. *Darstellung*) erscheinen immer als Knöpfe statt als Klappliste – lange Beschriftungen brechen um. Der Schalter für die Animation von *3D Wetter*, *Wettermännchen*, *3D Erde* und *Sichtweite* heißt jetzt *Animation* statt *Animiertes Symbol*.
 
