@@ -103,7 +103,7 @@ const FWC_EARTH = (() => {
           e.t = st.t;
           return e;
         }
-      } catch (err) { /* kein Speicher verfügbar */ }
+      } catch { /* kein Speicher verfügbar */ }
     }
     const all = gs.flatMap(pts);
     const chunks = [];
@@ -132,12 +132,12 @@ const FWC_EARTH = (() => {
       e.data = { times, grids: gs.map((g, i) => ({ ...g, s: s[i], d: d[i] })) };
       e.t = Date.now();
       e.err = false;
-      try { localStorage.setItem(key, JSON.stringify({ t: e.t, times, s, d })); } catch (err) { /* Speicher voll */ }
+      try { localStorage.setItem(key, JSON.stringify({ t: e.t, times, s, d })); } catch { /* Speicher voll */ }
     }).catch((err) => {
       e.err = true;
       // zu viele Abrufe (429): lange Pause, damit die übrigen Online-Daten der Card nicht leiden
       e.retry = Date.now() + (err && err.status === 429 ? 3 * 3600000 : 30 * 60000);
-      try { localStorage.setItem(`${key}|retry`, String(e.retry)); } catch (er) { /* egal */ }
+      try { localStorage.setItem(`${key}|retry`, String(e.retry)); } catch { /* egal */ }
       console.warn('[flexible-weather-card] 3D-Erde: Winddaten nicht verfügbar', err && err.message ? err.message : err);
     }).finally(() => { e.promise = null; });
     return e;
@@ -374,7 +374,7 @@ const FWC_EARTH = (() => {
         if (!d.moved) {
           if (Math.hypot(dx, dy) < 5) return;
           d.moved = true;
-          try { this.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+          try { this.setPointerCapture(e.pointerId); } catch { /* egal */ }
           this.classList.add('fe-grab');
         }
         const k = deg(), now = performance.now(), dt = Math.max(1, now - d.t);
@@ -807,5 +807,5 @@ const FWC_EARTH = (() => {
     return `${rv.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`;
   };
 
-  return { subsolar, radarUrl };
+  return { radarUrl };
 })();

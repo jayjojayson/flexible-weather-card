@@ -62,6 +62,7 @@ class FlexibleWeatherCardEditor extends LitElement {
     if (Array.isArray(out.warning_entities) && !out.warning_entities.length) delete out.warning_entities;
     if (out.language === 'auto') delete out.language;
     ['online_fallback', 'warnings_online', 'show_attribution', 'animations'].forEach((k) => { if (out[k] === true) delete out[k]; });
+    if (out.show_sources !== true) delete out.show_sources;
     return out;
   }
 
@@ -99,7 +100,6 @@ class FlexibleWeatherCardEditor extends LitElement {
           { name: 'element_radius', selector: { number: { min: 0, max: 40, step: 1, mode: 'box', unit_of_measurement: 'px' } } },
           { name: 'font_scale', selector: { number: { min: 0.8, max: 1.3, step: 0.05, mode: 'slider' } } },
           { name: 'animations', selector: { boolean: {} } },
-          { name: 'show_attribution', selector: { boolean: {} } },
         ],
       },
     ];
@@ -116,7 +116,6 @@ class FlexibleWeatherCardEditor extends LitElement {
       ...c,
       online_fallback: c.online_fallback !== false,
       warnings_online: c.warnings_online !== false,
-      show_attribution: c.show_attribution !== false,
       animations: c.animations !== false,
       language: c.language || 'auto',
       sensors: c.sensors || {},
@@ -129,8 +128,24 @@ class FlexibleWeatherCardEditor extends LitElement {
     const v = ev.detail.value || {};
     const next = this._clean({ ...this._config, ...v });
     // abgeschaltete Standard-Optionen explizit speichern
-    ['online_fallback', 'warnings_online', 'show_attribution', 'animations'].forEach((k) => { if (v[k] === false) next[k] = false; });
+    ['online_fallback', 'warnings_online', 'animations'].forEach((k) => { if (v[k] === false) next[k] = false; });
     this._fire(next);
+  }
+
+  // Datenquellen in der Karte: Zeile unten (Aus / Nur online / Alle) und Symbol je Kachel
+  _renderSourceOptions() {
+    const c = this._config;
+    const t = fwcT(this._lang);
+    const cur = FWC_SOURCES.lineValue(c);
+    const set = patch => this._fire(this._clean({ ...c, ...patch }));
+    return html`<div class="src-opts">
+      <div class="so-row"><span>${t('src.line')}</span>
+        <div class="seg">${FWC_SOURCES.lineOptions(t).map(([v, l]) => html`<button class="${v === cur ? 'on' : ''}" aria-pressed=${v === cur ? 'true' : 'false'} @click=${() => set({ show_attribution: FWC_SOURCES.lineConfig(v) })}>${l}</button>`)}</div></div>
+      <label class="so-row"><span>${t('src.badge')}</span><input type="checkbox" .checked=${c.show_sources === true} @change=${e => set({ show_sources: e.target.checked || undefined })}><i class="knob"></i></label>
+      <div class="so-hint">${t('src.badge_d')}</div>
+      ${FWC_SOURCES.legend(t)}
+      <div class="so-hint so-tip">${t('src.hint')}</div>
+    </div>`;
   }
 
   _designerChanged(ev) {
@@ -171,6 +186,7 @@ class FlexibleWeatherCardEditor extends LitElement {
 
         <div class="section-title"><ha-icon icon="mdi:database-outline"></ha-icon>${this._e('sources')}</div>
         <ha-form .hass=${this.hass} .data=${this._formData()} .schema=${this._schema()} .computeLabel=${this._label} @value-changed=${this._valueChanged}></ha-form>
+        ${this._renderSourceOptions()}
         ${info ? html`<div class="info"><ha-icon icon="mdi:information-outline"></ha-icon><span>${info}</span></div>` : ''}
 
         ${this._designerOpen ? html`<flexible-weather-card-designer .hass=${this.hass} .cardConfig=${this._config}
@@ -184,7 +200,7 @@ class FlexibleWeatherCardEditor extends LitElement {
   }
 
   static get styles() {
-    return css`
+    return [FWC_SOURCES.styles, css`
       .editor { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
       .designer-box {
         display: flex; gap: 16px; align-items: stretch; padding: 16px; border-radius: 16px;
@@ -208,6 +224,23 @@ class FlexibleWeatherCardEditor extends LitElement {
       .mini-el { background: color-mix(in srgb, var(--primary-color) 30%, var(--card-background-color, #fff)); border-radius: 3px; display: flex; align-items: center; justify-content: center; min-height: 5px; color: var(--primary-color); --mdc-icon-size: 12px; }
       .section-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; margin-top: 8px; }
       .section-title ha-icon { color: var(--primary-color); --mdc-icon-size: 20px; }
+      .src-opts { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--divider-color); border-radius: 8px; font-size: 14px; }
+      .so-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+      .so-row > span { flex: 1 1 160px; }
+      .so-hint { font-size: 12px; line-height: 1.4; color: var(--secondary-text-color); }
+      .so-tip { padding-top: 10px; border-top: 1px solid var(--divider-color); }
+      .src-opts > .so-hint:not(.so-tip) { margin-top: -4px; }
+      .seg { display: flex; border: 1px solid var(--divider-color); border-radius: 6px; overflow: hidden; }
+      .seg button { padding: 8px 14px; border: none; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+      .seg button + button { border-left: 1px solid var(--divider-color); }
+      .seg button.on { background: color-mix(in srgb, var(--primary-color) 20%, transparent); color: var(--primary-color); font-weight: 600; }
+      label.so-row { position: relative; cursor: pointer; }
+      label.so-row input { position: absolute; opacity: 0; width: 0; height: 0; }
+      .knob { width: 38px; height: 22px; border-radius: 11px; background: var(--disabled-color, #9e9e9e); position: relative; transition: background .2s; flex-shrink: 0; }
+      .knob::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+      input:checked + .knob { background: var(--primary-color); }
+      input:checked + .knob::after { transform: translateX(16px); }
+      input:focus-visible + .knob { outline: 2px solid var(--primary-color); outline-offset: 2px; }
       .info { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--secondary-text-color); padding: 10px 12px; border-radius: 10px;
         background: color-mix(in srgb, var(--info-color, #039be5) 10%, transparent); }
       .info ha-icon { color: var(--info-color, #039be5); --mdc-icon-size: 18px; flex-shrink: 0; }
@@ -215,7 +248,7 @@ class FlexibleWeatherCardEditor extends LitElement {
       .version-footer a { color: var(--secondary-text-color); text-decoration: none; }
       .version-footer a:hover { color: var(--primary-color); }
       @media (max-width: 450px) { .mini { display: none; } }
-    `;
+    `];
   }
 }
 

@@ -2,14 +2,17 @@ const fs = require('fs');
 const path = require('path');
 
 // Quellteile in src/ werden in dieser Reihenfolge zu dist/flexible-weather-card.js gebündelt.
-// (Die Reihenfolge ist wichtig: Core -> Elemente -> Card -> Editor -> Designer)
+// (Die Reihenfolge ist wichtig: Core -> Erde -> Ansichten -> Elemente -> Vorlagen -> Card -> Editor -> Designer)
 const SRC_DIR = 'src';
 const DIST_DIR = 'dist';
 const OUTPUT_FILE = path.join(DIST_DIR, 'flexible-weather-card.js');
 const PARTS = [
   'fwc-core.js',
   'fwc-earth.js',
+  'fwc-views.js',
   'fwc-elements.js',
+  'fwc-sources.js',
+  'fwc-templates.js',
   'flexible-weather-card.js',
   'flexible-weather-card-editor.js',
   'flexible-weather-card-designer.js',

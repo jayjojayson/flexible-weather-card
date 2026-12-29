@@ -108,13 +108,6 @@ const FWC_EL = (() => {
     return `<svg class="fwc-wi" viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
   };
 
-  const MDI_COND = {
-    'clear-night': 'mdi:weather-night', cloudy: 'mdi:weather-cloudy', fog: 'mdi:weather-fog', hail: 'mdi:weather-hail',
-    lightning: 'mdi:weather-lightning', 'lightning-rainy': 'mdi:weather-lightning-rainy', partlycloudy: 'mdi:weather-partly-cloudy',
-    pouring: 'mdi:weather-pouring', rainy: 'mdi:weather-rainy', snowy: 'mdi:weather-snowy', 'snowy-rainy': 'mdi:weather-snowy-rainy',
-    sunny: 'mdi:weather-sunny', windy: 'mdi:weather-windy', 'windy-variant': 'mdi:weather-windy-variant', exceptional: 'mdi:alert-circle-outline',
-  };
-
   // Zustand übersetzen: eigene Liste, dann HA, dann roh
   const condText = (ctx, cond) => {
     if (!cond) return '–';
@@ -489,7 +482,7 @@ const FWC_EL = (() => {
       let url = cv.toDataURL('image/webp', 0.86);
       if (!url.startsWith('data:image/webp')) url = cv.toDataURL('image/png');
       out = { url, w: W, h: H };
-    } catch (e) { out = null; }
+    } catch { out = null; }
     cloudTexCache.set(key, out);
     return out;
   };
@@ -765,11 +758,18 @@ const FWC_EL = (() => {
    * Element-Typen
    * -------------------------------------------------------------------------------------------- */
   const TYPES = {};
+  const HUM_STOPS = [[0, '#ffb74d'], [30, '#ffd54f'], [40, '#81c784'], [60, '#4fc3f7'], [80, '#1e88e5'], [100, '#3949ab']];
+  // Zweite Ansichten (fwc-views.js). VIEW legt die Auswahl an: die bisherige Ansicht steht immer an erster Stelle und ist der Standard
+  const V = FWC_VIEWS({ raw, iconSvg, valOf, tempC, tFmt, pick, moonShape, remember, HUM_STOPS });
+  const VIEW = (std, alt) => F.select('view', 'f.view', [std, alt], std);
+  const only = (view, field) => ({ ...field, visible: el => el.view === view && (!field.visible || field.visible(el)) });
+  const without = (view, field) => ({ ...field, visible: el => el.view !== view && (!field.visible || field.visible(el)) });
 
   /* --- Titel & Datum ------------------------------------------------------------------------- */
   TYPES.header = {
     group: 'current', icon: 'mdi:format-title', w: 6, h: 1, minW: 2, minH: 1, titled: false, style: 'none',
     fields: [
+      VIEW('title', 'clock'),
       F.text('text', 'f.header_text', '', ''),
       F.bool('show_date', 'f.show_date', true),
       F.bool('show_time', 'f.show_time', true),
@@ -779,6 +779,7 @@ const FWC_EL = (() => {
     needs: (el) => ({ condition: el.show_condition === true, fields: el.show_condition ? { temperature: 1 } : {} }),
     entity: (el, m) => m.weatherId,
     render(el, m, ctx) {
+      if (el.view === 'clock') return V.header(el, m, ctx);
       const title = el.text || (ctx.hass.config && ctx.hass.config.location_name) || ctx.t('el.header');
       const sub = [];
       if (el.show_date !== false) sub.push(ctx.f.date(m.now));
@@ -792,6 +793,8 @@ const FWC_EL = (() => {
   };
 
   /* --- Aktuelles Wetter ---------------------------------------------------------------------- */
+  // Schein passend zur Wetterlage
+  const CUR_TONE = [[/clear-night/, '#5c6bc0'], [/partly/, '#4fa8ee'], [/sunny/, '#ffb300'], [/lightning/, '#9575cd'], [/snow|hail/, '#90caf9'], [/rain|pouring/, '#3f8fe0'], [/fog/, '#a99fc4'], [/^/, '#6f9fcf']];
   TYPES.current = {
     group: 'current', icon: 'mdi:weather-partly-cloudy', w: 6, h: 3, minW: 2, minH: 2, titled: false,
     fields: [
@@ -805,6 +808,7 @@ const FWC_EL = (() => {
       F.bool('animated', 'f.animated', true),
     ],
     background: (el, m, ctx) => (el.display === 'scene' ? scene(el, m, ctx) : ''),
+    tone: (el, m) => CUR_TONE.find(([r]) => r.test(m.condition || ''))[1],
     needs: (el) => ({
       condition: true, daily: el.show_minmax !== false,
       fields: { temperature: 1, ...(el.display === 'scene' ? { wind_speed: 1 } : {}), ...(el.show_feels_like !== false ? { apparent_temperature: 1 } : {}), ...(el.show_details !== false ? { humidity: 1, wind_speed: 1, precipitation_probability: 1 } : {}) },
@@ -1263,14 +1267,15 @@ const FWC_EL = (() => {
     ];
     const svgOf = { pine: W3D_PINE, round: W3D_ROUND, bush: W3D_BUSH, reed: W3D_REED };
     const trees = treeDefs.map(([k, x, y, ww, hh], i) => html`<div class="w3d-tree ${k}" style="--x:${x};--y:${y};--w:${ww};--h:${hh};${(k === 'round' || k === 'bush') && leafOf(i) ? `--c1:${leafOf(i)[0]};--c2:${leafOf(i)[1]}` : ''}"><i class="${a && amp ? 'on' : ''}" style="--amp:${n1(amp * (k === 'bush' ? 0.4 : k === 'reed' ? 1.6 : 1) * dirX)}deg;--dur:${n1(sdur * (0.85 + (i % 3) * 0.15))}s;animation-delay:-${n1(i * 0.7)}s">${raw(svgOf[k])}</i></div>`);
-    // Windrad: Drehzahl nach Windstärke, Ausrichtung gegen die Windrichtung
-    const spin = a ? n1(U.clamp(10 / (0.25 + ms / 1.8), 0.6, 16)) : 0;
+    // Windrad: Drehzahl nach Windstärke, Ausrichtung gegen die Windrichtung; bei Windstille steht der Rotor
+    const turns = a && !o.calm;
+    const spin = turns ? n1(U.clamp(10 / (0.25 + ms / 1.8), 0.6, 16)) : 0;
     const yaw = Math.round(brg + 38 - 180);
     const blades = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><g stroke="#9aa8b6" stroke-width="1">'
       + [0, 120, 240].map(r => `<g transform="rotate(${r})"><path d="M-3.2 -4 Q-5.5 -28 -0.5 -48 Q4 -28 3.2 -4Z" fill="#fbfcfd"/><path d="M0 -4 Q4 -28 -0.5 -48 Q4 -28 3.2 -4Z" fill="#dfe6ec" stroke="none"/><path d="M-1.8 -38 Q-0.5 -49 1.6 -38Z" fill="#e5484d" stroke="none"/></g>`).join('')
       + '</g><circle r="6" fill="#eef2f6" stroke="#8d9aa8" stroke-width="1.4"/><circle r="2.6" fill="#e5484d"/></svg>';
     const mast = ['turbine', 'windsock', 'both'].includes(o.mast) ? o.mast : 'both';
-    const turbine = mast === 'windsock' ? '' : html`<div class="w3d-tb" style="--x:0.66;--y:0.3;--yaw:${yaw}deg"><i class="pole"></i><i class="pole q"></i><div class="nac"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="e"></i><i class="f"></i></div><i class="nose"></i><i class="nose q"></i>${w.night ? html`<i class="beacon ${a ? 'on' : ''}"></i>` : ''}<div class="rotor"><span class="${a ? 'w3d-spin' : ''}" style="animation-duration:${spin}s">${raw(blades)}${[0, 120, 240].map(r => html`<i class="edge" style="--r:${r}deg"></i>`)}</span></div></div>`;
+    const turbine = mast === 'windsock' ? '' : html`<div class="w3d-tb" style="--x:0.66;--y:0.3;--yaw:${yaw}deg"><i class="pole"></i><i class="pole q"></i><div class="nac"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="e"></i><i class="f"></i></div><i class="nose"></i><i class="nose q"></i>${w.night ? html`<i class="beacon ${a ? 'on' : ''}"></i>` : ''}<div class="rotor"><span class="${turns ? 'w3d-spin' : ''}" style="animation-duration:${spin}s">${raw(blades)}${[0, 120, 240].map(r => html`<i class="edge" style="--r:${r}deg"></i>`)}</span></div></div>`;
     // Billboard: steht auf dem Boden der Insel und ist immer zur Kamera gedreht
     const bb = (cls, x, y, ww, hh, inner, style = '') => html`<div class="w3d-bb ${cls}" style="--x:${x};--y:${y};--w:${ww};--h:${hh};${style}"><i>${inner}</i></div>`;
     const extras = [];
@@ -1409,7 +1414,9 @@ const FWC_EL = (() => {
     const uid = `${man ? 'wm' : 'w3d'}${String(ctx.uid)}${String(el.id).replace(/[^a-z0-9]/gi, '')}`;
     const hum = m.cur.humidity;
     const o = {
-      cond: m.condition || 'cloudy', night: !m.isDay, anim, windMs: Math.round(windMs), landscape: el.show_landscape !== false, scene: el.show_scene !== false,
+      cond: m.condition || 'cloudy', night: !m.isDay, anim, windMs: Math.round(windMs),
+      // Windstille, sobald die Anzeige (ganze Zahlen) 0 zeigt: Das Windrad steht, behält aber seine Richtung
+      calm: !!ws && Math.round(ws.v) === 0, landscape: el.show_landscape !== false, scene: el.show_scene !== false,
       mast: el.wind_object || 'both', isle: el.isle_only === true, man: null,
       bearing: wb && U.isNum(wb.v) ? Math.round(((wb.v + (Number(el.bearing_offset) || 0)) % 360) / 10) * 10 : null, tempC: tc === null ? null : Math.round(tc),
       dry: tc !== null && (tc >= 27 || (tc >= 23 && hum && hum.v <= 35)),
@@ -1476,8 +1483,8 @@ const FWC_EL = (() => {
     const color = el.temp_colors !== false && tc !== null ? U.tempColor(tc) : '#ffffff';
     const fl = m.cur.apparent_temperature;
     // Einzelne Werte anklickbar: öffnen die Detailansicht ihres Sensors (ohne eigenen Sensor die Wetter-Entität).
-    // Nicht im Designer und nicht, wenn das Element eine eigene tap_action hat – dann gilt die für das ganze Element.
-    const subTap = !ctx.design && !el.tap_action && typeof ctx.moreInfo === 'function';
+    // Nicht im Designer und nicht, wenn das Element eine eigene tap_action oder action_entity hat – dann gilt die für das ganze Element.
+    const subTap = !ctx.design && !el.tap_action && !el.action_entity && typeof ctx.moreInfo === 'function';
     const eidOf = (v) => (v && v.e) || m.weatherId || null;
     const tapAttr = (eid) => (subTap && eid ? (e) => ctx.moreInfo(e, el, eid) : null);
     const tapCls = (eid) => (subTap && eid ? 'w3d-tap' : '');
@@ -1660,21 +1667,26 @@ const FWC_EL = (() => {
   TYPES.temperature = {
     group: 'measure', icon: 'mdi:thermometer', w: 2, h: 2, minW: 1, minH: 1, accent: 'var(--orange-color, #ff9800)',
     fields: [
+      VIEW('thermometer', 'ring'),
       F.entity('entity', 'f.temp_entity', { ...TEMP_SENS, inherit: fromSensors(el => el.metric || 'temperature') }),
       F.select('metric', 'f.temp_metric', ['temperature', 'apparent_temperature', 'dew_point'], 'temperature'),
       F.bool('show_feels_like', 'f.show_feels_like', true),
       F.bool('temp_colors', 'f.temp_colors', true),
-      F.bool('show_thermometer', 'f.show_thermometer', true),
+      only('ring', F.bool('show_label', 'f.show_label', true)),
+      F.bool('show_minmax', 'f.show_minmax', true),
+      without('ring', F.bool('show_thermometer', 'f.show_thermometer', true)),
       F.num('decimals', 'f.decimals', 1, 0, 2),
       F.bool('show_scene', 'f.show_scene', false),
     ],
     background: (el, m, ctx) => (el.show_scene === true ? scene(el, m, ctx) : ''),
-    needs: (el) => ({ ...(el.show_scene === true ? { condition: true } : {}), fields: { [el.metric || 'temperature']: 1, apparent_temperature: 1, ...(el.show_scene === true ? { wind_speed: 1 } : {}) } }),
+    tone: (el, m, ctx) => { const t = valOf(ctx, el, m, el.metric || 'temperature'); return t && el.temp_colors !== false ? U.tempColor(tempC(t)) : ''; },
+    needs: (el) => ({ ...(el.show_minmax !== false && (el.metric || 'temperature') === 'temperature' ? { daily: true } : {}), ...(el.show_scene === true ? { condition: true } : {}), fields: { [el.metric || 'temperature']: 1, apparent_temperature: 1, ...(el.show_scene === true ? { wind_speed: 1 } : {}) } }),
     label: (el, ctx) => (el.metric && el.metric !== 'temperature' ? ctx.t(`metric.${el.metric}`) : ctx.t('el.temperature')),
     entity: (el, m) => el.entity || (m.cur[el.metric || 'temperature'] || {}).e,
     render(el, m, ctx) {
       const t = valOf(ctx, el, m, el.metric || 'temperature');
       if (!t) return noData(ctx, 'mdi:thermometer-off');
+      if (el.view === 'ring') return html`<div class="tring ${el.show_scene === true ? 'scene' : ''}">${V.temperature(el, m, ctx, t)}</div>`;
       const c = tempC(t);
       const color = el.temp_colors !== false ? U.tempColor(c) : 'var(--primary-text-color)';
       const fl = m.cur.apparent_temperature;
@@ -1708,6 +1720,7 @@ const FWC_EL = (() => {
         <div class="big-main">
           <div class="big-val" style="color:${color}">${ctx.f.num(t.v, pick(el.decimals, 1))}<span class="u">${t.u}</span></div>
           ${el.show_feels_like !== false && fl && (el.metric || 'temperature') === 'temperature' ? html`<div class="big-sub">${ctx.t('w.feels_like')} ${tFmt(ctx, fl.v, 0)}</div>` : ''}
+          ${el.show_minmax !== false && (el.metric || 'temperature') === 'temperature' && U.isNum(m.today.min) && U.isNum(m.today.max) ? html`<div class="big-sub big-hl"><ha-icon icon="mdi:arrow-up-thin" class="hi"></ha-icon>${tFmt(ctx, m.today.max, 0)}<ha-icon icon="mdi:arrow-down-thin" class="lo"></ha-icon>${tFmt(ctx, m.today.min, 0)}</div>` : ''}
         </div>
         ${el.show_thermometer !== false ? raw(thermo, 'big-gfx') : ''}
       </div>`;
@@ -1718,6 +1731,7 @@ const FWC_EL = (() => {
   TYPES.minmax = {
     group: 'measure', icon: 'mdi:thermometer-lines', w: 3, h: 1, minW: 2, minH: 1, accent: 'var(--orange-color, #ff9800)', titled: false,
     fields: [
+      VIEW('bar', 'curve'),
       { ...F.entity('min_entity', 'f.min_entity', { domain: ['sensor', 'input_number'] }), inherit: fromSensors('temperature_min') },
       { ...F.entity('max_entity', 'f.max_entity', { domain: ['sensor', 'input_number'] }), inherit: fromSensors('temperature_max') },
       F.entity('entity', 'f.temp_entity', { ...TEMP_SENS, inherit: fromSensors('temperature') }),
@@ -1725,7 +1739,8 @@ const FWC_EL = (() => {
       F.bool('show_label', 'f.show_label', true),
       F.bool('show_times', 'f.show_minmax_times', true),
     ],
-    needs: el => ({ ...(el.min_entity && el.max_entity ? {} : { daily: true, hourly: true }), fields: { temperature: 1 } }),
+    tone: (el, m) => (U.isNum(m.today.max) ? U.tempColor(U.toC(m.today.max, m.units.temperature)) : ''),
+    needs: el => ({ ...(el.min_entity && el.max_entity && el.view !== 'curve' ? {} : { daily: true, hourly: true }), fields: { temperature: 1 } }),
     entity: (el, m) => el.min_entity || el.max_entity || m.weatherId,
     render(el, m, ctx) {
       const num = id => (id && ctx.hass.states[id] ? U.toNum(ctx.hass.states[id].state) : null);
@@ -1746,23 +1761,35 @@ const FWC_EL = (() => {
         }
       }
       const sub = (key, d) => html`<small class="mm-sub">${ctx.t(key)}${d ? html` · ${ctx.f.time(d)}` : ''}</small>`;
-      return html`<div class="mm">
+      const curve = el.view === 'curve' ? V.minmaxCurve(el, m, ctx, t, m.units.temperature) : null;
+      return html`<div class="mm ${curve ? 'cv' : ''}">
         ${el.show_label !== false ? html`<span class="mm-lbl">${ctx.t('w.today')}</span>` : ''}
         <span class="mm-v lo"><span class="mm-top"><ha-icon icon="mdi:arrow-down-thin"></ha-icon><span class="mm-num">${tFmt(ctx, lo, 0)}</span></span>${sub('w.lowest', tLo)}</span>
-        <span class="mm-bar" style="background: linear-gradient(90deg, ${cl}, ${ch})">
+        ${curve || html`<span class="mm-bar" style="background: linear-gradient(90deg, ${cl}, ${ch})">
           ${el.show_current !== false && pos !== null ? html`<i style="left:${(pos * 100).toFixed(1)}%"><em class="mm-cur">${tFmt(ctx, t.v, 1)}</em></i>` : ''}
-        </span>
+        </span>`}
         <span class="mm-v hi"><span class="mm-top"><ha-icon icon="mdi:arrow-up-thin"></ha-icon><span class="mm-num">${tFmt(ctx, hi, 0)}</span></span>${sub('w.highest', tHi)}</span>
       </div>`;
     },
   };
 
   /* --- Luftfeuchte --------------------------------------------------------------------------- */
+  // Skala am Messrohr: Der oberste Strich weicht der Zahl aus (dreistellige Zahlen brauchen seinen Platz)
+  const tubeTicks = max => [0, 1, 2, 3, 4].map(i => {
+    const len = max === undefined ? 0 : String(max).length, y = n1(8 + 84 * i / 4);
+    if (!i && len > 2) return '';
+    return `<line x1="27" x2="${i % 2 ? 31 : !i && len > 1 ? 30 : 33}" y1="${y}" y2="${y}"/>`;
+  }).join('');
+  const tubeMax = max => {
+    if (max === undefined) return '';
+    const len = String(max).length;
+    return `<text x="${len > 1 ? 39.5 : 36.5}" y="10.4" class="rg-l" text-anchor="${len > 1 ? 'end' : 'middle'}"${len > 2 ? ' style="font-size:6.4px"' : ''}>${max}</text>`;
+  };
+
   // Säulen-Ansicht im Stil von „Niederschlag“: Messrohr links, großer Wert, Zusatzwert rechts, Untertitel und Stundenbalken
   const columnView = (el, ctx, o) => {
     const top = 8 + 84 * (1 - U.clamp(o.fill, 0, 1));
-    let ticks = '';
-    for (let i = 0; i <= 4; i++) ticks += `<line x1="27" x2="${i % 2 ? 31 : 33}" y1="${n1(8 + 84 * i / 4)}" y2="${n1(8 + 84 * i / 4)}"/>`;
+    const ticks = tubeTicks(o.max);
     const gid = `fwc-cg-${U.esc(el.id)}`;
     const body = o.fill > 0.01
       ? `<path class="${ctx.anim ? 'fwc-a-wave' : ''}" d="M-12 ${n1(top)} q 4 -2.2 8 0 t 8 0 t 8 0 t 8 0 t 8 0 t 8 0 V 96 H -12 Z" fill="url(#${gid}-f)"/>` : '';
@@ -1772,7 +1799,7 @@ const FWC_EL = (() => {
       <rect x="9" y="6" width="16" height="88" rx="5" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".3" stroke-width="1.2"/>
       <g clip-path="url(#${gid})">${body}</g>
       <g stroke="currentColor" stroke-opacity=".45" stroke-width="1">${ticks}</g>
-      ${o.max !== undefined ? `<text x="35" y="11" class="rg-l" text-anchor="middle">${o.max}</text>` : ''}
+      ${tubeMax(o.max)}
     </svg>`;
     return html`<div class="pr" style="--fwc-accent:${o.accent || o.color}">
       ${el.show_gauge !== false ? raw(gauge, 'pr-gfx') : ''}
@@ -1790,16 +1817,16 @@ const FWC_EL = (() => {
   // Luftdruck in hPa (HA liefert je nach Einstellung hPa, mbar, kPa, inHg oder mmHg)
   const pressHpaGuess = (v) => (!U.isNum(v) ? null : v < 40 ? v * 33.8639 : v < 200 ? v * 10 : v < 900 ? v * 1.33322 : v);
   const COLUMN_FIELDS = () => [
-    F.select('view', 'f.gauge_view', ['ring', 'column'], 'ring'),
+    F.select('view', 'f.view', ['ring', 'column'], 'ring'),
     { ...F.num('hours', 'f.hours', 12, 3, 24), visible: el => el.view === 'column' },
     { ...F.bool('show_bars', 'f.show_bars', true), visible: el => el.view === 'column' },
     { ...F.bool('show_gauge', 'f.show_tube', true), visible: el => el.view === 'column' },
   ];
 
-  const HUM_STOPS = [[0, '#ffb74d'], [30, '#ffd54f'], [40, '#81c784'], [60, '#4fc3f7'], [80, '#1e88e5'], [100, '#3949ab']];
   TYPES.humidity = {
     group: 'measure', icon: 'mdi:water-percent', w: 2, h: 2, minW: 1, minH: 2, accent: 'var(--light-blue-color, #03a9f4)',
     fields: [F.entity('entity', 'f.hum_entity', { domain: ['sensor', 'input_number'], device_class: 'humidity', inherit: fromSensors('humidity') }), ...COLUMN_FIELDS(), F.bool('show_dew_point', 'f.show_dew_point', true), F.bool('show_comfort', 'f.show_comfort', true)],
+    tone: (el, m, ctx) => { const h = valOf(ctx, el, m, 'humidity'); return h ? U.scale(HUM_STOPS, U.clamp(h.v, 0, 100)) : ''; },
     needs: el => ({ fields: { humidity: 1, dew_point: 1 }, ...(el.view === 'column' ? { hourly: true, fhum: true } : {}) }),
     entity: (el, m) => el.entity || (m.cur.humidity || {}).e,
     render(el, m, ctx) {
@@ -1823,7 +1850,7 @@ const FWC_EL = (() => {
       const r = 40, C = 2 * Math.PI * r, arc = C * 0.75;
       const ring = `<svg viewBox="0 0 100 100" class="ring" aria-hidden="true">
         <circle cx="50" cy="50" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="9" stroke-linecap="round" stroke-dasharray="${n1(arc)} ${n1(C)}" transform="rotate(135 50 50)"/>
-        <circle cx="50" cy="50" r="${r}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${n1(arc * v / 100)} ${n1(C)}" transform="rotate(135 50 50)"/>
+        ${V.ringFill(v / 100, f => U.scale(HUM_STOPS, f * 100))}
         <text x="50" y="54" text-anchor="middle" class="ring-val">${Math.round(v)}<tspan class="ring-u" dx="1">%</tspan></text>
         <g class="drop" transform="translate(50 76)"><path d="M0 -8 C 4 -2 6 1 6 3.5 A 6 6 0 0 1 -6 3.5 C -6 1 -4 -2 0 -8 Z" fill="${color}"/></g>
       </svg>`;
@@ -1832,7 +1859,7 @@ const FWC_EL = (() => {
       return html`<div class="gauge">
         ${raw(ring, 'gauge-gfx')}
         <div class="gauge-info">
-          ${el.show_comfort !== false ? html`<div class="gi-main" style="color:${color}">${ctx.t('humidity')[ci]}</div>` : ''}
+          ${el.show_comfort !== false ? html`<div class="gi-main nv-cat" style="--vc:${color}">${ctx.t('humidity')[ci]}</div>` : ''}
           ${el.show_dew_point !== false && dp ? html`<div class="gi-sub">${ctx.t('w.dew_point')} ${tFmt(ctx, dp.v, 1)}</div>` : ''}
         </div>
       </div>`;
@@ -1849,6 +1876,7 @@ const FWC_EL = (() => {
       F.bool('show_label', 'f.show_weather_label', true),
       F.bool('show_normal', 'f.show_press_normal', true),
     ],
+    tone: (el, m, ctx) => { const p = valOf(ctx, el, m, 'pressure'); return p ? U.scale([[980, '#5c6bc0'], [1000, '#29b6f6'], [1013, '#66bb6a'], [1028, '#ffca28'], [1040, '#ffa726']], U.pressToHpa(p.v, p.u)) : ''; },
     needs: el => ({ fields: { pressure: 1 }, ...(el.view === 'column' ? { hourly: true, fpress: true } : {}) }),
     entity: (el, m) => el.entity || (m.cur.pressure || {}).e,
     render(el, m, ctx) {
@@ -1871,7 +1899,7 @@ const FWC_EL = (() => {
         const dlt = h3 ? h3.p - hpa : null;
         const trendIcon = dlt === null ? '' : dlt > 0.6 ? 'mdi:trending-up' : dlt < -0.6 ? 'mdi:trending-down' : 'mdi:trending-neutral';
         const diffN = Math.round(hpa - 1013);
-        const subTxt = [el.show_label !== false ? ctx.t('pressure')[ciC] : '', el.show_normal !== false ? `Normal${Math.abs(diffN) <= 1 ? '' : ` ${diffN > 0 ? '+' : '−'}${Math.abs(diffN)} hPa`}` : ''].filter(Boolean).join(' · ');
+        const subTxt = [el.show_label !== false ? ctx.t('pressure')[ciC] : '', el.show_normal !== false ? `${ctx.t('w.normal')}${Math.abs(diffN) <= 1 ? '' : ` ${diffN > 0 ? '+' : '−'}${Math.abs(diffN)} hPa`}` : ''].filter(Boolean).join(' · ');
         return columnView(el, ctx, {
           fill: fr, color: zcol(hpa + 8), color2: zcol(hpa), accent: zcol(hpa),
           val: ctx.f.num(p.v, /inhg|psi/i.test(p.u) ? 2 : 0, 0, false), unit: p.u,
@@ -1889,7 +1917,7 @@ const FWC_EL = (() => {
         const f0 = U.clamp((a - lo) / (hi - lo), 0, 1), f1 = U.clamp((b - lo) / (hi - lo), 0, 1);
         if (f1 <= f0) return;
         const len = arc * (f1 - f0) - 1.2;
-        if (len > 0) zs += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-opacity=".9" stroke-width="9" stroke-dasharray="${n1(len)} ${n1(C)}" stroke-dashoffset="${n1(-arc * f0 - 0.6)}" transform="rotate(135 50 50)"/>`;
+        if (len > 0) zs += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${c}" stroke-opacity="${(hpa >= a || a === 960) && (hpa < b || b === 1070) ? 1 : 0.34}" stroke-width="9" stroke-dasharray="${n1(len)} ${n1(C)}" stroke-dashoffset="${n1(-arc * f0 - 0.6)}" transform="rotate(135 50 50)"/>`;
       });
       let ticks = '';
       for (let v = Math.ceil(lo / 10) * 10; v <= hi; v += 10) {
@@ -1916,7 +1944,7 @@ const FWC_EL = (() => {
       </svg>`;
       const diff = Math.round(hpa - 1013);
       // Abweichung vom mittleren Luftdruck (1013 hPa), kurz gehalten
-      const normTxt = `Normal${Math.abs(diff) <= 1 ? '' : ` ${diff > 0 ? '+' : '−'}${Math.abs(diff)} hPa`}`;
+      const normTxt = `${ctx.t('w.normal')}${Math.abs(diff) <= 1 ? '' : ` ${diff > 0 ? '+' : '−'}${Math.abs(diff)} hPa`}`;
       return html`<div class="gauge">
         ${raw(ring, 'gauge-gfx')}
         <div class="gauge-info">
@@ -1993,7 +2021,7 @@ const FWC_EL = (() => {
   TYPES.wind = {
     group: 'measure', icon: 'mdi:weather-windy', w: 3, h: 3, minW: 2, minH: 2, accent: 'var(--teal-color, #009688)',
     fields: [
-      F.select('view', 'f.wind_view', ['compass', 'windsock'], 'compass'),
+      F.select('view', 'f.view', ['compass', 'windsock'], 'compass'),
       F.entity('entity', 'f.wind_entity', { domain: ['sensor', 'input_number'], device_class: 'wind_speed', inherit: fromSensors('wind_speed') }),
       F.entity('direction_entity', 'f.wind_dir_entity', { domain: ['sensor', 'input_number'], inherit: fromSensors('wind_bearing') }),
       F.entity('gust_entity', 'f.gust_entity', { domain: ['sensor', 'input_number'], device_class: 'wind_speed', inherit: fromSensors('wind_gust') }),
@@ -2001,6 +2029,7 @@ const FWC_EL = (() => {
       F.bool('show_beaufort', 'f.show_beaufort', true),
       F.bool('show_details', 'f.show_side', true),
     ],
+    tone: (el, m, ctx) => { const w = valOf(ctx, el, m, 'wind_speed'); return w ? U.BFT_COLORS[U.msToBft(U.windToMs(w.v, w.u))] : ''; },
     needs: () => ({ fields: { wind_speed: 1, wind_gust: 1, wind_bearing: 1 } }),
     entity: (el, m) => el.entity || (m.cur.wind_speed || {}).e,
     render(el, m, ctx) {
@@ -2027,7 +2056,7 @@ const FWC_EL = (() => {
       let arrow = '';
       if (dir !== null) {
         // Pfeil zeigt, wohin der Wind weht; Marker am Rand, woher er kommt
-        arrow = `<g transform="rotate(${n1(dir)} 50 50)">`
+        arrow = `<g transform="rotate(${n1(dir)} 50 50)"><path d="M50 50 L32.8 8.4 A45 45 0 0 1 67.2 8.4 Z" fill="${color}" fill-opacity=".2"/>`
           + `<line x1="50" y1="12" x2="50" y2="76" stroke="${color}" stroke-width="2.6" stroke-linecap="round" class="${ctx.anim ? 'fwc-a-flow' : ''}" stroke-dasharray="4 3"/>`
           + `<path d="M50 90 L43.5 77 L50 80 L56.5 77 Z" fill="${color}"/>`
           + `<circle cx="50" cy="9" r="3.6" fill="${color}" stroke="var(--fwc-tile-solid)" stroke-width="1.4"/></g>`;
@@ -2037,7 +2066,7 @@ const FWC_EL = (() => {
         : `<svg viewBox="0 0 100 100" class="cmp" aria-hidden="true">
         <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="1"/>
         <g stroke="currentColor">${ticks}</g>${labels}${arrow}
-        <circle cx="50" cy="50" r="17.5" fill="var(--fwc-tile-solid)" stroke="${color}" stroke-opacity=".55" stroke-width="1.4"/>
+        <circle cx="50" cy="50" r="17.5" fill="var(--fwc-tile-solid)" stroke="${color}" stroke-width="2"/><circle cx="50" cy="50" r="17.5" fill="${color}" fill-opacity=".14"/>
         <text x="50" y="${sp ? 51.5 : 54}" text-anchor="middle" class="cmp-v">${sp ? U.esc(ctx.f.num(sp.v, sp.v < 10 ? 1 : 0)) : '–'}</text>
         <text x="50" y="59.5" text-anchor="middle" class="cmp-u">${U.esc(sp ? sp.u : '')}</text>
       </svg>`;
@@ -2048,7 +2077,9 @@ const FWC_EL = (() => {
           ${dirTxt ? html`<div class="wi-row"><ha-icon icon="mdi:compass-outline"></ha-icon><span>${dirTxt}</span></div>` : ''}
           ${el.show_gust !== false && gust && U.isNum(gust.v) ? html`<div class="wi-row"><ha-icon icon="mdi:weather-windy-variant"></ha-icon><span>${ctx.t('w.gust')} <b>${ctx.f.num(gust.v, 0)}</b> ${gust.u}</span></div>` : ''}
           ${el.show_beaufort !== false && sp ? html`<div class="wi-bft"><i style="background:${color}"></i><span><b>${bft} ${ctx.t('w.beaufort')}</b> · ${ctx.t('beaufort')[bft]}</span></div>` : ''}
-        </div>` : ''}
+        </div>
+        ${el.view === 'windsock' ? '' : html`<div class="wind-cor">${el.show_gust !== false && gust && U.isNum(gust.v) ? html`<span title="${ctx.t('w.gust')}"><ha-icon icon="mdi:weather-windy-variant"></ha-icon>${ctx.f.num(gust.v, 0)}</span>` : html`<span></span>`}
+          ${el.show_beaufort !== false && sp ? html`<span title="${ctx.t('beaufort')[bft]}">${bft} ${ctx.t('w.beaufort')}</span>` : ''}</div>`}` : ''}
       </div>`;
     },
   };
@@ -2060,7 +2091,7 @@ const FWC_EL = (() => {
   const VIS_MIN = 0.05, VIS_MAX = 60;
   const visPos = k => U.clamp(Math.log(k / VIS_MIN) / Math.log(VIS_MAX / VIS_MIN), 0, 1) * 100;
   // [Entfernung km, Höhe in % der Szene, viewBox, Pfad]
-  const VIS_MARKS = [
+  const VIS_SHAPES = [
     [0.1, 30, '0 0 10 24', 'M5 0a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 1 1 0-5.2zM2.2 7h5.6l1.4 8h-2l-.6 9h-3.2l-.6-9h-2z'],
     [0.35, 36, '0 0 24 20', 'M1 10L12 1l11 9h-2.4v10H3.4V10zM9 20v-6h6v6zM17 4.2h2.6v4.4L17 6.5z'],
     [0.8, 50, '0 0 16 26', 'M8 0l6 9h-3l5 8h-4l4 6H9.2v3H6.8v-3H0l4-6H0l5-8H2z'],
@@ -2073,7 +2104,7 @@ const FWC_EL = (() => {
     const c = VIS_COLORS[ci], p = visPos(km);
     const metric = !/^(mi|ft|yd)$/i.test(vis.u || 'km');
     const ticks = metric ? [[0.1, '100 m'], [1, '1 km'], [10, '10 km']] : [[0.1609, '0.1 mi'], [1.609, '1 mi'], [16.09, '10 mi']];
-    const marks = VIS_MARKS.map(([d, h, vb, path], i) => {
+    const marks = VIS_SHAPES.map(([d, h, vb, path], i) => {
       const seen = km >= d;
       // hinter der Sichtgrenze: je weiter weg, desto blasser und unschärfer
       const q = seen ? 1 : U.clamp(Math.pow(km / d, 0.8), 0, 1);
@@ -2097,11 +2128,111 @@ const FWC_EL = (() => {
     </div>`;
   };
 
+  const visLand = (el, ctx, vis, km, ci, anim) => {
+    const f = (dist) => U.clamp(km / dist, 0.04, 1);
+    const layer = (dist, d, op) => `<path d="${d}" fill="currentColor" fill-opacity="${n1(op * f(dist))}"/>`;
+    const haze = U.clamp(1 - km / 10, 0, 0.85);
+    const svg = `<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMax slice" class="vis-svg" aria-hidden="true">
+      <defs><linearGradient id="fwc-vis-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64b5f6" stop-opacity=".16"/><stop offset="1" stop-color="#64b5f6" stop-opacity="0"/></linearGradient>
+        <linearGradient id="fwc-vis-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0bec5" stop-opacity="0"/><stop offset=".45" stop-color="#b0bec5" stop-opacity=".9"/><stop offset="1" stop-color="#b0bec5"/></linearGradient></defs>
+      <rect width="200" height="80" fill="url(#fwc-vis-sky)"/>
+      ${layer(40, 'M0 52 L22 40 L40 46 L62 32 L84 44 L106 34 L132 46 L156 30 L178 42 L200 36 V80 H0 Z', 0.1)}
+      ${layer(20, 'M0 58 Q30 44 60 54 T120 50 T200 52 V80 H0 Z', 0.14)}
+      ${layer(8, 'M0 65 Q40 53 80 62 T150 60 T200 62 V80 H0 Z', 0.2)}
+      ${layer(2, 'M0 73 Q50 64 100 71 T200 69 V80 H0 Z', 0.28)}
+      <g fill="currentColor" fill-opacity="${n1(0.4 * f(1.5))}"><path d="M166 70 l5 -12 l5 12 Z"/><rect x="170" y="70" width="2" height="3"/><path d="M180 71 l4 -9 l4 9 Z"/><rect x="183" y="71" width="2" height="2.5"/></g>
+      ${haze > 0.01 ? `<g opacity="${haze.toFixed(2)}"><rect y="26" width="200" height="54" fill="url(#fwc-vis-haze)" class="${anim ? 'fwc-a-haze' : ''}"/></g>` : ''}
+    </svg>`;
+    return html`<div class="vis">
+      ${raw(svg, 'vis-gfx')}
+      <div class="vis-txt">
+        ${el.show_title !== false ? html`<div class="vis-lbl"><ha-icon icon="mdi:eye-outline"></ha-icon>${el.title || ctx.t('metric.visibility')}</div>` : ''}
+        <div class="vis-val">${ctx.f.num(vis.v, vis.v < 10 ? 1 : 0)}<span class="u">${vis.u}</span></div>
+        ${el.show_label !== false ? html`<div class="vis-cat">${ctx.t('visibility')[ci]}</div>` : ''}
+      </div>
+    </div>`;
+  };
+
+  // Farbige Darstellung (Schalter „colorful“): dieselben Ansichten mit Himmel, Sonne bzw. Mond, Wiese und Wahrzeichen in natürlichen Farben
+  // Himmel je Einstufung [oben, unten]: warmes Licht im Nebel, klares Blau bei guter Sicht
+  const VIS_SKY = [['#8d93c4', '#e3a59b'], ['#7f9ad0', '#efb18a'], ['#6fa6de', '#f3c287'], ['#52a5ea', '#f1d58c'], ['#379df0', '#a5e0c4'], ['#2391f2', '#8fe0ea'], ['#157ff0', '#9bd3ff']];
+  const VIS_NIGHT = ['#26337a', '#5d6cc0'];
+  // [Entfernung km, Höhe in % der Szene, viewBox, Zeichnung (w = Fensterfarbe)]
+  const VIS_MARKS = [
+    [0.1, 27, '0 0 10 24', () => '<circle cx="5" cy="2.7" r="2.6" fill="#f3bd92"/><path d="M2.2 6h5.6l1.5 8.4H8L7.6 16H2.4L2 14.4H.7z" fill="#ff7043"/><path d="M2.5 15.4h5L7 24H5.5L5 18l-.5 6H3z" fill="#3d5168"/>'],
+    [0.35, 36, '0 0 24 20', w => `<path d="M17 3h2.8v5H17z" fill="#a9685a"/><path d="M3.4 9.4L12 2l8.6 7.4V20H3.4z" fill="#fff1dc"/><path d="M1 10.6L12 .8l11 9.8-1.5 1.5L12 3.9l-9.5 8.2z" fill="#dc5348"/><path d="M10 13.4h4V20h-4z" fill="#8a5a44"/><path d="M5.4 12h3v3h-3zM15.6 12h3v3h-3z" fill="${w}"/>`],
+    [0.8, 50, '0 0 16 26', () => '<path d="M6.8 22h2.4v4H6.8z" fill="#7a5441"/><path d="M8 0l6 9h-3l5 8h-4l4 6H0l4-6H0l5-8H2z" fill="#2fa160"/><path d="M8 0l6 9h-3l5 8h-4l4 6H8z" fill="#23844c"/>'],
+    [2, 82, '0 0 22 40', w => `<path d="M9.1 0h.9v2.1h2V3h-2v5h-.9V3h-2v-.9h2z" fill="#7a5a48"/><path d="M14 27l8 5v8h-8z" fill="#e2d5c1"/><path d="M13.6 23.6L22 29v3.4l-8.4-5z" fill="#c4584b"/><path d="M5 16h9v24H5z" fill="#f4ead9"/><path d="M9.5 6.5L15 17H4z" fill="#c4584b"/><path d="M8 20.5a1.5 1.5 0 0 1 3 0V24H8z" fill="${w}"/><path d="M7.6 33.6a1.9 1.9 0 0 1 3.8 0V40H7.6z" fill="#8a5a44"/><path d="M17 33.4h2v3h-2z" fill="${w}"/>`],
+    [5, 96, '0 0 30 44', null],
+    [14, 42, '0 0 60 18', () => '<path d="M0 18C8 9 14 5 22 6s14 8 20 7 12-6 18-2v7z" fill="#63b86a"/><path d="M0 18c10-3 18-7 28-5s20 2 32 1v4z" fill="#459f58"/>'],
+    [35, 66, '0 0 64 30', () => '<path d="M0 30L16 8l6 6 10-14 12 16 6-5 14 19z" fill="#6d8fcb"/><path d="M32 0l12 16 6-5 14 19H38z" fill="#5476b3"/><path d="M27.6 6.1L32 0l4.7 6.3-2.7-.9-1.9 2.2-2-2.3zM13.3 11.7L16 8l2.9 2.9-1.5.2-1.3 1.2z" fill="#fff"/>'],
+  ];
+  // Himmel, Sonne bzw. Mond, Wolken und Wiese – gemeinsam für beide Ansichten
+  const visSky = (ci, day) => { const [a, b] = day ? VIS_SKY[ci] : [VIS_NIGHT[0], ci < 3 ? VIS_SKY[ci][1] : VIS_NIGHT[1]]; return `--sk1:${a};--sk2:${b};--clr:${n1(U.clamp(0.25 + ci * 0.15, 0, 1))}`; };
+  const visDecor = day => html`<div class="vcs-orb ${day ? '' : 'nt'}"></div><i class="vcs-cl c1"></i><i class="vcs-cl c2"></i>`;
+  const visScaleColor = (el, m, ctx, vis, km, ci, anim) => {
+    const c = VIS_COLORS[ci], p = visPos(km), day = m.isDay !== false;
+    const metric = !/^(mi|ft|yd)$/i.test(vis.u || 'km');
+    const ticks = metric ? [[0.1, '100 m'], [1, '1 km'], [10, '10 km']] : [[0.1609, '0.1 mi'], [1.609, '1 mi'], [16.09, '10 mi']];
+    const win = day ? '#8cc4f2' : '#ffd968';
+    const far = VIS_MARKS.reduce((b, [d], i) => (km >= d ? i : b), -1);
+    // ferne Wahrzeichen zuerst zeichnen, nahe liegen davor
+    const marks = VIS_MARKS.map(([d, h, vb, draw], i) => {
+      const seen = km >= d;
+      // hinter der Sichtgrenze: je weiter weg, desto blasser und unschärfer
+      const q = seen ? 1 : U.clamp(Math.pow(km / d, 0.8), 0, 1);
+      const body = draw ? draw(win) : `<path d="M14.2 12h1.6l1.2 32h-4z" fill="#eef3f6"/><path d="M15 12h.8l1.2 32h-2z" fill="#c3d0d9"/><g class="vcs-rot${anim && seen ? ' spin' : ''}" style="transform-origin:15px 12px" fill="#f8fbfd" stroke="#a9bac5" stroke-width=".35"><path d="M15 12l-1.2-11.5a1.2 1.2 0 0 1 2.4 0zM15 12l10.6 4.6a1.2 1.2 0 0 1-1.2 2.1zM15 12l-9.4 6.9a1.2 1.2 0 0 1-1.2-2.1z"/><circle cx="15" cy="12" r="1.6"/></g>`;
+      return `<svg class="vcs-lm${seen ? ' seen' : ''}" viewBox="${vb}" preserveAspectRatio="xMidYMax meet" style="left:${n1(visPos(d))}%;height:${h}%;${seen ? '' : `opacity:${n1(0.12 + 0.45 * q)};filter:blur(${n1(2.2 * (1 - q))}px)`}" aria-hidden="true">${body}</svg>`;
+    }).reverse().join('');
+    return html`<div class="vcs${anim ? ' anim' : ''}${day ? '' : ' night'}" style="--vc:${c};--p:${n1(p)}%;--pn:${(p / 100).toFixed(3)};${visSky(ci, day)}">
+      <div class="vcs-bg">${visDecor(day)}</div>
+      <div class="vis-txt">
+        ${el.show_title !== false ? html`<div class="vis-lbl"><ha-icon icon="mdi:eye-outline"></ha-icon>${el.title || ctx.t('metric.visibility')}</div>` : ''}
+        <div class="vis-val">${ctx.f.num(vis.v, vis.v < 10 ? 1 : 0)}<span class="u">${vis.u}</span></div>
+        ${el.show_label !== false ? html`<div class="vis-cat vcs-cat">${ctx.t('visibility')[ci]}</div>${far >= 0 ? html`<div class="vcs-far">${ctx.t('w.vis_upto')} ${ctx.t('vis_marks')[far]}</div>` : ''}` : ''}
+      </div>
+      <div class="vcs-scene">
+        ${raw(`<svg class="vcs-land" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 L9 14 L16 19 L27 9 L37 18 L47 12 L58 20 L70 11 L82 18 L91 12 L100 17 V40 H0 Z" fill="#6d8fcb" opacity="${n1(0.5 * U.clamp(km / 35, 0, 1))}"/><path d="M0 28 Q14 19 30 26 T62 24 T100 25 V40 H0 Z" fill="#63b86a" opacity="${n1(0.25 + 0.4 * U.clamp(km / 14, 0, 1))}"/></svg>`)}
+        ${raw(marks)}
+        <div class="vcs-lawn"></div>
+        <div class="vcs-fog"></div>
+        <div class="vcs-mk"><i></i></div>
+        <div class="vcs-ticks">${ticks.map(([d, l]) => html`<span class="vcs-tk" style="left:${n1(visPos(d))}%">${l}</span>`)}</div>
+      </div>
+    </div>`;
+  };
+
+  const visLandColor = (el, m, ctx, vis, km, ci, anim) => {
+    const day = m.isDay !== false;
+    const f = (dist) => U.clamp(km / dist, 0.06, 1);
+    const layer = (dist, d, c) => `<path d="${d}" fill="${c}" fill-opacity="${n1(f(dist))}"/>`;
+    const haze = U.clamp(1 - km / 10, 0, 0.9);
+    const svg = `<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMax slice" class="vis-svg" aria-hidden="true">
+      <defs><linearGradient id="fwc-vis-hazec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${VIS_SKY[ci][1]}" stop-opacity="0"/><stop offset=".45" stop-color="${VIS_SKY[ci][1]}" stop-opacity=".9"/><stop offset="1" stop-color="${VIS_SKY[ci][1]}"/></linearGradient></defs>
+      <g class="vis-lay">${layer(40, 'M0 52 L22 40 L40 46 L62 32 L84 44 L106 34 L132 46 L156 30 L178 42 L200 36 V80 H0 Z', '#7f9fd6')}
+      ${layer(20, 'M0 58 Q30 44 60 54 T120 50 T200 52 V80 H0 Z', '#5f9fb0')}
+      ${layer(8, 'M0 65 Q40 53 80 62 T150 60 T200 62 V80 H0 Z', '#5db26c')}
+      ${layer(2, 'M0 73 Q50 64 100 71 T200 69 V80 H0 Z', '#3f9657')}
+      <g fill="#256f43" fill-opacity="${n1(f(1.5))}"><path d="M166 70 l5 -12 l5 12 Z"/><rect x="170" y="70" width="2" height="3"/><path d="M180 71 l4 -9 l4 9 Z"/><rect x="183" y="71" width="2" height="2.5"/></g></g>
+      ${haze > 0.01 ? `<g opacity="${haze.toFixed(2)}"><rect y="26" width="200" height="54" fill="url(#fwc-vis-hazec)" class="${anim ? 'fwc-a-haze' : ''}"/></g>` : ''}
+    </svg>`;
+    return html`<div class="vis col ${anim ? 'anim' : ''} ${day ? '' : 'night'}" style="--vc:${VIS_COLORS[ci]};${visSky(ci, day)}">
+      <div class="vcs-bg">${visDecor(day)}</div>
+      ${raw(svg, 'vis-gfx')}
+      <div class="vis-txt">
+        ${el.show_title !== false ? html`<div class="vis-lbl"><ha-icon icon="mdi:eye-outline"></ha-icon>${el.title || ctx.t('metric.visibility')}</div>` : ''}
+        <div class="vis-val">${ctx.f.num(vis.v, vis.v < 10 ? 1 : 0)}<span class="u">${vis.u}</span></div>
+        ${el.show_label !== false ? html`<div class="vis-cat">${ctx.t('visibility')[ci]}</div>` : ''}
+      </div>
+    </div>`;
+  };
+
   TYPES.visibility = {
     group: 'measure', icon: 'mdi:eye-outline', w: 3, h: 2, minW: 2, minH: 1, accent: 'var(--blue-grey-color, #607d8b)', titled: false, ownTitle: true,
     fields: [
       F.entity('entity', 'f.vis_entity', { domain: ['sensor', 'input_number'], device_class: 'distance', inherit: fromSensors('visibility') }),
-      F.select('view', 'f.vis_view', ['scale', 'landscape'], 'scale'),
+      F.select('view', 'f.view', ['scale', 'landscape'], 'scale'),
+      F.bool('colorful', 'f.vis_colorful', false),
       F.bool('show_label', 'f.show_label', true),
       F.bool('animated', 'f.animation', true),
     ],
@@ -2114,29 +2245,9 @@ const FWC_EL = (() => {
       const ci = km < 0.2 ? 0 : km < 1 ? 1 : km < 4 ? 2 : km < 10 ? 3 : km < 20 ? 4 : km < 40 ? 5 : 6;
       // Animation: global (Card) und je Element abschaltbar
       const anim = ctx.anim && el.animated !== false;
-      if (el.view !== 'landscape') return visScale(el, ctx, vis, km, ci, anim);
-      const f = (dist) => U.clamp(km / dist, 0.04, 1);
-      const layer = (dist, d, op) => `<path d="${d}" fill="currentColor" fill-opacity="${n1(op * f(dist))}"/>`;
-      const haze = U.clamp(1 - km / 10, 0, 0.85);
-      const svg = `<svg viewBox="0 0 200 80" preserveAspectRatio="xMidYMax slice" class="vis-svg" aria-hidden="true">
-        <defs><linearGradient id="fwc-vis-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64b5f6" stop-opacity=".16"/><stop offset="1" stop-color="#64b5f6" stop-opacity="0"/></linearGradient>
-          <linearGradient id="fwc-vis-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0bec5" stop-opacity="0"/><stop offset=".45" stop-color="#b0bec5" stop-opacity=".9"/><stop offset="1" stop-color="#b0bec5"/></linearGradient></defs>
-        <rect width="200" height="80" fill="url(#fwc-vis-sky)"/>
-        ${layer(40, 'M0 52 L22 40 L40 46 L62 32 L84 44 L106 34 L132 46 L156 30 L178 42 L200 36 V80 H0 Z', 0.1)}
-        ${layer(20, 'M0 58 Q30 44 60 54 T120 50 T200 52 V80 H0 Z', 0.14)}
-        ${layer(8, 'M0 65 Q40 53 80 62 T150 60 T200 62 V80 H0 Z', 0.2)}
-        ${layer(2, 'M0 73 Q50 64 100 71 T200 69 V80 H0 Z', 0.28)}
-        <g fill="currentColor" fill-opacity="${n1(0.4 * f(1.5))}"><path d="M166 70 l5 -12 l5 12 Z"/><rect x="170" y="70" width="2" height="3"/><path d="M180 71 l4 -9 l4 9 Z"/><rect x="183" y="71" width="2" height="2.5"/></g>
-        <rect y="26" width="200" height="54" fill="url(#fwc-vis-haze)" opacity="${n1(haze)}" class="${anim ? 'fwc-a-haze' : ''}"/>
-      </svg>`;
-      return html`<div class="vis">
-        ${raw(svg, 'vis-gfx')}
-        <div class="vis-txt">
-          ${el.show_title !== false ? html`<div class="vis-lbl"><ha-icon icon="mdi:eye-outline"></ha-icon>${el.title || ctx.t('metric.visibility')}</div>` : ''}
-          <div class="vis-val">${ctx.f.num(vis.v, vis.v < 10 ? 1 : 0)}<span class="u">${vis.u}</span></div>
-          ${el.show_label !== false ? html`<div class="vis-cat">${ctx.t('visibility')[ci]}</div>` : ''}
-        </div>
-      </div>`;
+      const land = el.view === 'landscape';
+      if (el.colorful === true) return (land ? visLandColor : visScaleColor)(el, m, ctx, vis, km, ci, anim);
+      return (land ? visLand : visScale)(el, ctx, vis, km, ci, anim);
     },
   };
 
@@ -2144,12 +2255,15 @@ const FWC_EL = (() => {
   TYPES.precipitation = {
     group: 'measure', icon: 'mdi:weather-pouring', w: 3, h: 2, minW: 2, minH: 2, accent: 'var(--blue-color, #2196f3)',
     fields: [
+      VIEW('gauge', 'rainline'),
       F.entity('entity', 'f.precip_entity', { domain: ['sensor', 'input_number'], device_class: ['precipitation', 'precipitation_intensity'], inherit: fromSensors('precipitation') }),
       F.select('mode', 'f.precip_mode', ['today', 'current'], 'today'),
       F.num('hours', 'f.hours', 12, 3, 24),
       F.bool('show_bars', 'f.show_bars', true),
-      F.bool('show_gauge', 'f.show_gauge', true),
+      without('rainline', F.bool('show_gauge', 'f.show_gauge', true)),
+      only('rainline', F.bool('animated', 'f.animation', true)),
     ],
+    tone: () => '#42a5f5',
     needs: (el) => ({ daily: true, hourly: true, fields: { precipitation_probability: 1, ...(el.mode === 'current' ? { precipitation: 1 } : {}) } }),
     entity: (el, m) => el.entity || (m.cur.precipitation && m.cur.precipitation.src === 'sensor' ? m.cur.precipitation.e : null) || m.weatherId,
     render(el, m, ctx) {
@@ -2168,26 +2282,27 @@ const FWC_EL = (() => {
       const pop = m.cur.precipitation_probability;
       const hours = m.hourly.slice(0, U.clamp(pick(el.hours, 12), 3, 48));
       if (amount === null && !pop && !hours.length) return noData(ctx);
+      if (el.view === 'rainline') return V.rainLine(el, m, ctx, { hours, unit, amount, au, pop });
       const mm = amount !== null ? U.precToMm(amount, au) : 0;
       const scaleMax = [1, 2, 5, 10, 20, 50, 100, 200].find(s => s >= mm * 1.15) || 200;
       const fill = U.clamp(mm / scaleMax, 0, 1);
       const top = 8 + 84 * (1 - fill);
-      let ticks = '';
-      for (let i = 0; i <= 4; i++) ticks += `<line x1="27" x2="${i % 2 ? 31 : 33}" y1="${n1(8 + 84 * i / 4)}" y2="${n1(8 + 84 * i / 4)}"/>`;
+      const ticks = tubeTicks(scaleMax);
       const wave = fill > 0.01 ? `<path class="${ctx.anim ? 'fwc-a-wave' : ''}" d="M-12 ${n1(top)} q 4 -2.2 8 0 t 8 0 t 8 0 t 8 0 t 8 0 t 8 0 V 96 H -12 Z" fill="url(#fwc-g-water)"/>` : '';
       const gauge = `<svg viewBox="0 0 40 100" class="rg" aria-hidden="true">
         <defs><clipPath id="fwc-rg-${U.esc(el.id)}"><rect x="9" y="6" width="16" height="88" rx="5"/></clipPath></defs>
         <rect x="9" y="6" width="16" height="88" rx="5" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".3" stroke-width="1.2"/>
         <g clip-path="url(#fwc-rg-${U.esc(el.id)})">${wave}</g>
         <g stroke="currentColor" stroke-opacity=".45" stroke-width="1">${ticks}</g>
-        <text x="35" y="11" class="rg-l" text-anchor="middle">${scaleMax}</text>
+        ${tubeMax(scaleMax)}
       </svg>`;
       const maxP = Math.max(1, ...hours.map(f => U.precToMm(f.precip || 0, unit)));
-      const bars = hours.map((f) => {
+      const iMax = hours.findIndex(f => U.precToMm(f.precip || 0, unit) === maxP);
+      const bars = hours.map((f, i) => {
         const v = U.precToMm(f.precip || 0, unit);
         const h = v > 0 ? Math.max(6, v / maxP * 100) : 3;
         const op = f.pop !== null ? 0.35 + 0.65 * f.pop / 100 : 0.9;
-        return html`<i style="height:${h.toFixed(0)}%;opacity:${op.toFixed(2)}" title="${ctx.f.hour(f.t)}: ${ctx.f.num(f.precip || 0, 1)} ${unit}${f.pop !== null ? ` · ${f.pop} %` : ''}"></i>`;
+        return html`<i class="${v > 0 ? '' : 'z'}" style="height:${h.toFixed(0)}%;--o:${op.toFixed(2)}" title="${ctx.f.hour(f.t)}: ${ctx.f.num(f.precip || 0, 1)} ${unit}${f.pop !== null ? ` · ${f.pop} %` : ''}">${i === iMax && hours.length <= 16 ? html`<em>${ctx.f.num(f.precip, 1)}</em>` : ''}</i>`;
       });
       return html`<div class="pr">
         ${el.show_gauge !== false ? raw(gauge, 'pr-gfx') : ''}
@@ -2207,7 +2322,8 @@ const FWC_EL = (() => {
   /* --- UV-Index ------------------------------------------------------------------------------ */
   TYPES.uv = {
     group: 'measure', icon: 'mdi:sun-wireless-outline', w: 3, h: 2, minW: 2, minH: 1, accent: 'var(--amber-color, #ffc107)',
-    fields: [F.entity('entity', 'f.uv_entity', { domain: ['sensor', 'input_number'], inherit: fromSensors('uv_index') }), F.bool('show_hint', 'f.show_hint', true), F.bool('show_max', 'f.show_max', true)],
+    fields: [VIEW('bar', 'rays'), F.entity('entity', 'f.uv_entity', { domain: ['sensor', 'input_number'], inherit: fromSensors('uv_index') }), F.bool('show_hint', 'f.show_hint', true), F.bool('show_max', 'f.show_max', true)],
+    tone: (el, m, ctx) => { const uv = valOf(ctx, el, m, 'uv_index'); return uv ? U.uvColor(Math.max(0, uv.v)) : ''; },
     needs: () => ({ daily: true, fields: { uv_index: 1 } }),
     entity: (el, m) => el.entity || (m.cur.uv_index || {}).e,
     render(el, m, ctx) {
@@ -2215,6 +2331,7 @@ const FWC_EL = (() => {
       if (!uv) return noData(ctx);
       const v = Math.max(0, uv.v);
       const ci = v < 3 ? 0 : v < 6 ? 1 : v < 8 ? 2 : v < 11 ? 3 : 4;
+      if (el.view === 'rays') return V.uvSun(el, m, ctx, v, ci);
       const color = U.uvColor(v);
       const pos = U.clamp(v / 12, 0, 1) * 100;
       return html`<div class="uv">
@@ -2223,7 +2340,8 @@ const FWC_EL = (() => {
           <div class="uv-txt"><div class="uv-cat" style="color:${color}">${ctx.t('uv')[ci]}</div>
             ${el.show_hint !== false ? html`<div class="uv-hint">${ctx.t('uv_hint')[ci]}</div>` : ''}</div>
         </div>
-        <div class="uv-scale"><i style="left:${pos.toFixed(1)}%"></i></div>
+        <div class="uv-scale">${el.show_max !== false && U.isNum(m.today.uv) && m.today.uv > v + 0.4 ? html`<u style="left:${(U.clamp(m.today.uv / 12, 0, 1) * 100).toFixed(1)}%"></u>` : ''}<i style="left:${pos.toFixed(1)}%"></i></div>
+        <div class="uv-tk">${[0, 3, 6, 8, 11].map(x => html`<span style="left:${(x / 0.12).toFixed(1)}%">${x}</span>`)}</div>
         ${el.show_max !== false && U.isNum(m.today.uv) ? html`<div class="uv-max">${ctx.t('w.max_today')}: <b>${ctx.f.num(m.today.uv, 0)}</b></div>` : ''}
       </div>`;
     },
@@ -2240,17 +2358,19 @@ const FWC_EL = (() => {
   TYPES.sun = {
     group: 'astro', icon: 'mdi:sun-angle-outline', w: 6, h: 4, minW: 3, minH: 3, accent: 'var(--amber-color, #ffc107)', titleDefault: false,
     fields: [
+      VIEW('dome', 'horizon'),
       F.bool('show_times', 'f.show_times', true),
-      F.bool('show_track', 'f.show_track', true),
+      without('horizon', F.bool('show_track', 'f.show_track', true)),
       F.bool('show_moon', 'f.show_moon', true),
-      F.bool('weather_overlay', 'f.weather_overlay', true),
+      without('horizon', F.bool('weather_overlay', 'f.weather_overlay', true)),
       F.bool('show_info', 'f.show_sun_info', false),
-      F.bool('show_island', 'f.dome_island', false),
-      F.bool('show_values', 'f.dome_values', false),
-      { ...F.select('wind_object', 'f.w3d_wind_object', ['both', 'turbine', 'windsock'], 'both'), visible: el => el.show_island === true },
-      { ...F.select('season', 'f.w3d_season', ['auto', 'spring', 'summer', 'autumn', 'winter'], 'auto'), visible: el => el.show_island === true },
+      without('horizon', F.bool('show_island', 'f.dome_island', false)),
+      without('horizon', F.bool('show_values', 'f.dome_values', false)),
+      { ...F.select('wind_object', 'f.w3d_wind_object', ['both', 'turbine', 'windsock'], 'both'), visible: el => el.view !== 'horizon' && el.show_island === true },
+      { ...F.select('season', 'f.w3d_season', ['auto', 'spring', 'summer', 'autumn', 'winter'], 'auto'), visible: el => el.view !== 'horizon' && el.show_island === true },
     ],
     needs: (el) => {
+      if (el.view === 'horizon') return {};
       const n = el.show_island === true ? { ...TYPES.weather3d.needs(DOME_ISLE(el)), condition: true } : { condition: el.weather_overlay !== false };
       if (el.show_values === true) n.fields = { ...(n.fields || {}), temperature: 1, humidity: 1, pressure: 1, wind_speed: 1, wind_bearing: 1 };
       return n;
@@ -2258,6 +2378,7 @@ const FWC_EL = (() => {
     entity: (el, m) => (m.sun && m.sun.e) || null,
     render(el, m, ctx) {
       if (!m.sun || !m.loc) return noData(ctx, 'mdi:map-marker-off-outline');
+      if (el.view === 'horizon') return V.sunHorizon(el, m, ctx);
       const uid = `fwcd-${String(ctx.uid)}-${String(el.id).replace(/[^a-z0-9_-]/gi, '')}`;
       const s = m.sun;
       const rise = el.show_times !== false ? ctx.f.time(s.nextRise) : '';
@@ -2312,14 +2433,17 @@ const FWC_EL = (() => {
   TYPES.sun_times = {
     group: 'astro', icon: 'mdi:weather-sunset', w: 3, h: 2, minW: 2, minH: 2, accent: 'var(--orange-color, #ff9800)',
     fields: [
+      VIEW('arc', 'dial'),
       F.bool('show_day_length', 'f.show_day_length', true), F.bool('show_remaining', 'f.show_remaining', true),
-      F.num('sun_size', 'f.sun_size', 100, 50, 250, 10, '%'),
-      F.bool('animate_sun', 'f.animate_sun', false),
+      without('dial', F.num('sun_size', 'f.sun_size', 100, 50, 250, 10, '%')),
+      without('dial', F.bool('animate_sun', 'f.animate_sun', false)),
     ],
     needs: () => ({}),
     entity: (el, m) => (m.sun && m.sun.e) || null,
+    tone: (el, m) => (m.sun && m.sun.rise && m.sun.set && m.now >= m.sun.rise && m.now <= m.sun.set ? '#ffb74d' : '#5c6bc0'),
     render(el, m, ctx) {
       const s = m.sun;
+      if (s && el.view === 'dial' && (m.loc || (s.rise && s.set))) return V.sunDial(el, m, ctx);
       if (!s || !s.rise || !s.set) return noData(ctx, 'mdi:weather-sunset');
       const now = m.now.getTime();
       const dayLen = s.set - s.rise;
@@ -2346,8 +2470,9 @@ const FWC_EL = (() => {
           ${anim ? `<g class="st-rays" stroke="#ffc94a" stroke-width="${n1(1.3 * Math.sqrt(k))}" stroke-linecap="round">${rays}</g>` : ''}
           <circle r="${n1(5.5 * k)}" fill="url(#fwc-g-sun)"/></g>`;
       const svg = `<svg viewBox="0 0 200 70" class="st" aria-hidden="true" overflow="visible">
-        <defs><linearGradient id="fwc-st-g" x1="0" x2="1"><stop offset="0" stop-color="#ffb74d"/><stop offset=".5" stop-color="#ffd54f"/><stop offset="1" stop-color="#ff8a65"/></linearGradient></defs>
-        <path d="${d} Z" fill="#ffd54f" fill-opacity=".1"/>
+        <defs><linearGradient id="fwc-st-g" x1="0" x2="1"><stop offset="0" stop-color="#ffb74d"/><stop offset=".5" stop-color="#ffd54f"/><stop offset="1" stop-color="#ff8a65"/></linearGradient>
+          <linearGradient id="fwc-st-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd54f" stop-opacity="${isDay ? 0.42 : 0.14}"/><stop offset="1" stop-color="#ff8a65" stop-opacity=".05"/></linearGradient></defs>
+        <path d="${d} Z" fill="url(#fwc-st-f)"/>
         <path d="${d}" fill="none" stroke="#ffb74d" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round"/>
         ${isDay ? `<path d="${past}" fill="none" stroke="url(#fwc-st-g)" stroke-width="3" stroke-linecap="round"/>` : ''}
         <line x1="4" x2="196" y1="62" y2="62" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2"/>
@@ -2369,20 +2494,22 @@ const FWC_EL = (() => {
   /* --- Mond ---------------------------------------------------------------------------------- */
   TYPES.moon = {
     group: 'astro', icon: 'mdi:moon-waxing-crescent', w: 3, h: 2, minW: 2, minH: 2, accent: 'var(--blue-grey-color, #607d8b)',
-    fields: [F.entity('entity', 'f.moon_entity', { domain: ['sensor'], inheritAuto: false, inherit: (el, cfg, hass) => (cfg && cfg.moon_entity) || (hass && hass.states['sensor.moon_phase'] ? 'sensor.moon_phase' : '') }), F.bool('show_times', 'f.show_times', true), F.bool('show_next', 'f.show_next_phase', true)],
+    fields: [VIEW('phase', 'week'), F.entity('entity', 'f.moon_entity', { domain: ['sensor'], inheritAuto: false, inherit: (el, cfg, hass) => (cfg && cfg.moon_entity) || (hass && hass.states['sensor.moon_phase'] ? 'sensor.moon_phase' : '') }), F.bool('show_times', 'f.show_times', true), F.bool('show_next', 'f.show_next_phase', true)],
     needs: () => ({}),
     entity: (el, m) => el.entity || (m.moon && m.moon.e) || null,
+    background: (el, m, ctx) => (ctx.config.tile_glow !== false ? html`${V.glow('#7986cb')}<div class="moon-stars"></div>` : ''),
     render(el, m, ctx) {
       const mo = m.moon;
       if (!mo) return noData(ctx);
       let phase = mo.phase;
       if (el.entity && ctx.hass.states[el.entity]) phase = A.normalizePhase(ctx.hass.states[el.entity].state) || phase;
-      const svg = `<svg viewBox="0 0 60 60" class="moon-svg" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="url(#fwc-g-moonglow)" opacity=".7"/>${moonShape('', 30, 30, 22, mo.elong, m.loc && m.loc.lat < 0)}</svg>`;
       const full = mo.daysToFull, nw = mo.daysToNew;
       let next = '';
       if (full < 0.6 || full > 29) next = ctx.t('w.full_today');
       else if (nw < 0.6 || nw > 29) next = ctx.t('w.new_today');
       else next = full < nw ? ctx.t('w.full_in', { n: Math.round(full) }) : ctx.t('w.new_in', { n: Math.round(nw) });
+      if (el.view === 'week') return V.moonWeek(el, m, ctx, { phase, next });
+      const svg = `<svg viewBox="0 0 60 60" class="moon-svg" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="url(#fwc-g-moonglow)" opacity=".7"/>${moonShape('', 30, 30, 22, mo.elong, m.loc && m.loc.lat < 0)}</svg>`;
       return html`<div class="moon">
         ${raw(svg, 'moon-gfx')}
         <div class="moon-info">
@@ -2613,10 +2740,13 @@ const FWC_EL = (() => {
           label: label(h, i), cond: h.cond, day: isDay(h), temp: h.temp, low: null, hum: h.hum, precip: h.precip, pop: h.pop, wind: h.wind, bearing: h.bearing,
         })), anim);
       }
-      return html`<div class="fh fwc-swipe ${el.swipe !== false && hrs.length > vis ? 'sw' : ''}" style="--vis:${vis}">${hrs.map((h, i) => html`<div class="fh-col">
+      const tc = h => (h && U.isNum(h.temp) ? U.tempColor(U.toC(h.temp, m.units.temperature)) : null);
+      const band = (i) => { const c = tc(hrs[i]); if (!c) return ''; const a = tc(hrs[i - 1]) || c, b = tc(hrs[i + 1]) || c; return `background:linear-gradient(90deg, color-mix(in srgb, ${a} 50%, ${c}), ${c}, color-mix(in srgb, ${b} 50%, ${c}))`; };
+      return html`<div class="fh fwc-swipe ${el.swipe !== false && hrs.length > vis ? 'sw' : ''}" style="--vis:${vis}">${hrs.map((h, i) => html`<div class="fh-col ${i === 0 && Math.abs(h.t - m.now) < 3600e3 ? 'now' : ''}">
           <span class="fh-t">${label(h, i)}</span>
           <span class="fd-ic">${raw(iconSvg(h.cond, isDay(h), anim))}</span>
           <span class="fh-temp">${tFmt(ctx, h.temp, 0)}</span>
+          <i class="fh-band" style="${band(i)}"></i>
           ${el.show_precip !== false ? html`<span class="fh-pop">${h.pop >= 10 ? `${Math.round(h.pop)} %` : (h.precip > 0 ? `${ctx.f.num(h.precip, 1)}` : '')}</span>` : ''}
         </div>`)}</div>`;
     },
@@ -2626,6 +2756,7 @@ const FWC_EL = (() => {
   TYPES.chart = {
     group: 'forecast', icon: 'mdi:chart-bell-curve-cumulative', w: 6, h: 3, minW: 3, minH: 2, accent: 'var(--orange-color, #ff9800)',
     fields: [
+      VIEW('line', 'pillars'),
       F.select('series', 'f.series', ['temperature', 'temperature_humidity'], 'temperature'),
       F.select('range', 'f.range', ['12', '24', '48', 'daily'], '24'),
       F.bool('show_precip', 'f.show_precip_bars', true),
@@ -2650,7 +2781,9 @@ const FWC_EL = (() => {
       let lo = Math.min(...vals), hi = Math.max(...vals);
       if (hi - lo < 4) { const c = (hi + lo) / 2; lo = c - 2; hi = c + 2; }
       const TOP = 22, BOT = 78; // Kurvenbereich in % (oben Platz für Werte, unten für Regen)
-      const X = i => (data.length === 1 ? 50 : 3 + (i / (data.length - 1)) * 94);
+      const pillars = el.view === 'pillars';
+      // Säulen stehen mittig in ihrem Feld, die Kurve läuft fast von Rand zu Rand
+      const X = i => (pillars ? ((i + 0.5) / data.length) * 100 : 3 + (i / (data.length - 1)) * 94);
       const Y = v => BOT - ((v - lo) / (hi - lo)) * (BOT - TOP);
       const YH = v => BOT - (U.clamp(v, 0, 100) / 100) * (BOT - TOP);
       const line = data.map((p, i) => [X(i), Y(p.temp)]);
@@ -2660,7 +2793,7 @@ const FWC_EL = (() => {
       const gid = `fwc-ch-${String(ctx.uid)}-${String(el.id).replace(/[^a-z0-9_-]/gi, '')}`;
       const precMax = Math.max(1, ...data.map(p => U.precToMm(p.precip || 0, m.units.precipitation)));
       const bw = Math.min(6, 80 / data.length);
-      const bars = el.show_precip !== false ? data.map((p, i) => {
+      const bars = el.show_precip !== false && !pillars ? data.map((p, i) => {
         const v = U.precToMm(p.precip || 0, m.units.precipitation);
         if (v <= 0) return '';
         const h = Math.max(1.5, (v / precMax) * 18);
@@ -2671,10 +2804,10 @@ const FWC_EL = (() => {
         <defs>${tempGradient(gid, lo, hi, TOP, BOT, unit)}</defs>
         ${[TOP, (TOP + BOT) / 2, BOT].map(y => `<line x1="0" x2="100" y1="${y}" y2="${y}" class="ch-grid"/>`).join('')}
         ${bars}
-        <path d="${area}" fill="url(#${gid})" opacity="${daily ? 0.35 : 0.18}"/>
+        ${pillars ? '' : `<path d="${area}" fill="url(#${gid})" opacity="${daily ? 0.35 : 0.18}"/>`}
         ${humPts.length > 1 ? `<path d="${U.smoothPath(humPts)}" class="ch-hum"/>` : ''}
-        <path d="${d}" fill="none" stroke="url(#${gid})" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-        ${daily ? `<path d="${U.smoothPath(lineLow)}" fill="none" stroke="url(#${gid})" stroke-width="2" opacity=".75" vector-effect="non-scaling-stroke"/>` : ''}
+        ${pillars ? '' : `<path d="${d}" fill="none" stroke="url(#${gid})" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`}
+        ${daily && !pillars ? `<path d="${U.smoothPath(lineLow)}" fill="none" stroke="url(#${gid})" stroke-width="2" opacity=".75" vector-effect="non-scaling-stroke"/>` : ''}
       </svg>`;
       // Beschriftungen (HTML, damit Schrift nicht verzerrt wird)
       const wcells = (el.w || 6) * (swipeOn(el, data.length) ? data.length / pick(el.visible, data.length) : 1);
@@ -2685,7 +2818,7 @@ const FWC_EL = (() => {
       const labels = el.show_values !== false ? data.map((p, i) => {
         if (i % every !== 0 && i !== iMax && i !== iMin) return '';
         if (i !== iMax && i !== iMin && (Math.abs(i - iMax) < every || Math.abs(i - iMin) < every)) return '';
-        const cls = i === iMax ? 'max' : (i === iMin ? 'min' : '');
+        const cls = `${i === iMax ? 'max' : (i === iMin ? 'min' : '')} ${i ? '' : 'first'}`;
         return html`<span class="ch-v ${cls}" style="left:${X(i).toFixed(1)}%;top:${Y(p.temp).toFixed(1)}%">${tFmt(ctx, p.temp, 0)}</span>`;
       }) : '';
       const humLabels = withHum && el.show_values !== false ? data.map((p, i) => (U.isNum(p.hum) && i % (every * 2) === Math.floor(every / 2)
@@ -2704,9 +2837,12 @@ const FWC_EL = (() => {
       const xl = data.map((p, i) => (i % everyX === 0
         ? html`<span class="${(i / everyX) % 2 ? 'alt' : ''} ${sunAt.has(i) ? 'sun' : ''}" style="left:${X(i).toFixed(1)}%">${daily ? (U.sameDay(p.t, m.now) ? ctx.t('w.today') : ctx.f.weekday(p.t))
           : (sunAt.has(i) ? sunLabel(ctx, sunAt.get(i).kind, new Date(sunAt.get(i).t)) : ctx.f.hour(p.t))}</span>` : ''));
-      const nowX = !daily && el.show_now !== false && data.length > 1 ? X(U.clamp((m.now - data[0].t) / (data[1].t - data[0].t), 0, data.length - 1)) : null;
-      return swipeWrap(el, data.length, html`<div class="ch">
-        <div class="ch-plot">${raw(svg, 'ch-gfx')}${labels}${humLabels}
+      const nowX = !daily && !pillars && el.show_now !== false && data.length > 1 ? X(U.clamp((m.now - data[0].t) / (data[1].t - data[0].t), 0, data.length - 1)) : null;
+      const cols = pillars ? V.chartPillars(el, ctx, { data, X, Y, unit, daily,
+        nowI: el.show_now !== false && (daily ? U.sameDay(data[0].t, m.now) : Math.abs(m.now - data[0].t) < 36e5) ? 0 : -1,
+        rain: p => (el.show_precip !== false ? U.precToMm(p.precip || 0, m.units.precipitation) / precMax : 0) }) : '';
+      return swipeWrap(el, data.length, html`<div class="ch ${pillars ? 'pl' : ''} ${daily ? 'day' : ''}">
+        <div class="ch-plot">${pillars ? cols : ''}${raw(svg, 'ch-gfx')}${labels}${humLabels}
           ${nowX !== null ? html`<i class="ch-now" style="left:${nowX.toFixed(1)}%"></i>` : ''}
           ${daily ? data.map((p, i) => (U.isNum(p.low) && (i % every === 0) ? html`<span class="ch-v low" style="left:${X(i).toFixed(1)}%;top:${Y(p.low).toFixed(1)}%">${tFmt(ctx, p.low, 0)}</span>` : '')) : ''}
         </div>
@@ -2734,6 +2870,7 @@ const FWC_EL = (() => {
   TYPES.warnings = {
     group: 'current', icon: 'mdi:alert-outline', w: 6, h: 2, minW: 2, minH: 1, accent: 'var(--warning-color, #ffa600)',
     fields: [
+      VIEW('list', 'cards'),
       { key: 'entities', type: 'entities', label: 'f.warn_entities', domain: ['sensor', 'binary_sensor'],
         inherit: (el, cfg, hass) => ((cfg && cfg.warning_entities && cfg.warning_entities.length) ? cfg.warning_entities : (hass ? FWC_MODEL.autoWarningEntities(hass) : [])) },
       F.bool('online', 'f.warn_online', true),
@@ -2766,7 +2903,8 @@ const FWC_EL = (() => {
         if (s) return `${ctx.t('w.from')} ${fmt(s)}`;
         return '';
       };
-      return html`<div class="wn">${list.map((w, i) => {
+      const cards = el.view === 'cards';
+      return html`<div class="wn ${cards ? 'cards' : ''}">${list.map((w, i) => {
         const key = `${el.id}|${i}|${w.headline}`;
         const open = el.expanded === true ? !ctx.expanded.has(key) : ctx.expanded.has(key);
         const color = w.color || WARN_COLORS[U.clamp(w.level, 1, 4)];
@@ -2775,6 +2913,7 @@ const FWC_EL = (() => {
           <div class="wn-txt">
             <div class="wn-h">${w.headline || w.event}${w.advance ? html` <small class="wn-adv">${ctx.t('w.advance')}</small>` : ''}</div>
             <div class="wn-t">${span(w)}${w.level ? html` · ${ctx.t('warn_level')[U.clamp(w.level, 0, 4)]}` : ''}</div>
+            ${cards ? V.warnExtras(w, m, U.clamp(w.level, 0, 4)) : ''}
             ${open && w.description ? html`<div class="wn-d">${w.description}</div>` : ''}
             ${open && w.instruction ? html`<div class="wn-d wn-i"><b>${ctx.t('w.instructions')}:</b> ${w.instruction}</div>` : ''}
           </div>
@@ -2789,11 +2928,12 @@ const FWC_EL = (() => {
     temperature: 'mdi:thermometer', apparent_temperature: 'mdi:thermometer-lines', dew_point: 'mdi:thermometer-water',
     humidity: 'mdi:water-percent', pressure: 'mdi:gauge', wind_speed: 'mdi:weather-windy', wind_gust: 'mdi:weather-windy-variant',
     wind_bearing: 'mdi:compass-outline', visibility: 'mdi:eye-outline', uv_index: 'mdi:sun-wireless-outline', cloud_coverage: 'mdi:cloud-percent-outline',
-    precipitation: 'mdi:weather-rainy', precipitation_probability: 'mdi:umbrella-outline', ozone: 'mdi:molecule',
+    precipitation: 'mdi:weather-rainy', precipitation_probability: 'mdi:umbrella-outline', solar_radiation: 'mdi:solar-power-variant-outline', ozone: 'mdi:molecule',
   };
   TYPES.value = {
     group: 'measure', icon: 'mdi:numeric', w: 2, h: 1, minW: 1, minH: 1, titled: false, accent: 'var(--primary-color)',
     fields: [
+      VIEW('row', 'ring'),
       // „+“ neben der Auswahl fügt weitere Messwerte hinzu (values) – sie stehen nebeneinander in derselben Kachel
       { ...F.select('metric', 'f.metric', FWC_FIELDS, 'humidity'), more: 'values' },
       F.entity('entity', 'f.value_entity', { domain: ['sensor', 'input_number'], inherit: fromSensors(el => el.metric || 'humidity') }),
@@ -2821,6 +2961,7 @@ const FWC_EL = (() => {
         }
         const isT = ['temperature', 'apparent_temperature', 'dew_point'].includes(metric);
         const color = el.temp_colors && v && isT ? U.tempColor(U.toC(v.v, v.u)) : '';
+        if (el.view === 'ring') return V.valueRing(metric, v, it.icon || METRIC_ICONS[metric] || 'mdi:information-outline', name, txt, u);
         return html`<div class="tile-row">
           <span class="tile-ic"><ha-icon .icon=${it.icon || METRIC_ICONS[metric] || 'mdi:information-outline'}></ha-icon></span>
           <span class="tile-txt"><span class="tile-name">${name}</span><span class="tile-val" style="${color ? `color:${color}` : ''}">${txt}${u ? html`<span class="u">${u}</span>` : ''}</span></span>
@@ -2836,7 +2977,7 @@ const FWC_EL = (() => {
   const ACTIVE = ['on', 'open', 'opening', 'unlocked', 'playing', 'heat', 'cool', 'heat_cool', 'auto', 'home'];
   TYPES.sensor = {
     group: 'other', icon: 'mdi:gesture-tap-button', w: 2, h: 1, minW: 1, minH: 1, titled: false, accent: 'var(--state-icon-color, #44739e)',
-    fields: [F.entity('entity', 'f.entity', {}), F.text('name', 'f.name', ''), F.text('icon', 'f.icon', '', 'mdi:…'), F.select('tap', 'f.tap', ['auto', 'more-info', 'toggle', 'none'], 'auto')],
+    fields: [VIEW('row', 'button'), F.entity('entity', 'f.entity', {}), F.text('name', 'f.name', ''), F.text('icon', 'f.icon', '', 'mdi:…'), F.select('tap', 'f.tap', ['auto', 'more-info', 'toggle', 'none'], 'auto')],
     needs: () => ({}),
     entity: (el) => el.entity || null,
     tap: (el) => {
@@ -2852,8 +2993,10 @@ const FWC_EL = (() => {
       const name = el.name || s.attributes.friendly_name || el.entity;
       const state = ctx.hass.formatEntityState ? ctx.hass.formatEntityState(s) : `${s.state}${s.attributes.unit_of_measurement ? ` ${s.attributes.unit_of_measurement}` : ''}`;
       const active = ACTIVE.includes(s.state);
+      const icon = el.icon ? html`<ha-icon .icon=${el.icon}></ha-icon>` : html`<ha-state-icon .hass=${ctx.hass} .stateObj=${s}></ha-state-icon>`;
+      if (el.view === 'button') return V.sensorButton(icon, name, state, active, TYPES.sensor.tap(el) === 'toggle');
       return html`<div class="tile-row ${active ? 'active' : ''}">
-        <span class="tile-ic">${el.icon ? html`<ha-icon .icon=${el.icon}></ha-icon>` : html`<ha-state-icon .hass=${ctx.hass} .stateObj=${s}></ha-state-icon>`}</span>
+        <span class="tile-ic">${icon}</span>
         <span class="tile-txt"><span class="tile-name">${name}</span><span class="tile-val small">${state}</span></span>
       </div>`;
     },
@@ -2881,7 +3024,7 @@ const FWC_EL = (() => {
     return '';
   };
   TYPES.image = {
-    group: 'other', icon: 'mdi:image-outline', w: 6, h: 4, minW: 1, minH: 1, titled: false, flush: true,
+    group: 'other', icon: 'mdi:image-outline', w: 6, h: 4, minW: 1, minH: 1, titled: false, flush: true, embed: true,
     fields: [
       { ...F.select('preset', 'f.image_preset', ['custom', 'windy', 'wetteronline', 'radarfilm_de', 'dwd_warnings'], 'custom'),
         apply: v => (IMG_PRESETS[v] ? { ...IMG_PRESETS[v] } : v === 'windy' ? { zoom: 6 } : v === 'wetteronline' ? { zoom: 8 } : {}) },
@@ -2915,7 +3058,7 @@ const FWC_EL = (() => {
 
     /* --- HA-Karte ------------------------------------------------------------------------------ */
   TYPES.card = {
-    group: 'other', icon: 'mdi:card-outline', w: 6, h: 4, minW: 1, minH: 1, titled: false, flush: true, style: 'none',
+    group: 'other', icon: 'mdi:card-outline', w: 6, h: 4, minW: 1, minH: 1, titled: false, flush: true, style: 'none', embed: true,
     fields: [{ key: 'card', type: 'yaml', label: 'f.card_config' }],
     needs: () => ({}),
     entity: () => null,
@@ -2931,11 +3074,14 @@ const FWC_EL = (() => {
   TYPES.solar = {
     group: 'measure', icon: 'mdi:solar-power-variant-outline', w: 3, h: 2, minW: 2, minH: 1, accent: 'var(--amber-color, #ffc107)',
     fields: [
+      VIEW('sun', 'panel'),
       F.entity('entity', 'f.solar_entity', { domain: ['sensor', 'input_number'], device_class: 'irradiance', inherit: fromSensors('solar_radiation') }),
       F.bool('show_curve', 'f.show_curve', true),
       F.bool('show_sum', 'f.show_sum', true),
       F.num('max', 'f.solar_max', 1000, 200, 1400, 50, 'W/m²'),
+      only('panel', F.bool('animated', 'f.animation', true)),
     ],
+    tone: (el, m, ctx) => { const w = valOf(ctx, el, m, 'solar_radiation'); return w && w.v > 5 ? '#ffb300' : ''; },
     needs: el => ({ fields: { solar_radiation: 1 }, solar: el.show_curve !== false || el.show_sum !== false, daily: el.show_sum !== false }),
     entity: (el, m) => el.entity || (m.cur.solar_radiation || {}).e,
     render(el, m, ctx) {
@@ -2946,6 +3092,8 @@ const FWC_EL = (() => {
       const w = v ? Math.max(0, v.v) : 0;
       const fr = U.clamp(w / max, 0, 1);
       const ci = w < 5 ? 0 : w < 150 ? 1 : w < 400 ? 2 : w < 700 ? 3 : 4;
+      const sum = el.show_sum !== false && U.isNum(m.today.radSum) ? m.today.radSum : null;
+      if (el.view === 'panel') return V.solarPanel(el, m, ctx, { v, w, fr, ci, curve, sum, max });
       let rays = '';
       for (let i = 0; i < 12; i++) {
         const a = (i * 30) * A.RAD, r0 = 15, r1 = 15 + 3 + 11 * fr;
@@ -2970,7 +3118,6 @@ const FWC_EL = (() => {
           <line x1="0" x2="100" y1="100" y2="100" stroke="currentColor" stroke-opacity=".2" vector-effect="non-scaling-stroke"/></svg>`)}
           <i class="sol-now" style="left:${U.clamp(nx, 0, 100).toFixed(1)}%"></i></div>`;
       }
-      const sum = el.show_sum !== false && U.isNum(m.today.radSum) ? m.today.radSum : null;
       return html`<div class="sol">
         <div class="sol-top">
           ${raw(sun, 'sol-gfx')}
@@ -2980,6 +3127,7 @@ const FWC_EL = (() => {
             ${sum !== null ? html`<div class="sol-cat">${ctx.t('w.day_sum')} <b>${ctx.f.num(sum, 1)} kWh/m²</b></div>` : ''}
           </div>
         </div>
+        <div class="sol-bar ${chart ? 'alt' : ''}"><i style="width:${n1(fr * 100)}%"></i></div>
         ${chart}
       </div>`;
     },
@@ -3003,6 +3151,7 @@ const FWC_EL = (() => {
   TYPES.pollen = {
     group: 'measure', icon: 'mdi:flower-pollen-outline', w: 3, h: 3, minW: 2, minH: 1, accent: 'var(--light-green-color, #8bc34a)',
     fields: [
+      VIEW('list', 'rings'),
       { key: 'entities', type: 'entities', label: 'f.pollen_entities', domain: ['sensor'] },
       F.bool('online', 'f.pollen_online', true),
       F.bool('hide_zero', 'f.hide_zero', true),
@@ -3014,6 +3163,7 @@ const FWC_EL = (() => {
     // ausblenden, wenn weder heute noch morgen Pollen fliegen (wie bei den Wetterwarnungen)
     isEmpty: (el, m) => el.hide_when_empty === true && !!m.pollen && m.pollen.types.every(p => !p.missing
       && !pollenLevel(p, m.pollen.src) && !(U.isNum(p.tomorrow) && pollenLevel({ ...p, value: p.tomorrow }, m.pollen.src))),
+    tone: (el, m) => { const po = m.pollen; const l = po ? Math.max(0, ...po.types.map(p => pollenLevel(p, po.src) || 0)) : 0; return l ? POLLEN_COLORS[l] : ''; },
     render(el, m, ctx) {
       const po = m.pollen;
       if (!po) return html`<div class="fwc-empty"><ha-icon icon="mdi:flower-pollen-outline"></ha-icon><span>${ctx.t('w.no_data')}</span></div>`;
@@ -3025,12 +3175,20 @@ const FWC_EL = (() => {
       }
       rows.sort((a, b) => (b.level || 0) - (a.level || 0));
       const levels = ctx.t('pollen_level');
+      const nameOf = p => (po.src === 'ha' && !p.type ? p.name : ctx.t(`pollen_type.${p.type}`));
+      const tip = p => (p.missing ? `${ctx.t('w.not_found')}: ${p.e}` : `${nameOf(p)}: ${U.isNum(p.value) ? ctx.f.num(p.value, 1) : '–'} ${p.unit || ''}`);
+      const iconOf = p => POLLEN_ICON[POLLEN_KIND[p.type] || 'tree'];
+      if (el.view === 'rings') {
+        return V.pollenRings(el, ctx, rows.map(p => ({
+          name: nameOf(p), title: tip(p), icon: iconOf(p), level: p.level || 0, color: POLLEN_COLORS[p.level || 0], text: p.missing ? '?' : levels[p.level || 0],
+          colorT: el.show_tomorrow !== false && p.levelT ? POLLEN_COLORS[p.levelT] : '',
+        })));
+      }
       return html`<div class="pol">${rows.map((p) => {
-        const name = po.src === 'ha' ? (p.type ? ctx.t(`pollen_type.${p.type}`) : p.name) : ctx.t(`pollen_type.${p.type}`);
         const l = p.level || 0;
-        return html`<div class="pol-row" title=${p.missing ? `${ctx.t('w.not_found')}: ${p.e}` : `${name}: ${U.isNum(p.value) ? ctx.f.num(p.value, 1) : '–'} ${p.unit || ''}`}>
-          <ha-icon .icon=${POLLEN_ICON[POLLEN_KIND[p.type] || 'tree']} style="color:${POLLEN_COLORS[l]}"></ha-icon>
-          <span class="pol-name">${name}</span>
+        return html`<div class="pol-row" title=${tip(p)}>
+          <span class="pol-ic" style="--vc:${POLLEN_COLORS[l]}"><ha-icon .icon=${iconOf(p)}></ha-icon></span>
+          <span class="pol-name">${nameOf(p)}</span>
           <span class="pol-bar">${[1, 2, 3, 4].map(i => html`<i style="${i <= l ? `background:${POLLEN_COLORS[l]}` : ''}"></i>`)}</span>
           <span class="pol-lvl">${p.missing ? '?' : levels[l]}</span>
           ${el.show_tomorrow !== false && p.levelT !== null ? html`<span class="pol-tm" title=${ctx.t('w.tomorrow')}><ha-icon icon="mdi:arrow-right-thin"></ha-icon><i style="background:${POLLEN_COLORS[p.levelT]}"></i></span>` : ''}
@@ -3192,6 +3350,7 @@ const FWC_EL = (() => {
   TYPES.report = {
     group: 'measure', icon: 'mdi:text-box-outline', w: 6, h: 4, minW: 2, minH: 2, accent: 'var(--indigo-color, #3f51b5)',
     fields: [
+      VIEW('text', 'cards'),
       F.entity('entity', 'f.report_entity', { domain: ['sensor'] }),
       F.text('attribute', 'f.report_attribute', '', 'data'),
       F.select('range', 'f.report_range', ['today', 'tomorrow', 'day3', 'all'], 'today'),
@@ -3200,7 +3359,7 @@ const FWC_EL = (() => {
       F.bool('show_headline', 'f.show_headline', true),
       F.bool('show_meta', 'f.show_meta', true),
     ],
-    needs: el => (el.entity ? {} : { daily: true, condition: true, fields: { temperature: 1 } }),
+    needs: el => (el.entity ? (el.view === 'cards' ? { daily: true } : {}) : { daily: true, condition: true, fields: { temperature: 1 } }),
     entity: el => el.entity || null,
     tap: () => 'none',
     render(el, m, ctx) {
@@ -3237,9 +3396,10 @@ const FWC_EL = (() => {
         const parts = d && el.entity && el.length === 'short' ? [firstSentences(d.parts.join(' '), 2)] : (d ? d.parts : []);
         body = d ? html`${parts.map(para)}` : html`<p>${ctx.t('w.no_data')}</p>`;
       }
-      return html`<div class="rep">
-        ${el.show_tabs !== false && tabs.length > 1 ? html`<div class="rep-tabs">${tabs.map(([k, l]) => html`<button class="${k === sel ? 'on' : ''}" @click=${(e) => { e.stopPropagation(); if (ctx.ui) ctx.ui.set(key, k); }}>${l}</button>`)}</div>` : ''}
-        ${el.show_headline !== false && rep.headline ? html`<div class="rep-head">${rep.headline}</div>` : ''}
+      const cards = el.view === 'cards';
+      return html`<div class="rep ${cards ? 'cards' : ''}">
+        ${el.show_tabs !== false && tabs.length > 1 ? html`<div class="rep-tabs">${tabs.map(([k, l]) => html`<button class="${k === sel ? 'on' : ''}" @click=${(e) => { e.stopPropagation(); if (ctx.ui) ctx.ui.set(key, k); }}>${cards ? V.reportTab(m, ctx, k, l) : l}</button>`)}</div>` : ''}
+        ${el.show_headline !== false && rep.headline ? html`<div class="rep-head">${!cards && m.condition ? html`<span class="rep-ic">${raw(iconSvg(m.condition, m.isDay, false))}</span>` : ''}<span>${rep.headline}</span></div>` : ''}
         <div class="rep-body">${body}</div>
         ${el.show_meta !== false && (rep.issued || rep.title) ? html`<div class="rep-meta">${[
           rep.title.replace(/^(wettervorhersage|weather forecast)\s+(für|for)\s+/i, ''),
@@ -3255,6 +3415,7 @@ const FWC_EL = (() => {
   TYPES.radar = {
     group: 'forecast', icon: 'mdi:radar', w: 6, h: 5, minW: 2, minH: 2, titled: false, flush: true, accent: 'var(--blue-color, #2196f3)',
     fields: [
+      VIEW('map', 'scope'),
       F.select('provider', 'f.radar_provider', ['auto', 'rainviewer', 'dwd'], 'auto'),
       F.num('zoom', 'f.zoom', 7, 4, 10),
       F.num('frames', 'f.frames', 7, 1, 13),
@@ -3309,7 +3470,8 @@ const FWC_EL = (() => {
       const cartoKey = String(el.map_key || '').trim();
       const mapSrc = el.map_source === 'osm' ? 'osm' : (el.map_source === 'carto' ? 'carto' : 'esri');
       const labels = el.show_labels !== false && mapSrc === 'esri';
-      const key = [prov, z, zoom, nf, speed, dark, cartoKey, mapSrc, labels, el.show_marker !== false, el.show_time !== false, frames.map(f => f.time).join(','), status, ctx.anim, Math.round(lat * 1000), Math.round(lon * 1000)].join('|');
+      const scope = el.view === 'scope';
+      const key = [scope, ctx.lang, m.units.imperial, prov, z, zoom, nf, speed, dark, cartoKey, mapSrc, labels, el.show_marker !== false, el.show_time !== false, frames.map(f => f.time).join(','), status, ctx.anim, Math.round(lat * 1000), Math.round(lon * 1000)].join('|');
       let cached = radarCache.get(uid);
       if (!cached || cached.key !== key) {
         // Hintergrundkarte: Esri Canvas (hell/dunkel, ohne Key, Ortsnamen als eigene Ebene über dem Radar),
@@ -3359,16 +3521,17 @@ const FWC_EL = (() => {
           return `<div class="rad-frame" style="${frameStyle(i)}">${inner}</div>`;
         }).join('');
         const times = el.show_time !== false ? frames.map((f, i) => `<span style="${frameStyle(i)}">${U.esc(ctx.f.time(new Date(f.time)))}</span>`).join('') : '';
-        const markup = `${kf}<div class="rad-map" style="--S:calc(max(100cqw, 100cqh) * ${k.toFixed(3)});left:calc(50% - var(--S) * ${fx.toFixed(4)});top:calc(50% - var(--S) * ${fy.toFixed(4)})">
+        const markup = `${kf}${scope ? `<div class="nrs ${dark ? 'dark' : 'light'}">` : ''}<div class="rad-map" style="--S:calc(${scope ? '(min(100cqw, 100cqh) - 12px)' : 'max(100cqw, 100cqh)'} * ${k.toFixed(3)});left:calc(50% - var(--S) * ${fx.toFixed(4)});top:calc(50% - var(--S) * ${fy.toFixed(4)})">
             <div class="rad-base ${mapSrc === 'osm' && dark ? 'dark' : ''} ${mapSrc === 'osm' ? 'osm' : ''}">${base}</div>${layers}${refLayer}</div>
-          ${el.show_marker !== false ? '<div class="rad-pin"><i></i></div>' : ''}
-          ${times ? `<div class="rad-time"><span class="rad-dot"></span><span class="rad-times">${times}</span></div>` : ''}
+          ${scope ? V.radarScope(ctx, (2 * Math.PI * 6378.137 * Math.cos(latR) * 3) / n, k, m.units.imperial, ctx.anim) : ''}
+          ${el.show_marker !== false ? '<div class="rad-pin"><i></i></div>' : ''}${scope ? '</div>' : ''}
+          ${times ? `<div class="rad-time"><span class="rad-dot"></span><span class="rad-times"><em>${U.esc(ctx.f.time(new Date(frames[0].time)))}</em>${times}</span></div>` : ''}
           ${status ? `<div class="rad-status">${U.esc(status)}</div>` : ''}
           <div class="rad-attr">${mapSrc === 'esri' ? '© Esri, HERE, Garmin, © OpenStreetMap' : (mapSrc === 'carto' ? '© OpenStreetMap © CARTO' : '© OpenStreetMap')} · ${prov === 'dwd' ? 'DWD' : 'RainViewer'}</div>`;
         cached = { key, markup };
         remember(radarCache, uid, cached, 16);
       }
-      return html`<div class="rad">${raw(cached.markup)}</div>`;
+      return html`<div class="rad ${scope ? 'scope' : ''}">${raw(cached.markup)}</div>`;
     },
   };
 
@@ -3477,12 +3640,19 @@ const FWC_EL = (() => {
     const label = el.title || (def.label ? def.label(el, ctx) : ctx.t(`el.${el.type}`));
     const accent = el.color || def.accent || 'var(--primary-color)';
     const click = !ctx.design && ctx.clickable ? ctx.clickable(el, def) : false;
+    // Hintergrund des Elements, sonst ein zarter Schein in der Farbe des Werts (abschaltbar: tile_glow)
+    const tone = def.tone && ctx.config.tile_glow !== false ? safe(() => def.tone(el, m, ctx)) : '';
+    const bg = (def.background ? safe(() => def.background(el, m, ctx)) : '') || (tone ? V.glow(tone) : '');
+    // Symbol für die Herkunft der Werte (show_sources), Klick öffnet die Datenquellen des Elements
+    const srcs = ctx.sources ? safe(() => ctx.sources(el)) : '';
+    const src = srcs ? html`<button class="fwc-srcb ${titled ? '' : 'free'}" title=${ctx.t('src.title')} aria-label=${ctx.t('src.title')} @click=${(e) => { e.stopPropagation(); ctx.openSources(el.id); }}>${srcs}</button>` : '';
     const grow = def.grow ? safe(() => def.grow(el, m, ctx), false) : false;
     return html`<div class="fwc-el t-${el.type} style-${style} ${def.flush ? 'flush' : ''} ${titled ? 'titled' : ''} ${click ? 'clickable' : ''} ${grow ? 'grow' : ''}"
         data-fwc-id=${el.id} style="--fwc-accent:${accent}${U.isNum(Number(el.radius)) && el.radius !== '' && el.radius !== undefined ? `;--fwc-radius:${Number(el.radius)}px` : ''}" @click=${(e) => ctx.onTap && ctx.onTap(e, el, def)}>
-      ${def.background ? safe(() => def.background(el, m, ctx)) : ''}
-      ${titled ? html`<div class="fwc-head"><ha-icon .icon=${def.icon}></ha-icon><span class="fwc-title">${label}</span>${def.headExtra ? safe(() => def.headExtra(el, m, ctx)) : ''}</div>` : ''}
+      ${bg}
+      ${titled ? html`<div class="fwc-head"><ha-icon .icon=${def.icon}></ha-icon><span class="fwc-title">${label}</span>${def.headExtra ? safe(() => def.headExtra(el, m, ctx)) : ''}${src}</div>` : ''}
       <div class="fwc-body">${body}</div>
+      ${titled ? '' : src}
     </div>`;
   };
 
@@ -3551,6 +3721,14 @@ const FWC_EL = (() => {
       font-size: calc(12px * var(--fwc-scale, 1)); font-weight: 500; letter-spacing: .2px; white-space: nowrap; flex-shrink: 0; }
     .fwc-head ha-icon { --mdc-icon-size: 16px; color: var(--fwc-accent); flex-shrink: 0; }
     .fwc-title { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    /* Quellen-Symbol: im Kopf der Kachel, sonst oben rechts */
+    .fwc-srcb { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin: -4px -4px -4px 0; padding: 4px; border: none; border-radius: 8px; background: none; cursor: pointer; opacity: .8; }
+    .fwc-srcb:hover { opacity: 1; background: color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
+    .fwc-srcb:focus-visible { outline: 2px solid var(--fwc-accent); }
+    .fwc-srcb ha-icon, .fwc-head .fwc-srcb ha-icon { --mdc-icon-size: 14px; color: var(--fs-c); }
+    .fwc-srcb.free { position: absolute; top: 0; right: 0; z-index: 3; margin: 0; padding: 1px 6px 2px 5px; gap: 1px; border-radius: 0 var(--fwc-radius) 0 8px; background: color-mix(in srgb, var(--fwc-tile-solid) 70%, transparent); }
+    .fwc-srcb.free ha-icon { --mdc-icon-size: 11px; }
+    .fwc-srcb.free::after { content: ''; position: absolute; inset: 0 0 -10px -10px; } /* größere Fläche zum Antippen */
     .badge { min-width: 18px; height: 18px; border-radius: 9px; color: #111; font-size: calc(11px * var(--fwc-scale, 1)); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box; }
     .fwc-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
     /* Element wächst mit seinem Inhalt (z. B. aufgeklappte Wetterwarnung); die Card vergrößert dafür seine Rasterzeile */
@@ -4077,6 +4255,8 @@ const FWC_EL = (() => {
     @keyframes fwc-th-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
     @container (max-width: 150px) { .big-gfx { display: none; } }
     @container (max-height: 80px) { .big-sub { display: none; } }
+    .big-hl { color: var(--primary-text-color); font-weight: 500; font-variant-numeric: tabular-nums; } .big-hl ha-icon { --mdc-icon-size: 1.25em; vertical-align: -.24em; } .big-hl .hi { color: var(--error-color, #e53935); } .big-hl .lo { color: var(--blue-color, #2196f3); margin-left: 6px; }
+    @container (max-height: 96px) { .big-hl { display: none; } }
 
     /* --- Min / Max --------------------------------------------------------------------------- */
     .mm { display: flex; align-items: center; gap: 8px; height: 100%; font-size: calc(clamp(13px, 26cqh, 18px) * var(--fwc-scale, 1)); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -4126,7 +4306,7 @@ const FWC_EL = (() => {
     .tick-l { font-size: 6.5px; fill: var(--secondary-text-color); }
 
     /* --- Wind -------------------------------------------------------------------------------- */
-    .wind { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 4cqw, 16px); height: 100%; min-width: 0; }
+    .wind { position: relative; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 4cqw, 16px); height: 100%; min-width: 0; }
     .wind-gfx svg, .cmp { height: min(100cqh, 100cqw); width: auto; max-width: 100%; color: var(--primary-text-color); overflow: visible; flex-shrink: 0; }
     .wind-gfx svg.ws { height: min(100cqh, 86cqw); }
     .ws-l { font-size: 5.6px; fill: currentColor; fill-opacity: .55; font-weight: 600; }
@@ -4149,7 +4329,13 @@ const FWC_EL = (() => {
     .wi-bft i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: .3em; }
     .wi-bft b { font-weight: 600; }
     @container (min-aspect-ratio: 13/10) { .wind-gfx svg, .cmp { max-width: 52cqw; } }
-    @container (max-aspect-ratio: 13/10) { .wind-info { display: none; } }
+    /* Böen und Windstärke in den Ecken, wenn neben dem Kompass kein Platz für die Angaben ist */
+    .wind-cor { display: none; }
+    @container (max-aspect-ratio: 13/10) { .wind-info { display: none; }
+      .wind-cor { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: space-between; pointer-events: none; font-size: calc(11.5px * var(--fwc-scale, 1)); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); }
+      .wind-cor ha-icon { --mdc-icon-size: 1.25em; vertical-align: -.24em; margin-right: 2px; } }
+    @container (max-width: 150px) { .wind-cor { display: none; } }
+    @container (max-aspect-ratio: 9/10) { .wind-cor { display: none; } }
 
     /* --- Sichtweite -------------------------------------------------------------------------- */
     .t-visibility .fwc-body { margin: -10px -12px; }
@@ -4196,6 +4382,51 @@ const FWC_EL = (() => {
     @container (max-height: 100px) { .vsc-scene { height: 38%; bottom: 14px; } .vsc-ticks { display: none; } }
     @container (max-height: 64px) { .vsc-scene { left: 42%; height: 64%; bottom: 8px; } .vsc .vis-txt { height: 100%; justify-content: center; box-sizing: border-box; } }
     @container (max-width: 220px) { .vsc-ticks { display: none; } .vsc-scene { bottom: 12px; height: clamp(24px, 30cqh, 44px); } }
+    /* Farbige Darstellung */
+    /* Himmel der Sichtweite: mischt sich mit der Kachelfarbe, dadurch passend in hell und dunkel */
+    .vcs-bg { position: absolute; inset: 0; overflow: hidden; border-radius: inherit;
+      background: linear-gradient(to bottom, color-mix(in srgb, var(--sk1) 40%, var(--fwc-tile-solid)), color-mix(in srgb, var(--sk2) 58%, var(--fwc-tile-solid))); }
+    .vcs-orb { position: absolute; right: 13%; top: 13%; width: clamp(16px, 20cqh, 34px); aspect-ratio: 1; border-radius: 50%; opacity: var(--clr);
+      background: radial-gradient(circle at 42% 40%, #fff7cf, #ffd95e 60%, #ffbf2e); box-shadow: 0 0 22px 9px rgba(255, 213, 90, .45); filter: blur(calc((1 - var(--clr)) * 5px)); }
+    .vcs-orb.nt { background: radial-gradient(circle at 40% 40%, #fffdf2, #e3e6f3); box-shadow: 0 0 18px 5px rgba(214, 222, 255, .35); }
+    .vcs-cl { position: absolute; width: 34px; height: 10px; border-radius: 10px; background: #fff; opacity: calc(.22 + var(--clr) * .4); }
+    .vcs-cl::before { content: ''; position: absolute; left: 8px; bottom: 4px; width: 16px; height: 14px; border-radius: 50%; background: inherit; }
+    .vcs-cl.c1 { right: 24%; top: 25%; transform: scale(.85); } .vcs-cl.c2 { right: 2%; top: 34%; transform: scale(.55); }
+    .night .vcs-cl { background: #93a0dc; opacity: .35; }
+    .anim .vcs-cl { animation: fwc-vcs-drift 16s ease-in-out infinite alternate; } .anim .vcs-cl.c2 { animation-duration: 23s; animation-direction: alternate-reverse; }
+    @keyframes fwc-vcs-drift { from { margin-right: -7px; } to { margin-right: 13px; } }
+    /* Entfernungsskala, farbig */
+    .vcs { position: relative; height: 100%; overflow: hidden; container-type: size; }
+    .vcs .vis-val, .vis.col .vis-val { color: var(--primary-text-color); }
+    .vcs .vis-lbl, .vis.col .vis-lbl { color: color-mix(in srgb, var(--primary-text-color) 82%, transparent); } .vcs .vis-lbl ha-icon, .vis.col .vis-lbl ha-icon { color: inherit; }
+    .vcs-cat, .vis.col .vis-cat { color: color-mix(in srgb, var(--vc) 38%, var(--primary-text-color)) !important; font-weight: 600; }
+    .vcs-far { display: none; font-size: calc(12px * var(--fwc-scale, 1)); color: color-mix(in srgb, var(--primary-text-color) 78%, transparent); white-space: nowrap; }
+    .vcs-scene { position: absolute; left: 14px; right: 14px; bottom: 21px; height: clamp(30px, 43cqh, 96px); }
+    .vcs-land { position: absolute; left: -14px; width: calc(100% + 28px); bottom: -2px; height: 92%; }
+    .vcs-lm { position: absolute; bottom: 0; transform: translateX(-50%); overflow: visible; transition: opacity .6s, filter .6s; }
+    .night .vcs-lm, .night .vcs-land, .night .vis-lay { filter: brightness(.62) saturate(.85); }
+    .vcs-rot.spin { animation: fwc-vcs-spin 6s linear infinite; }
+    @keyframes fwc-vcs-spin { to { transform: rotate(360deg); } }
+    /* Wiese im Vordergrund mit der Skala: bis zur Sichtgrenze in der Farbe der Einstufung */
+    .vcs-lawn { position: absolute; left: -14px; right: -14px; top: calc(100% - 2px); height: 30px; background: linear-gradient(to bottom, #58ad62, #3d8f51); }
+    .vcs-lawn::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2.5px; background: linear-gradient(to right, var(--vc) calc(14px + (100% - 28px) * var(--pn)), rgba(255, 255, 255, .45) calc(14px + (100% - 28px) * var(--pn))); }
+    .night .vcs-lawn { background: linear-gradient(to bottom, #35704a, #28583b); }
+    /* Dunst hinter der Sichtgrenze */
+    .vcs-fog { position: absolute; left: var(--p); right: -14px; bottom: -2px; height: 125%; pointer-events: none; --fg: color-mix(in srgb, var(--sk2) 62%, var(--fwc-tile-solid));
+      background: linear-gradient(to right, transparent, color-mix(in srgb, var(--fg) 72%, transparent) 40%, color-mix(in srgb, var(--fg) 84%, transparent));
+      -webkit-mask: linear-gradient(to top, #000 45%, transparent 98%); mask: linear-gradient(to top, #000 45%, transparent 98%); }
+    .vcs.anim .vcs-fog { background-size: 150% 100%; animation: fwc-vcs-fog 9s ease-in-out infinite alternate; }
+    @keyframes fwc-vcs-fog { from { background-position: 0 0; } to { background-position: 60% 0; } }
+    /* Sichtgrenze */
+    .vcs-mk { position: absolute; left: var(--p); bottom: 0; height: 104%; width: 2px; margin-left: -1px; border-radius: 2px; background: linear-gradient(to top, var(--vc), transparent); }
+    .vcs-mk i { position: absolute; left: 50%; bottom: -5px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; box-sizing: border-box; background: var(--vc); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+    .vcs-ticks { position: absolute; left: 0; right: 0; bottom: -19px; height: 14px; }
+    .vcs-tk { position: absolute; transform: translateX(-50%); font-size: calc(10px * var(--fwc-scale, 1)); line-height: 14px; color: #fff; font-weight: 500; white-space: nowrap; }
+    .style-none > .fwc-body .vcs, .style-none > .fwc-body .vis.col { border-radius: var(--fwc-radius); }
+    @container (min-height: 150px) { .vcs-far { display: block; } .vcs-orb { top: 9%; } }
+    @container (max-height: 100px) { .vcs-scene { height: 40%; bottom: 12px; } .vcs-ticks { display: none; } }
+    @container (max-height: 64px) { .vcs-scene { left: 42%; height: 66%; bottom: 9px; } .vcs-land, .vcs-lawn { left: calc(-80cqw); width: auto; right: -14px; } .vcs-land { width: calc(100% + 80cqw + 14px); } .vcs-lawn::before { left: 80cqw; width: calc(100% - 80cqw); background: linear-gradient(to right, var(--vc) calc((100% - 14px) * var(--pn)), rgba(255, 255, 255, .45) calc((100% - 14px) * var(--pn))); } .vcs .vis-txt { height: 100%; justify-content: center; box-sizing: border-box; } .vcs-orb, .vcs-cl { display: none; } }
+    @container (max-width: 220px) { .vcs-ticks { display: none; } .vcs-scene { bottom: 13px; height: clamp(24px, 34cqh, 64px); } }
     .vis-gfx svg, .vis-svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--primary-text-color); }
     .vis-txt { position: relative; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px; }
     .vis-lbl { display: flex; align-items: center; gap: 6px; font-size: calc(12px * var(--fwc-scale, 1)); font-weight: 500; color: var(--secondary-text-color); }
@@ -4217,7 +4448,10 @@ const FWC_EL = (() => {
     .pr-row { min-width: 0; } .pr-pop { flex-shrink: 0; }
     .pr-sub { font-size: calc(11.5px * var(--fwc-scale, 1)); color: var(--secondary-text-color); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pr-bars { flex: 1; min-height: 14px; max-height: 60px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--divider-color); }
-    .pr-bars i { flex: 1; background: var(--fwc-accent); border-radius: 2px 2px 0 0; min-width: 2px; }
+    .pr-bars i { position: relative; flex: 1; border-radius: 4px 4px 1px 1px; min-width: 2px; background: linear-gradient(to bottom, color-mix(in srgb, #6cc4ff calc(var(--o, 1) * 100%), transparent), color-mix(in srgb, var(--fwc-accent) calc(var(--o, 1) * 100%), transparent)); }
+    .pr-bars i.z { border-radius: 2px; background: color-mix(in srgb, var(--fwc-accent) 28%, transparent); }
+    .pr-bars em { display: none; position: absolute; left: 50%; bottom: calc(100% + 1px); transform: translateX(-50%); font-style: normal; font-size: calc(10.5px * var(--fwc-scale, 1)); font-weight: 600; line-height: 1.2; color: var(--primary-text-color); }
+    @container (min-height: 118px) { .pr-bars { margin-top: 12px; max-height: 84px; } .pr-bars em { display: block; } }
     .pr-axis { display: flex; justify-content: space-between; font-size: calc(10.5px * var(--fwc-scale, 1)); color: var(--secondary-text-color); margin-top: 2px; white-space: nowrap; overflow: hidden; }
     .pr-row { flex-wrap: wrap; row-gap: 2px; }
     @container (max-height: 96px) { .pr-axis { display: none; } .pr-bars { min-height: 10px; } .pr-sub { margin-bottom: 2px; } }
@@ -4232,9 +4466,12 @@ const FWC_EL = (() => {
     .uv-txt { min-width: 0; }
     .uv-cat { font-weight: 600; font-size: calc(clamp(13px, 12cqh, 16px) * var(--fwc-scale, 1)); white-space: nowrap; }
     .uv-hint { font-size: calc(12px * var(--fwc-scale, 1)); color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .uv-scale { position: relative; height: 6px; border-radius: 3px; flex-shrink: 0;
+    .uv-scale { position: relative; height: 8px; border-radius: 4px; flex-shrink: 0;
       background: linear-gradient(90deg, #4caf50 0%, #8bc34a 20%, #fdd835 27%, #fbc02d 45%, #fb8c00 52%, #f57c00 63%, #e53935 70%, #c62828 88%, #8e24aa 95%); }
-    .uv-scale i { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--fwc-tile-solid); border: 3px solid var(--primary-text-color); box-sizing: border-box; }
+    .uv-scale u { position: absolute; top: 50%; width: 3px; height: 14px; border-radius: 2px; transform: translate(-50%, -50%); background: var(--primary-text-color); box-shadow: 0 0 0 1.5px var(--fwc-tile-solid); opacity: .75; }
+    .uv-tk { display: none; position: relative; height: 12px; margin-top: -2px; font-size: calc(10.5px * var(--fwc-scale, 1)); color: var(--secondary-text-color); } .uv-tk span { position: absolute; transform: translateX(-50%); } .uv-tk span:first-child { transform: none; }
+    @container (min-height: 128px) { .uv-tk { display: block; } .uv-scale { height: 10px; border-radius: 5px; } }
+    .uv-scale i { position: absolute; top: 50%; width: 15px; height: 15px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--fwc-tile-solid); border: 3px solid var(--primary-text-color); box-sizing: border-box; }
     .uv-max { font-size: calc(11.5px * var(--fwc-scale, 1)); color: var(--secondary-text-color); }
     @container (max-height: 70px) { .uv-hint, .uv-max { display: none; } .uv { gap: 4px; } }
 
@@ -4291,6 +4528,10 @@ const FWC_EL = (() => {
 
     /* --- Mond -------------------------------------------------------------------------------- */
     .moon { display: flex; align-items: center; gap: 12px; height: 100%; }
+    .moon-stars { position: absolute; inset: 0; pointer-events: none; opacity: .55; color: color-mix(in srgb, #9fb0ff 70%, var(--primary-text-color)); background:
+      radial-gradient(circle at 46% 16%, currentColor 0 1px, transparent 1.6px), radial-gradient(circle at 62% 82%, currentColor 0 .8px, transparent 1.4px), radial-gradient(circle at 78% 22%, currentColor 0 1.2px, transparent 1.8px),
+      radial-gradient(circle at 91% 62%, currentColor 0 .9px, transparent 1.5px), radial-gradient(circle at 5% 40%, currentColor 0 .8px, transparent 1.4px), radial-gradient(circle at 33% 90%, currentColor 0 1px, transparent 1.6px), radial-gradient(circle at 95% 12%, currentColor 0 .7px, transparent 1.3px); }
+    .style-none > .moon-stars, .style-flat > .moon-stars { display: none; }
     .moon-gfx svg, .moon-svg { height: min(100cqh, 34cqw); width: auto; flex-shrink: 0; overflow: visible; }
     .moon-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .moon-name { font-weight: 500; font-size: calc(clamp(13px, 13cqh, 17px) * var(--fwc-scale, 1)); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -4319,8 +4560,8 @@ const FWC_EL = (() => {
     .fd-bar { position: relative; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
     .fd-bar span { position: absolute; top: 0; bottom: 0; border-radius: 3px; min-width: 4px; }
     .fd-bar i { position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: var(--primary-text-color); border: 2px solid var(--fwc-tile-solid); transform: translate(-50%, -50%); box-sizing: border-box; }
-    .fd.v-auto .fdc { display: none; }
-    @container (min-aspect-ratio: 5/2) { .fd.v-auto .fdc { display: flex; } .fd.v-auto .fd-list { display: none; } }
+    .fd.v-auto > .fdc, .fd.v-auto > .fwc-swipe { display: none; }
+    @container (min-aspect-ratio: 5/2) { .fd.v-auto > .fdc { display: flex; } .fd.v-auto > .fwc-swipe { display: block; } .fd.v-auto .fd-list { display: none; } }
     .fdc { display: flex; flex-direction: column; height: 100%; min-height: 0; justify-content: space-evenly; font-variant-numeric: tabular-nums; }
     .fdc.has-chart { justify-content: flex-start; }
     .fdc-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); text-align: center; align-items: center; flex-shrink: 0; }
@@ -4403,6 +4644,10 @@ const FWC_EL = (() => {
     .fdc.dense .fdc-day .fh-sun { font-size: .78em; }
     .fh-pop { font-size: .8em; color: var(--blue-color, #2196f3); min-height: 1.1em; }
     @container (max-height: 90px) { .fh-pop { display: none; } }
+    /* durchgehendes Farbband der Temperatur, aktuelle Stunde hinterlegt */
+    .fh-band { width: calc(100% + 2px); height: 4px; flex-shrink: 0; } .fh-col:first-child .fh-band { border-radius: 2px 0 0 2px; } .fh-col:last-child .fh-band { border-radius: 0 2px 2px 0; }
+    .fh-col.now { border-radius: 10px; background: linear-gradient(to bottom, color-mix(in srgb, var(--fwc-accent) 16%, transparent), transparent); } .fh-col.now .fh-t { color: var(--primary-text-color); font-weight: 600; }
+    @container (max-height: 70px) { .fh-band { display: none; } }
 
     /* --- Temperaturverlauf ------------------------------------------------------------------- */
     .ch { display: flex; flex-direction: column; height: 100%; }
@@ -4421,6 +4666,8 @@ const FWC_EL = (() => {
     .ch-x > span:last-child:not(:first-child) { transform: translateX(-88%); }
     .ch-x .fh-sun { position: static; transform: none; top: auto; }
     .ch-x .fh-sun .ap { position: static; transform: none; font-size: .8em; margin-left: 2px; }
+    /* niedrige Kachel: Platz für den obersten Wert, er wäre sonst abgeschnitten */
+    @container (max-height: 104px) { .titled .ch-plot { margin-top: 8px; } }
     @container (max-width: 360px) { .ch-x span.alt:not(.sun) { display: none; } }
 
     /* --- Warnungen --------------------------------------------------------------------------- */
@@ -4452,6 +4699,9 @@ const FWC_EL = (() => {
     .sol-val { font-size: calc(clamp(18px, 20cqh, 32px) * var(--fwc-scale, 1)); font-weight: 500; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .sol-cat { font-size: calc(12px * var(--fwc-scale, 1)); color: var(--secondary-text-color); line-height: 1.3; }
     .sol-cat b { color: var(--primary-text-color); font-weight: 500; }
+    /* Anteil am Höchstwert – nur wenn für die Tageskurve kein Platz ist */
+    .sol-bar { height: 6px; border-radius: 3px; flex-shrink: 0; overflow: hidden; background: color-mix(in srgb, var(--primary-text-color) 10%, transparent); } .sol-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #ff8f00, #ffd54f); }
+    .sol-bar.alt { display: none; } @container (max-height: 100px) { .sol-bar.alt { display: block; } } @container (max-height: 60px) { .sol .sol-bar { display: none; } }
     .sol-chart { position: relative; flex: 1; min-height: 18px; }
     .sol-chart svg, .sol-svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--primary-text-color); }
     .sol-now { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed var(--primary-text-color); opacity: .35; }
@@ -4459,7 +4709,8 @@ const FWC_EL = (() => {
 
     /* --- Pollen ------------------------------------------------------------------------------ */
     .pol { display: flex; flex-direction: column; justify-content: space-evenly; height: 100%; gap: 2px; overflow-y: auto; scrollbar-width: thin; }
-    .pol-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(48px, 1.1fr) auto auto; align-items: center; gap: 8px; font-size: calc(clamp(12px, 7cqh, 14px) * var(--fwc-scale, 1)); min-height: 22px; }
+    .pol-ic { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 8px; color: var(--vc); background: color-mix(in srgb, var(--vc) 20%, transparent); }
+    .pol-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(48px, 1.1fr) auto auto; align-items: center; gap: 8px; font-size: calc(clamp(12px, 7cqh, 14px) * var(--fwc-scale, 1)); min-height: 22px; }
     .pol-row ha-icon { --mdc-icon-size: 18px; }
     .pol-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pol-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
@@ -4476,7 +4727,8 @@ const FWC_EL = (() => {
     .rep-tabs button { border: 1px solid var(--divider-color); background: transparent; color: var(--secondary-text-color); font: inherit; font-size: calc(12px * var(--fwc-scale, 1));
       padding: 3px 10px; border-radius: 12px; cursor: pointer; white-space: nowrap; }
     .rep-tabs button.on { background: color-mix(in srgb, var(--fwc-accent) 18%, transparent); border-color: color-mix(in srgb, var(--fwc-accent) 50%, transparent); color: var(--primary-text-color); font-weight: 500; }
-    .rep-head { font-weight: 500; font-size: calc(clamp(13px, 6cqh, 16px) * var(--fwc-scale, 1)); line-height: 1.3; flex-shrink: 0; }
+    .rep-ic { display: inline-flex; flex-shrink: 0; } .rep-ic svg { width: 1.9em; height: 1.9em; overflow: visible; }
+    .rep-head { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: calc(clamp(13px, 6cqh, 16px) * var(--fwc-scale, 1)); line-height: 1.3; flex-shrink: 0; }
     .rep-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; font-size: calc(13px * var(--fwc-scale, 1)); line-height: 1.5; color: var(--primary-text-color);
       -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); padding-bottom: 10px; }
     .rep-body p { margin: 0 0 6px; }
@@ -4499,7 +4751,8 @@ const FWC_EL = (() => {
     @keyframes fwc-ping { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
     .rad-time { position: absolute; left: 8px; top: 8px; display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 10px;
       background: rgba(0, 0, 0, .55); color: #fff; font-size: calc(12px * var(--fwc-scale, 1)); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .rad-times { position: relative; display: inline-block; min-width: 3em; height: 1.3em; }
+    .rad-times { position: relative; display: inline-block; min-width: 3em; height: 1.3em; white-space: nowrap; }
+    .rad-times em { visibility: hidden; font-style: normal; } /* hält die Breite, auch bei 12-Stunden-Zeiten */
     .rad-times span { position: absolute; left: 0; top: 0; }
     .rad-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef5350; }
     .rad-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, 20px); background: rgba(0,0,0,.55); color: #fff; font-size: calc(12px * var(--fwc-scale, 1)); padding: 4px 10px; border-radius: 10px; white-space: nowrap; }
@@ -4526,6 +4779,9 @@ const FWC_EL = (() => {
     /* schmale Kachel: zwei Spalten ohne Symbole, damit die Werte lesbar bleiben */
     @container (max-width: 280px) { .vals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; } .vals .tile-ic { display: none; } }
     @container (max-width: 130px) { .vals { grid-template-columns: minmax(0, 1fr); } }
+    /* einzeilige Kachel: alle Werte nebeneinander, weitere Zeilen wären abgeschnitten */
+    @container (max-height: 60px) and (min-width: 131px) { .vals { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } }
+    @container (max-height: 60px) and (max-width: 280px) { .vals .nvr-ring { display: none; } }
     @container (max-width: 110px) { .tile-ic { display: none; } }
     @container (min-height: 100px) and (max-width: 160px) { .tile-row { flex-direction: column; justify-content: center; text-align: center; } .tile-txt { align-items: center; } }
 
@@ -4536,6 +4792,6 @@ const FWC_EL = (() => {
   `;
 
   return {
-    TYPES, ORDER, GROUPS, DEFS, render, needs, create, styles, iconSvg, MDI_COND, condText, showTitle, elementSensors,
+    TYPES, ORDER, GROUPS, DEFS, render, needs, create, styles: [styles, V.styles], showTitle, elementSensors, inGermany,
   };
 })();

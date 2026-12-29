@@ -2,6 +2,82 @@
 
 [Deutsche Version](docs/CHANGELOG.de.md)
 
+## v2.7
+
+### New displays
+Almost every element now has a **second display**. In the designer it is selected with two buttons (*Display*), in YAML with `view`. The previous display stays the default everywhere, so existing cards keep their displays.
+
+- *Title & date*: **clock** (`view: clock`) – large time with title and date next to it and a line for the day with the daylight highlighted.
+- *Temperature*: **ring** (`view: ring`) – color scale from −20 to 40 °C in the ring of humidity and air pressure, today's range highlighted, with a rating from *Frosty* to *Hot*. New options `show_label` and `show_minmax` for the ring.
+- *Min / max today*: **day curve** (`view: curve`) – the temperature curve instead of the bar, with the current temperature on the curve.
+- *Precipitation*: **rain timeline** (`view: rainline`) – *Rain from 6 PM*, *Rain until 3 PM* or *No rain for the next 12 h*, below the rain of the next hours as a water line; drops (or snowflakes) fall where it rains (or snows). Switch *Animation* (`animated`).
+- *UV index*: **sun rays** (`view: rays`) – a sun with twelve rays, one per UV level, today's maximum hinted at.
+- *Solar radiation*: **solar panel** (`view: panel`) – the cells fill up with the radiation, below the day in hourly bars. Switch *Animation* (`animated`).
+- *Pollen*: **rings** (`view: rings`) – every type of pollen as an icon in a ring with four segments, a dot for tomorrow.
+- *Single value*: **ring** (`view: ring`) – the icon in a small ring that shows where the value lies on its scale; also for several values in one tile.
+- *Sun position 3D*: **horizon** (`view: horizon`) – height of the sun over 24 hours with night, twilight and daylight, sunrise, sunset, highest point and the path of the moon.
+- *Sunrise & sunset*: **24-hour clock** (`view: dial`) – dial with day, twilight and night, the sun (or moon) moves with the time.
+- *Moon*: **moon week** (`view: week`) – today large in the middle, three days before and after, and the place in the lunar cycle.
+- *Temperature & humidity trend*: **pillars** (`view: pillars`) – one pillar per hour in its temperature color, for days from low to high.
+- *Weather warnings*: **cards** (`view: cards`) – large icon, four fields for the warning level and a bar for the elapsed time.
+- *Weather report*: **cards** (`view: cards`) – day cards with weather icon, high and low instead of plain buttons.
+- *Rain radar*: **radar screen** (`view: scope`) – round, with labeled distance rings (km or mi), points of the compass and a rotating beam.
+- *Any entity*: **button** (`view: button`) – lights up while the entity is on, with a small toggle for entities that can be switched.
+
+### Visibility in color
+- New switch **Colorful display** (`colorful: true`) for the *Visibility* element: the distance scale and the landscape get sky, sun, clouds, meadow, hills and landmarks in natural colors. The sky follows the visibility (warm light in fog, bright blue in clear air), at night with moon and lit windows; larger tiles say how far you can see (*View to the hills*). Off by default – **existing cards keep their previous display**. The new templates use it switched on.
+
+### Interactions
+- Every element can have its own actions for **tap**, **double tap** and **hold** (`tap_action`, `double_tap_action`, `hold_action`) – with the action editor of Home Assistant, in the new fold-out box *Interactions* at the end of the properties. Before, only `tap_action` was possible, and only in YAML.
+- **Entity for the actions** (`action_entity`): link any entity with an element, e.g. a light to the temperature. This also works for elements without an entity of their own.
+- Without own actions nothing changes: a tap still opens the details of the element.
+
+### Designer
+- **Duplicate** and **delete** are now at the top right of the properties and stay visible while scrolling – before, they were at the very bottom.
+
+### Data sources at a glance ([#4](https://github.com/jayjojayson/flexible-weather-card/issues/4))
+- **Tap opens the source:** if the main value of an element comes from an online service, a tap opens the new window *Data sources* with a link to the service – before, nothing happened or the weather entity opened. Elements with an own sensor still open its details.
+- The **line at the bottom** (`show_attribution`) can now be *Off*, *Online only* (default) or *All*. A tap lists all sources of the card with the values they deliver, the time of the data and a link to the entity or the website. Online pollen data is now named there too.
+- **Source icon in the tiles** (`show_sources: true`): small icons for own sensor, weather entity and online service; a tap opens the sources of the element. Off by default.
+- **Layout designer:** the right pane lists every source of the selected element with its values and a link, instead of only naming one source.
+- The settings are in the card editor directly below the data sources and in the card settings of the designer.
+
+### Refreshed standard displays
+The familiar displays get more color and content. Layout, sizes and options of existing cards stay the same.
+
+- **Soft glow** in the color of the value behind the measurement tiles. Can be switched off in the card settings of the designer (*Soft color glow in the tiles*, `tile_glow: false`).
+- *Temperature*: today's high and low below the feels-like temperature (`show_minmax`).
+- *Humidity*: color gradient along the ring. *Air pressure*: the current zone stands out.
+- *Wind compass*: sector the wind comes from; gusts and Beaufort in the corners when there is no room next to the compass.
+- *Precipitation*: rounded bars with the peak value. *UV index*: today's maximum marked on the scale, larger tiles with numbers. *Solar radiation*: bar with the share of the maximum in flat tiles.
+- *Hourly forecast*: temperature as a color band, the current hour highlighted. *Weather report*: weather icon next to the headline. *Pollen*, *Sunrise & sunset* and *Moon*: finer colors, stars around the moon.
+
+### Template library
+- **66 templates** instead of 6: 23 small, 20 medium and 12 large cards and 11 dashboards, sorted by size and filterable by topic (current, forecast, measurements, rain, wind, sun & moon, garden & energy, 3D).
+- Live previews in the real proportions with your own data; they are only created when they scroll into view.
+- A template now brings its own columns and look. *Undo* restores the previous layout.
+
+### Fixes
+- *Visibility*, landscape: with animation on, the haze was always drawn at almost full strength – the picture looked gray even in very good visibility.
+- *3D weather*: the wind turbine kept turning at 0 km/h. In calm air the rotor now stands still, the turbine keeps showing the wind direction. This also applies to the 3D island in *Sun position 3D*.
+- Designer: pressing `Del` while a list or button inside a Home Assistant field had the focus could delete the selected element.
+- *Humidity*, column display: the scale number “100” was cut off.
+- *Daily forecast* in the *Automatic* display: the rows were squeezed together at the top, half of the tile stayed empty.
+- Forecast: if subscribing to a forecast failed, the card kept waiting for it. It now falls back to Open-Meteo (if the online fallback is on). Late answers of the previous weather entity are ignored after a change.
+- *Single value* with several values in a tile that is only one row high: the values are now all next to each other – before, further rows were cut off.
+- *Single value*: solar radiation now has its own icon instead of the info icon.
+- *Temperature & humidity trend*: in flat tiles with a heading the topmost value was cut off.
+- *Rain radar*: in the 12-hour format the time wrapped into a second line.
+- Sun in the far north: when the sun sets after midnight in summer, the day length was calculated incorrectly.
+- *Air pressure*: the word *Normal* can now be translated.
+
+### Internal
+- New source file `src/fwc-views.js` with the new displays. Unused code removed (an icon table, unused exports and variables); the code check now reports no more warnings.
+- Translations: 224 new texts in English, German and French; three identical labels (`gauge_view`, `wind_view`, `vis_view`) merged into `view`.
+
+### Documentation
+- Online documentation, element reference and READMEs describe all new displays, with screenshots in English and German (light and dark).
+
 ## v2.6
 
 ### Elements

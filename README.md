@@ -22,15 +22,21 @@ If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
 **📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/) ([Deutsch](https://jayjojayson.github.io/flexible-weather-card/de.html)) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) ([Deutsch](docs/CHANGELOG.de.md)) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting) · [Translations](#translations)
 
-### ✨ New in v2.6
-- **Translations in their own files** – all texts are now in one JSON file per language ([`src/translations/`](src/translations/)), so everyone can translate the card without touching the code. Missing texts are taken from English automatically.
-- **French** – complete French translation by [@jmbrenot](https://github.com/jmbrenot)
-- **Visibility as a distance scale** – landmarks at their real distance light up in the color of the rating, behind the visibility limit they fade into the haze – the new default display (the previous landscape: `view: landscape`)
-- **Language selection** in the card editor lists every available language automatically
+### ✨ New in v2.7
+- **16 new displays** – almost every element now has a second look, selected with two buttons (*Display*) in the designer: *Title & date* as a clock, *Temperature*, *Pollen* and *Single value* as rings, *Min / max* as a day curve, *Precipitation* as a rain timeline (“Rain from 6 PM”), *UV index* as a sun with twelve rays, *Solar radiation* as a solar panel, *Sun position* as a horizon, *Sunrise & sunset* as a 24-hour clock, *Moon* as a moon week, the *Trend* as pillars, *Warnings* and *Weather report* as cards, the *Rain radar* as a round radar screen and *Any entity* as a button
+- **66 templates** – sorted by size (small, medium, large, dashboards) and topic, with live preview
+- **Visibility in color** – a new switch turns the distance scale and the landscape into a colorful scene with sky, sun or moon and meadow
+- **Interactions for every element** – own actions for tap, double tap and hold, e.g. open another dashboard, switch a light or run a script
+- **Data sources at a glance** – see for every value whether it comes from your own sensor, the weather entity or an online service, with a link to the source
+- **Fresher standard displays** – soft glow in the color of the value, high and low in the temperature, wind sector, color band in the hourly forecast and more
+- **Your layouts stay as they are** – arrangement, sizes and options do not change; the glow can be switched off
+- **Fixes** – among others for forecasts that could not be subscribed and several values in a flat tile
 
 Everything in detail: [CHANGELOG.md](CHANGELOG.md)
 
 ## Screenshots
+
+<img width="100%" src="images/views-dashboard.png" alt="Dashboard with the new displays"><br><sub><b>New displays in v2.7</b> – clock, rings, sun rays, rain timeline, solar panel, pillars, horizon and moon week in one dashboard</sub>
 
 <table>
   <tr>
@@ -63,6 +69,9 @@ Everything in detail: [CHANGELOG.md](CHANGELOG.md)
   <tr>
     <td><img width="100%" src="images/hourly-sun.png" alt="Hourly forecast with sunrise and sunset"><br><sub><b>Hourly forecast</b> with sunrise and sunset – the time takes the place of the nearest hour</sub></td>
     <td width="50%"><img width="100%" src="images/visibility-scale.png" alt="Visibility as a distance scale"><br><sub><b>Visibility as a distance scale</b> – landmarks light up up to the visibility limit, behind it they fade into the haze</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img width="100%" src="images/visibility-color.png" alt="Visibility with the colorful display switched on"><br><sub><b>Visibility in color</b> – the switch <i>Colorful display</i> brings sky, sun and landmarks in natural colors to both displays</sub></td>
   </tr>
 </table>
 
@@ -143,11 +152,11 @@ Everything in detail: [CHANGELOG.md](CHANGELOG.md)
 
 Add the card to a dashboard and open the card editor. At the top you will find the button **“Open layout designer”**.
 
-1. **Pick a template** (Compact, Standard, Detailed, Sun & moon, 3D weather detailed, Dashboard page) or start with an empty grid. *Dashboard page* is a complete page for the full width of a dashboard (12 columns, designed at 1280 px) with weather map, warning map, 3D island, forecast, weather report, chart and rain radar – on phones it is shown in two columns automatically.
+1. **Pick a template** – the library contains **66 templates**, sorted by size (small, medium, large, dashboards) and filterable by topic (forecast, rain, sun & moon, garden & energy, 3D …), all as a live preview with your own data. Or start with an empty grid. Dashboards fill the full width of a page (mostly 12 columns, designed at 1280 px); on phones they are shown in two columns automatically. See [all templates](#templates).
 2. **Drag elements** from the palette on the left onto the grid – or tap them to append them at the bottom.
 3. **Move** elements by dragging them. If you drop an element on another element of the same size, the two swap places; otherwise the elements below move down.
 4. **Resize** with the handle in the bottom-right corner of the selected element.
-5. **Edit properties** on the right: position & size, data source, element options, label, style and accent color.
+5. **Edit properties** on the right: position & size, data source, element options, label, style and accent color. **Duplicate** and **delete** are at the top right and stay visible while scrolling. At the bottom, the fold-out box **Interactions** defines what happens on tap, double tap and hold.
 6. Without a selection, the right pane shows the **card settings**: columns, row height, gap, padding, tile style, background, font size, animations and the list of all elements.
 
 The preview width can be switched between 360 / 480 / 640 / 900 / 1280 / 1600 px to check how the card looks on a phone or on a large screen. The card remembers the chosen width (`design_width`) and the designer opens with it next time. Large previews can be **zoomed** in the header (− / + / *Fit*) or with **Ctrl + mouse wheel** (Ctrl + / − / 0), so you see the whole card without scrolling.
@@ -164,6 +173,19 @@ The preview width can be switched between 360 / 480 / 640 / 900 / 1280 / 1600 px
 | `Esc` | Deselect / close the designer |
 
 ---
+
+### Templates
+
+In the designer, the button *Templates* at the top opens the library. Choosing a template replaces the current layout – *Undo* brings it back. The columns and the look come from the template, your weather entity and sensors stay.
+
+<img src="images/designer-templates.png" alt="Templates">
+
+| Size | Templates |
+| --- | --- |
+| **Small** (23) – single topics, ideal between other cards | *Weather scene*, *Current weather*, *Clock & hours*, *Two rings*, *Six values*, *Next hours*, *5 days*, *Day curve*, *Temperature pillars*, *When will it rain?*, *Compass & windsock*, *Air*, *Visibility*, *Weather warnings*, *Sun & moon small*, *Horizon*, *Moon week*, *Solar & UV*, *Pollen*, *Mini scene*, *Mini temperature & rain*, *Mini values*, *Mini frog* |
+| **Medium** (20) – several elements for one topic | *Compact*, *My day*, *My week*, *Rings*, *3D island*, *Weather buddy*, *Weather frog*, *3D earth*, *Rain check*, *Wind & air pressure*, *Weather report*, *Trends*, *Sun & moon*, *Sky*, *Garden*, *Solar energy*, *Health*, *Day out*, *On the road*, *Outline* |
+| **Large** (12) – complete weather cards | *Standard*, *Modern*, *Detailed*, *3D weather detailed*, *Family*, *Weather station*, *Forecast in detail*, *Storm & warnings*, *Garden in detail*, *Sun & moon in detail*, *3D world*, *Quiet* |
+| **Dashboards** (11) – whole pages across the full width, two columns on the phone | *Modern dashboard*, *Dashboard page*, *Wall display*, *3D dashboard*, *Radar center*, *Weather station page*, *Observatory*, *Garden dashboard*, *Family dashboard*, *Tablet*, *Minimal* |
 
 ## Data sources
 
@@ -191,7 +213,20 @@ Entities you set in the card editor (own sensors, sun, moon, warnings) are shown
 
 **Sensor selection:** the sensor fields of the card editor and the designer offer matching sensors – by device class (`device_class`), but also sensors without a device class, recognised by their unit (mm, hPa, km/h, °C …) and for precipitation also by their name (rain, Regen, Niederschlag …), e.g. Homematic IP rain counters, CCU system variables, template, MQTT or ESPHome sensors. If nothing fits, all sensors can be selected.
 
-When online data is used, the card shows the source at the bottom (can be switched off with `show_attribution: false`). Online data is cached for 15 minutes (warnings: 10 minutes) and shared by all cards.
+Online data is cached for 15 minutes (warnings: 10 minutes) and shared by all cards.
+
+### See where the data comes from
+
+The card shows for every value where it currently comes from: an **own sensor**, the **weather entity**, an **online service** or a **calculation**.
+
+- **Tap an element:** if its main value comes from an entity, the details open as usual. If it comes from an online service, the window *Data sources* opens with a link to the service.
+- **Line at the bottom of the card** (`show_attribution`): *Off*, *Online only* (default) or *All*. A tap on the line lists all sources of the card – with the values they deliver, the time of the data and a link to the entity or the website.
+- **Source icon in the tiles** (`show_sources: true`): a small icon per kind of source – house = own sensor, weather = weather entity, cloud = online service. A tap opens the sources of this element. Off by default.
+- **Layout designer:** select an element, and the right pane lists its sources with links.
+
+You find both settings in the card editor below the data sources and in the card settings of the designer.
+
+<img src="images/data-sources.png" alt="Card with source icons and the window with the data sources">
 
 ### 3D earth – where the data comes from
 
@@ -233,36 +268,57 @@ The card consists of **28 elements**. Each element is explained in detail – wi
 
 | Group | Type | Element | What it shows |
 | --- | --- | --- | --- |
-| Current | [`header`](docs/elements.md#header--title--date) | Title & date | Heading with date, time and optional weather icon |
+| Current | [`header`](docs/elements.md#header--title--date) | Title & date | Heading with date, time and optional weather icon – or a **large clock** with day line |
 | Current | [`current`](docs/elements.md#current--current-weather) | Current weather | Temperature, condition, feels like, low / high, details – optionally as animated **weather scene** |
 | Current | [`weather3d`](docs/elements.md#weather3d--3d-weather) | 3D weather | Animated 3D diorama (island, clouds, rain, snow, …) with all values on glass cards |
 | Current | [`weatherman`](docs/elements.md#weatherman--weather-buddy) | Weather buddy | Man, woman or weather frog that dresses for the weather (temperature, rain, sun, snow) in the weather scene of the 3D weather, with the same values |
 | Current | [`earth`](docs/elements.md#earth--3d-earth) | 3D earth | Globe with real satellite clouds, day/night line with city lights, rain radar and your location – turning or fixed |
-| Current | [`warnings`](docs/elements.md#warnings--weather-warnings) | Weather warnings | Active warnings (DWD, Meteoalarm) |
-| Measurements | [`temperature`](docs/elements.md#temperature) | Temperature | Value with **thermometer**, optionally on the animated **weather scene** |
-| Measurements | [`minmax`](docs/elements.md#minmax--min--max-today) | Min / max today | Low and high of the day with times |
+| Current | [`warnings`](docs/elements.md#warnings--weather-warnings) | Weather warnings | Active warnings (DWD, Meteoalarm) – as a list or **cards** |
+| Measurements | [`temperature`](docs/elements.md#temperature) | Temperature | Value with **thermometer** or as a **ring**, optionally on the animated **weather scene** |
+| Measurements | [`minmax`](docs/elements.md#minmax--min--max-today) | Min / max today | Low and high of the day with times – as a bar or **day curve** |
 | Measurements | [`humidity`](docs/elements.md#humidity) | Humidity | Ring gauge, rating, dew point |
 | Measurements | [`pressure`](docs/elements.md#pressure--air-pressure) | Air pressure | Gauge with colored zones |
 | Measurements | [`wind`](docs/elements.md#wind--wind-compass) | Wind compass | Direction, speed, gusts, Beaufort – as a compass or a windsock |
 | Measurements | [`visibility`](docs/elements.md#visibility) | Visibility | Distance scale with landmarks – or a landscape that fades into haze |
-| Measurements | [`precipitation`](docs/elements.md#precipitation) | Precipitation | Rain gauge, probability, hourly bars |
-| Measurements | [`uv`](docs/elements.md#uv--uv-index) | UV index | Value, scale, protection hint |
-| Measurements | [`solar`](docs/elements.md#solar--solar-radiation) | Solar radiation | W/m², curve of the day, day total |
-| Measurements | [`pollen`](docs/elements.md#pollen) | Pollen | Load per plant |
-| Measurements | [`report`](docs/elements.md#report--weather-report) | Weather report | Text report (DWD or generated) |
-| Measurements | [`value`](docs/elements.md#value--single-value) | Single value | One number with icon |
-| Sun & moon | [`sun`](docs/elements.md#sun--sun-position-3d) | Sun position 3D | Sky dome with sun / moon path and weather effects |
-| Sun & moon | [`sun_times`](docs/elements.md#sun_times--sunrise--sunset) | Sunrise & sunset | Sun arc, day length, remaining daylight |
-| Sun & moon | [`moon`](docs/elements.md#moon) | Moon | Phase, illumination, moonrise / moonset |
+| Measurements | [`precipitation`](docs/elements.md#precipitation) | Precipitation | Rain gauge, probability, hourly bars – or a **rain timeline** with falling drops |
+| Measurements | [`uv`](docs/elements.md#uv--uv-index) | UV index | Value, scale, protection hint – or a **sun with twelve rays** |
+| Measurements | [`solar`](docs/elements.md#solar--solar-radiation) | Solar radiation | W/m², curve of the day, day total – or a **solar panel** that fills up |
+| Measurements | [`pollen`](docs/elements.md#pollen) | Pollen | Load per plant – as a list or **rings** |
+| Measurements | [`report`](docs/elements.md#report--weather-report) | Weather report | Text report (DWD or generated) – with day buttons or **day cards** |
+| Measurements | [`value`](docs/elements.md#value--single-value) | Single value | One number with icon – or the icon in a **ring** with scale |
+| Sun & moon | [`sun`](docs/elements.md#sun--sun-position-3d) | Sun position 3D | Sky dome with sun / moon path and weather effects – or the sun over the **horizon** |
+| Sun & moon | [`sun_times`](docs/elements.md#sun_times--sunrise--sunset) | Sunrise & sunset | Sun arc, day length, remaining daylight – or a **24-hour clock** |
+| Sun & moon | [`moon`](docs/elements.md#moon) | Moon | Phase, illumination, moonrise / moonset – or the **moon week** |
 | Forecast | [`forecast_daily`](docs/elements.md#forecast_daily--daily-forecast) | Daily forecast | List or columns with curves, rain, wind – **swipe** up to 16 days |
 | Forecast | [`forecast_hourly`](docs/elements.md#forecast_hourly--hourly-forecast) | Hourly forecast | Hours as row or chart – **swipe** up to 48 h |
-| Forecast | [`chart`](docs/elements.md#chart--temperature--humidity-trend) | Temperature & humidity trend | Line chart with rain bars – **swipe** |
-| Forecast | [`radar`](docs/elements.md#radar--rain-radar) | Rain radar | Animated radar loop on a map |
-| Other | [`sensor`](docs/elements.md#sensor--any-entity) | Any entity | Tile for any HA entity |
+| Forecast | [`chart`](docs/elements.md#chart--temperature--humidity-trend) | Temperature & humidity trend | Line chart or **pillars** with rain – **swipe** |
+| Forecast | [`radar`](docs/elements.md#radar--rain-radar) | Rain radar | Animated radar loop on a map – or as a round **radar screen** with distance rings |
+| Other | [`sensor`](docs/elements.md#sensor--any-entity) | Any entity | Tile for any HA entity – as a row or **button** with switch |
 | Other | [`image`](docs/elements.md#image--image--iframe) | Image / iFrame | Picture or web page, with presets (Windy, WetterOnline, …) |
 | Other | [`card`](docs/elements.md#card--any-lovelace-card) | Any Lovelace card | Embeds another card |
 
-Options that every element understands: `id`, `type`, `x`, `y`, `w`, `h` (grid position in cells), `show_title`, `title`, `style` (`tile` / `outline` / `flat` / `accent` / `none`), `color` (accent color), `radius` (corner radius in px) and `tap_action` (any Home Assistant action).
+Options that every element understands: `id`, `type`, `x`, `y`, `w`, `h` (grid position in cells), `show_title`, `title`, `style` (`tile` / `outline` / `flat` / `accent` / `none`), `color` (accent color), `radius` (corner radius in px) and the actions `tap_action`, `double_tap_action`, `hold_action` and `action_entity` (see [Interactions](#interactions)).
+
+### Interactions
+
+Every element can have its own actions, like the cards of Home Assistant: on **tap**, **double tap** and **hold**. In the designer select an element and open the box *Interactions* at the end of the right pane. It uses the action editor of Home Assistant – open the details, switch, navigate to another dashboard, open a URL, run an action (e.g. a script or a scene) or start Assist. Optionally choose an **entity for the actions**, if it should not be the entity of the element.
+
+```yaml
+- type: temperature
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace/garden
+  double_tap_action:
+    action: perform-action
+    perform_action: script.turn_on
+    target:
+      entity_id: script.watering
+  hold_action:
+    action: toggle
+  action_entity: light.terrace   # used by toggle and more-info
+```
+
+Without own actions everything stays as before: a tap opens the details of the element. In *3D weather* and *Weather buddy* every value opens its own details, as long as neither `tap_action` nor `action_entity` is set. For *Image / iFrame* and *HA card* the embedded content no longer reacts to taps itself as soon as an action is set up.
 
 ### Swipe
 
@@ -296,13 +352,15 @@ The card is fully configurable via the visual editor and the layout designer. Yo
 | `card_style` | `string` | | `transparent` removes the card background (e.g. inside other cards) |
 | `font_scale` | `number` | `1` | Scales all fonts (0.8 – 1.3) |
 | `element_radius` | `number` | theme | Corner radius of all elements in px (an element's own `radius` wins) |
+| `tile_glow` | `boolean` | `true` | Soft glow in the color of the value behind the measurement tiles (temperature, humidity, wind, …). `false` = plain tiles as before |
 | `animations` | `boolean` | `true` | Animated icons and effects |
 | `respect_reduced_motion` | `boolean` | `true` | Turn animations off automatically if the device has *reduce motion* enabled |
 | `mobile_layout` | `boolean` | `true` | Cards with more than 6 columns (e.g. a full dashboard page) are rearranged into **at most two columns** on phones: wide elements use the full width, small ones stand in pairs, in the order of the grid. `false` = keep the grid |
 | `mobile_breakpoint` | `number` | `600` | Card width in px below which the phone layout is used |
 | `design_width` | `number` | | Preview width chosen in the designer (360 – 1600 px). Saved automatically; the designer opens with it again |
 | `keep_proportions` | `boolean` | `true` | If the card is wider than `design_width` (e.g. *Full width* on a large screen), it grows proportionally – rows, gaps and text scale with it – so it looks like in the designer instead of being stretched. `false` = stretch only the width (old behaviour) |
-| `show_attribution` | `boolean` | `true` | Show the online data source at the bottom of the card |
+| `show_attribution` | `boolean` / `all` | `true` | Data sources at the bottom of the card: `true` = online services only, `all` = all sources, `false` = off. A tap on the line shows where every value comes from |
+| `show_sources` | `boolean` | `false` | Small icon in every tile that shows the kind of source (own sensor, weather entity, online service). A tap opens the sources of the element |
 | `elements` | `list` | | The elements of the layout (see above) |
 
 ### Simple example
@@ -477,7 +535,10 @@ The sources are in `src/`, `build.js` bundles them into `dist/flexible-weather-c
 | `src/translations/*.json` | All texts, one file per language (see [Translations](#translations)) |
 | `src/fwc-core.js` | Language handling, formatting, units, astronomy, online data, data model, grid logic |
 | `src/fwc-earth.js` | The 3D earth (WebGL globe, satellite pictures, radar mosaic, turning) |
+| `src/fwc-views.js` | The second displays of the elements (since v2.7) with their styles |
 | `src/fwc-elements.js` | Animated icons, 3D dome and all elements with their styles |
+| `src/fwc-sources.js` | Finds out where the values of an element come from, list of the data sources |
+| `src/fwc-templates.js` | The template library of the designer |
 | `src/flexible-weather-card.js` | The card |
 | `src/flexible-weather-card-editor.js` | The card editor |
 | `src/flexible-weather-card-designer.js` | The layout designer (popup) |

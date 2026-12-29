@@ -2,6 +2,82 @@
 
 [English version](../CHANGELOG.md)
 
+## v2.7
+
+### Neue Ansichten
+Fast jedes Element hat jetzt eine **zweite Ansicht**. Im Designer wählt man sie über zwei Knöpfe (*Darstellung*), in YAML mit `view`. Überall bleibt die bisherige Ansicht der Standard, bestehende Karten behalten also ihre Ansichten.
+
+- *Titel & Datum*: **Uhr** (`view: clock`) – große Uhrzeit, daneben Titel und Datum, darunter eine Tageslinie mit hervorgehobenem Tageslicht.
+- *Temperatur*: **Ring** (`view: ring`) – Farbskala von −20 bis 40 °C im Ring von Luftfeuchte und Luftdruck, der Bereich von heute hervorgehoben, mit einer Einstufung von *Frostig* bis *Heiß*. Neue Optionen `show_label` und `show_minmax` für den Ring.
+- *Min / Max heute*: **Tageskurve** (`view: curve`) – der Temperaturverlauf statt des Balkens, mit der aktuellen Temperatur auf der Kurve.
+- *Niederschlag*: **Regenverlauf** (`view: rainline`) – *Regen ab 18:00*, *Regen bis 15:00* oder *Kein Regen in den nächsten 12 Std.*, darunter der Regen der nächsten Stunden als Wasserlinie; wo es regnet (oder schneit), fallen Tropfen (oder Flocken). Schalter *Animation* (`animated`).
+- *UV-Index*: **Sonnenstrahlen** (`view: rays`) – eine Sonne mit zwölf Strahlen, einer je UV-Stufe, der Höchstwert von heute ist angedeutet.
+- *Solarstrahlung*: **Solarmodul** (`view: panel`) – die Zellen füllen sich mit der Strahlung, darunter der Tag in Stundenbalken. Schalter *Animation* (`animated`).
+- *Pollenflug*: **Ringe** (`view: rings`) – jede Pollenart als Symbol in einem Ring mit vier Abschnitten, ein Punkt für morgen.
+- *Messwert*: **Ring** (`view: ring`) – das Symbol in einem kleinen Ring, der zeigt, wo der Wert auf seiner Skala liegt; auch für mehrere Werte in einer Kachel.
+- *Sonnenstand 3D*: **Horizont** (`view: horizon`) – Sonnenhöhe über 24 Stunden mit Nacht, Dämmerung und Tageslicht, Auf- und Untergang, Höchststand und der Bahn des Mondes.
+- *Sonnenauf- & -untergang*: **Tagesuhr** (`view: dial`) – Zifferblatt mit Tag, Dämmerung und Nacht, die Sonne (oder der Mond) wandert mit der Uhrzeit.
+- *Mond*: **Mondwoche** (`view: week`) – heute groß in der Mitte, drei Tage davor und danach, dazu die Stelle im Mondzyklus.
+- *Temp.- & Luftfeuchteverlauf*: **Säulen** (`view: pillars`) – eine Säule je Stunde in ihrer Temperaturfarbe, bei Tagen vom Tiefst- bis zum Höchstwert.
+- *Wetterwarnungen*: **Karten** (`view: cards`) – großes Symbol, vier Felder für die Warnstufe und ein Balken für die verstrichene Zeit.
+- *Wetterbericht*: **Karten** (`view: cards`) – Tageskarten mit Wettersymbol, Höchst- und Tiefstwert statt einfacher Knöpfe.
+- *Regenradar*: **Radarschirm** (`view: scope`) – rund, mit beschrifteten Entfernungsringen (km oder mi), Himmelsrichtungen und umlaufendem Strahl.
+- *Entität*: **Taste** (`view: button`) – leuchtet, solange die Entität an ist, mit kleinem Schieber für schaltbare Entitäten.
+
+### Sichtweite in Farbe
+- Neuer Schalter **Farbige Darstellung** (`colorful: true`) beim Element *Sichtweite*: Entfernungsskala und Landschaft bekommen Himmel, Sonne, Wolken, Wiese, Hügel und Wahrzeichen in natürlichen Farben. Der Himmel folgt der Sichtweite (warmes Licht bei Nebel, kräftiges Blau bei klarer Luft), nachts mit Mond und beleuchteten Fenstern; größere Kacheln sagen, wie weit man sieht (*Sicht bis zu den Hügeln*). Standardmäßig aus – **bestehende Karten behalten ihre bisherige Anzeige**. Die neuen Vorlagen nutzen ihn eingeschaltet.
+
+### Interaktionen
+- Jedes Element kann eigene Aktionen für **Klick**, **Doppelklick** und **langen Klick** haben (`tap_action`, `double_tap_action`, `hold_action`) – mit dem Aktions-Editor von Home Assistant, in der neuen aufklappbaren Box *Interaktionen* am Ende der Eigenschaften. Bisher ging nur `tap_action`, und nur per YAML.
+- **Entität für die Aktionen** (`action_entity`): Verknüpfe eine beliebige Entität mit einem Element, z. B. ein Licht mit der Temperatur. Das klappt auch bei Elementen ohne eigene Entität.
+- Ohne eigene Aktionen ändert sich nichts: Ein Klick öffnet weiterhin die Details des Elements.
+
+### Designer
+- **Duplizieren** und **Löschen** sitzen jetzt oben rechts in den Eigenschaften und bleiben beim Scrollen sichtbar – bisher standen sie ganz unten.
+
+### Datenquellen auf einen Blick ([#4](https://github.com/jayjojayson/flexible-weather-card/issues/4))
+- **Klick öffnet die Quelle:** Kommt der wichtigste Wert eines Elements von einem Online-Dienst, öffnet ein Klick das neue Fenster *Datenquellen* mit einem Link zum Dienst – bisher passierte nichts, oder die Wetter-Entität öffnete sich. Elemente mit eigenem Sensor öffnen weiterhin dessen Details.
+- Die **Zeile unten in der Karte** (`show_attribution`) kennt jetzt *Aus*, *Nur online* (Standard) und *Alle*. Ein Klick listet alle Quellen der Karte auf, mit den Werten, die sie liefern, dem Stand der Daten und einem Link zur Entität bzw. zur Webseite. Auch online geladene Pollendaten werden dort jetzt genannt.
+- **Quellen-Symbol in den Kacheln** (`show_sources: true`): kleine Symbole für eigenen Sensor, Wetter-Entität und Online-Dienst; ein Klick öffnet die Quellen des Elements. Standardmäßig aus.
+- **Layout-Designer:** Der rechte Bereich listet jede Quelle des gewählten Elements mit ihren Werten und einem Link auf, statt nur eine Quelle zu nennen.
+- Die Einstellungen stehen im Karten-Editor direkt unter den Datenquellen und in den Karten-Einstellungen des Designers.
+
+### Aufgefrischte Standardansichten
+Die bekannten Ansichten bekommen mehr Farbe und Inhalt. Anordnung, Größen und Optionen bestehender Karten bleiben gleich.
+
+- **Zarter Schein** in der Farbe des Werts hinter den Messwert-Kacheln. Abschaltbar in den Karten-Einstellungen des Designers (*Zarter Farbschein in den Kacheln*, `tile_glow: false`).
+- *Temperatur*: Höchst- und Tiefstwert von heute unter der gefühlten Temperatur (`show_minmax`).
+- *Luftfeuchte*: Farbverlauf entlang des Rings. *Luftdruck*: Der aktuelle Bereich hebt sich ab.
+- *Windkompass*: Sektor, aus dem der Wind kommt; Böen und Windstärke in den Ecken, wenn neben dem Kompass kein Platz ist.
+- *Niederschlag*: abgerundete Balken mit dem Spitzenwert. *UV-Index*: Höchstwert von heute auf der Skala markiert, größere Kacheln mit Zahlen. *Solarstrahlung*: Balken mit dem Anteil am Höchstwert in flachen Kacheln.
+- *Stundenvorhersage*: Temperatur als Farbband, die aktuelle Stunde hervorgehoben. *Wetterbericht*: Wettersymbol neben der Schlagzeile. *Pollenflug*, *Sonnenauf- & -untergang* und *Mond*: feinere Farben, Sterne um den Mond.
+
+### Vorlagenbibliothek
+- **66 Vorlagen** statt 6: 23 kleine, 20 mittlere und 12 große Karten sowie 11 Dashboards, sortiert nach Größe und nach Thema filterbar (Aktuell, Vorhersage, Messwerte, Regen, Wind, Sonne & Mond, Garten & Energie, 3D).
+- Live-Vorschau in echten Proportionen mit den eigenen Daten; sie entsteht erst, wenn sie beim Blättern in Sicht kommt.
+- Eine Vorlage bringt jetzt ihre eigenen Spalten und ihr Aussehen mit. *Rückgängig* stellt das vorherige Layout wieder her.
+
+### Fehlerbehebungen
+- *Sichtweite*, Landschaft: Bei eingeschalteter Animation wurde der Dunst immer fast in voller Stärke gezeichnet – das Bild wirkte selbst bei sehr guter Sicht grau.
+- *3D Wetter*: Das Windrad drehte sich auch bei 0 km/h weiter. Bei Windstille steht der Rotor jetzt still, die Windrichtung zeigt das Windrad weiter an. Das gilt auch für die 3D-Insel im *Sonnenstand 3D*.
+- Designer: `Entf` konnte das ausgewählte Element löschen, wenn eine Liste oder ein Knopf in einem Home-Assistant-Feld den Fokus hatte.
+- *Luftfeuchte*, Säulenansicht: Die Skalenzahl „100“ war abgeschnitten.
+- *Tagesvorhersage* in der Darstellung *Automatisch*: Die Zeilen waren oben zusammengedrängt, die halbe Kachel blieb leer.
+- Vorhersage: Ließ sich eine Vorhersage nicht abonnieren, wartete die Card endlos darauf. Jetzt weicht sie auf Open-Meteo aus (wenn der Online-Abruf an ist). Verspätete Antworten der vorherigen Wetter-Entität werden nach einem Wechsel ignoriert.
+- *Messwert* mit mehreren Werten in einer nur eine Zeile hohen Kachel: Alle Werte stehen jetzt nebeneinander – vorher wurden weitere Zeilen abgeschnitten.
+- *Messwert*: Die Solarstrahlung hat jetzt ein eigenes Symbol statt des Info-Symbols.
+- *Temp.- & Luftfeuchteverlauf*: In flachen Kacheln mit Überschrift war der oberste Wert abgeschnitten.
+- *Regenradar*: Im 12-Stunden-Format brach die Uhrzeit in eine zweite Zeile um.
+- Sonne im hohen Norden: Geht die Sonne im Sommer erst nach Mitternacht unter, wurde die Tageslänge falsch berechnet.
+- *Luftdruck*: Das Wort *Normal* lässt sich jetzt übersetzen.
+
+### Intern
+- Neue Quelldatei `src/fwc-views.js` mit den neuen Ansichten. Ungenutzter Code entfernt (eine Symboltabelle, ungenutzte Exporte und Variablen); die Codeprüfung meldet keine Warnungen mehr.
+- Übersetzungen: 224 neue Texte auf Englisch, Deutsch und Französisch; drei gleiche Beschriftungen (`gauge_view`, `wind_view`, `vis_view`) zu `view` zusammengefasst.
+
+### Dokumentation
+- Online-Doku, Elementreferenz und READMEs beschreiben alle neuen Ansichten, mit Screenshots auf Englisch und Deutsch (hell und dunkel).
+
 ## v2.6
 
 ### Elemente

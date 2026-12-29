@@ -16,6 +16,14 @@ const FWC_F_I18N = fwcSection('fields');
 (() => {
   const clone = (o) => JSON.parse(JSON.stringify(o || {}));
   const L = FWC_LAYOUT;
+  // Card-Konfiguration ohne Raster- und Kachel-Einstellungen (die bringt die Vorlage mit)
+  const withoutLook = (cfg) => {
+    const c = { ...cfg };
+    ['row_height', 'gap', 'padding', 'design_width', 'tile_style', 'card_style'].forEach((k) => { delete c[k]; });
+    return c;
+  };
+  // Zeilen einer Vorlage
+  const rowsOf = n => Math.max(...FWC_TEMPLATES[n].els.map(e => e[2] + e[4]));
   const WIDTHS = { s: 360, m: 480, l: 640, xl: 900, xxl: 1280, x3: 1600 };
   const WIDTH_ICONS = { s: 'mdi:cellphone', m: 'mdi:tablet', l: 'mdi:monitor', xl: 'mdi:monitor-screenshot', xxl: 'mdi:monitor-dashboard', x3: 'mdi:television' };
   const ZOOMS = [0.25, 0.33, 0.5, 0.6, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5];
@@ -24,9 +32,8 @@ const FWC_F_I18N = fwcSection('fields');
     if (!n) return null;
     return Object.keys(WIDTHS).reduce((a, b) => (Math.abs(WIDTHS[b] - n) < Math.abs(WIDTHS[a] - n) ? b : a), 'm');
   };
-  const PRIMARY = {
-    current: 'temperature', weather3d: 'temperature', weatherman: 'temperature', earth: 'temperature', temperature: null, humidity: 'humidity', pressure: 'pressure', wind: 'wind_speed', visibility: 'visibility', uv: 'uv_index',
-  };
+  // Interaktionen wie bei HA-Karten
+  const ACTIONS = ['tap_action', 'double_tap_action', 'hold_action'];
 
   class FlexibleWeatherCardDesigner extends LitElement {
     static get properties() {
@@ -45,7 +52,10 @@ const FWC_F_I18N = fwcSection('fields');
         _canvasW: { state: true },
         _search: { state: true },
         _tpl: { state: true },
+        _tplSize: { state: true },
+        _tplTag: { state: true },
         _yamlError: { state: true },
+        _actOpen: { state: true },
       };
     }
 
@@ -57,11 +67,15 @@ const FWC_F_I18N = fwcSection('fields');
       this._preview = null;
       this._width = 'm';
       this._zoom = 'fit';
-      try { const z = localStorage.getItem('fwc-designer-zoom'); if (z) this._zoom = z === 'fit' ? 'fit' : Number(z) || 'fit'; } catch (e) { /* kein Speicher */ }
+      try { const z = localStorage.getItem('fwc-designer-zoom'); if (z) this._zoom = z === 'fit' ? 'fit' : Number(z) || 'fit'; } catch { /* kein Speicher */ }
       this._canvasW = 0;
       this._onWheel = this._onWheel.bind(this);
       this._search = '';
-      this._tpl = 'standard';
+      this._tpl = '';
+      this._tplSize = 'all';
+      this._tplTag = 'all';
+      this._tplLive = new Set(); // Vorlagen mit fertiger Vorschau
+      this._tplCfg = new Map();
       this._onWinMove = this._onWinMove.bind(this);
       this._onWinUp = this._onWinUp.bind(this);
     }
@@ -98,6 +112,8 @@ const FWC_F_I18N = fwcSection('fields');
         else if (c.columns > 6) this._width = 'xl';
         this._step = c.elements.length ? 'edit' : 'templates';
       }
+      // Interaktionen: für jedes neu gewählte Element zuerst zugeklappt
+      if (this._actOpen && this._actOpen !== this._sel) this._actOpen = null;
       if (this.hass && this.hass.themes && this.hass.themes.darkMode === false) this.setAttribute('data-light', '');
       else this.removeAttribute('data-light');
     }
@@ -105,12 +121,13 @@ const FWC_F_I18N = fwcSection('fields');
     firstUpdated() {
       const dlg = this.renderRoot.querySelector('dialog');
       if (dlg && typeof dlg.showModal === 'function') {
-        try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+        try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); }
       } else if (dlg) dlg.setAttribute('open', '');
       if (window.innerWidth < 560 && !(this._cfg && this._cfg.design_width)) this._width = 's';
     }
 
     updated() {
+      if (this._step === 'templates') this._tplObserve();
       // Breite der Arbeitsfläche messen (für „Einpassen“) und Strg + Mausrad zum Zoomen
       const cv = this.renderRoot.querySelector('.canvas');
       if (cv && cv !== this._cvEl) {
@@ -135,6 +152,8 @@ const FWC_F_I18N = fwcSection('fields');
     disconnectedCallback() {
       super.disconnectedCallback();
       if (this._cvRo) { this._cvRo.disconnect(); this._cvRo = null; }
+      if (this._tplIo) { this._tplIo.disconnect(); this._tplIo = null; }
+      if (this._tplRo) { this._tplRo.disconnect(); this._tplRo = null; this._tplBox = null; }
       if (this._cvEl) { this._cvEl.removeEventListener('wheel', this._onWheel); this._cvEl = null; }
       window.removeEventListener('pointermove', this._onWinMove);
       window.removeEventListener('pointerup', this._onWinUp);
@@ -207,7 +226,7 @@ const FWC_F_I18N = fwcSection('fields');
     get _zoomVal() { return this._zoom === 'fit' ? this._fitZoom : FWC_U.clamp(Number(this._zoom) || 1, 0.25, 1.5); }
     _setZoom(z) {
       this._zoom = z;
-      try { localStorage.setItem('fwc-designer-zoom', String(z)); } catch (e) { /* kein Speicher */ }
+      try { localStorage.setItem('fwc-designer-zoom', String(z)); } catch { /* kein Speicher */ }
     }
     _stepZoom(dir) {
       const cur = this._zoomVal;
@@ -265,18 +284,12 @@ const FWC_F_I18N = fwcSection('fields');
     }
 
     _applyTemplate(name) {
-      const els = name === 'empty' ? [] : fwcTemplate(name);
-      const own = FWC_TEMPLATE_COLS[name];
-      if (own) {
-        // Vorlage mit eigener Spaltenzahl (z. B. Dashboard-Seite): Raster und Vorschaubreite passend setzen
-        const extra = FWC_TEMPLATE_CFG[name] || {};
-        this._commit({ ...this._cfg, ...extra, columns: own, elements: L.compact(els.map(e => L.normalize(e, own)), own) });
-        if (extra.design_width) this._width = widthKey(extra.design_width) || this._width;
-        else if (own > 6 && WIDTHS[this._width] < 900) this._setWidth('xl');
-      } else {
-        const cols = this._cols;
-        const scaled = cols === 6 ? els : els.map(e => ({ ...e, x: Math.round(e.x * cols / 6), w: Math.max(1, Math.round(e.w * cols / 6)) }));
-        this._setElements(L.compact(scaled.map(e => L.normalize(e, cols)), cols));
+      if (name === 'empty') this._setElements([]);
+      else {
+        // Raster und Aussehen kommen aus der Vorlage, Werte einer vorherigen Vorlage werden zurückgesetzt
+        const own = fwcTemplateCfg(name);
+        this._commit({ ...withoutLook(this._cfg), ...own, elements: L.compact(fwcTemplate(name).map(e => L.normalize(e, own.columns)), own.columns) });
+        this._width = own.design_width ? widthKey(own.design_width) || this._width : own.columns <= 3 ? 's' : window.innerWidth < 560 ? 's' : 'm';
       }
       this._sel = null;
       this._step = 'edit';
@@ -472,7 +485,9 @@ const FWC_F_I18N = fwcSection('fields');
     /* --- Tastatur --------------------------------------------------------------------------- */
     _onKey(ev) {
       const t = ev.composedPath()[0] || {};
-      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable || (t.closest && t.closest('ha-selector, ha-yaml-editor, ha-code-editor'));
+      // Auch Listen und Knöpfe innerhalb der HA-Felder (eigenes Shadow DOM) zählen als Eingabe – sonst würde Entf das Element löschen
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable
+        || ev.composedPath().some(n => ['HA-SELECTOR', 'HA-YAML-EDITOR', 'HA-CODE-EDITOR'].includes(n.tagName));
       if (typing) { ev.stopPropagation(); return; }
       const mod = ev.ctrlKey || ev.metaKey;
       const el = this._sel && this._el(this._sel);
@@ -595,7 +610,7 @@ const FWC_F_I18N = fwcSection('fields');
               if (v && typeof v === 'object' && v.type) set(v);
             }}></ha-yaml-editor>`
             : html`<textarea rows="8" .value=${val ? JSON.stringify(val, null, 2) : ''} @change=${(e) => {
-              try { const v = JSON.parse(e.target.value); this._yamlError = false; set(v); } catch (er) { this._yamlError = true; }
+              try { const v = JSON.parse(e.target.value); this._yamlError = false; set(v); } catch { this._yamlError = true; }
             }}></textarea>`}
             <em class="hint">${this._yamlError ? this._d('invalid_yaml') : this._d('yaml_hint')}</em></div>`;
         }
@@ -628,9 +643,19 @@ const FWC_F_I18N = fwcSection('fields');
             <button class="btn small ${c.element_radius === undefined ? 'on' : ''}" @click=${() => this._patchCfg({ element_radius: undefined })}>${this._d('auto')}</button></div></div>
           <div class="field"><span>${this._d('font_scale')} <em>${Math.round((c.font_scale || 1) * 100)} %</em></span>
             <input type="range" min="0.8" max="1.3" step="0.05" .value=${String(c.font_scale || 1)} @change=${e => this._patchCfg({ font_scale: Number(e.target.value) === 1 ? undefined : Number(e.target.value) })}></div>
+          ${this._toggle(this._d('tile_glow'), c.tile_glow !== false, v => this._patchCfg({ tile_glow: v ? undefined : false }))}
           ${this._toggle(this._d('animations'), c.animations !== false, v => this._patchCfg({ animations: v ? undefined : false }))}
           ${this._toggle(this._d('keep_proportions'), c.keep_proportions !== false, v => this._patchCfg({ keep_proportions: v ? undefined : false }))}
           <div class="note">${this._d('keep_proportions_d', { w: WIDTHS[this._width] })}</div>
+        </div>
+        <div class="sub-box">
+          <div class="sub-title"><ha-icon icon="mdi:database-outline"></ha-icon>${this._t('src.title')}</div>
+          <div class="field"><span>${this._t('src.line')}</span>
+            ${this._seg(FWC_SOURCES.lineOptions(this._t), FWC_SOURCES.lineValue(c), v => this._patchCfg({ show_attribution: FWC_SOURCES.lineConfig(v) }), true)}</div>
+          ${this._toggle(this._t('src.badge'), c.show_sources === true, v => this._patchCfg({ show_sources: v || undefined }))}
+          <div class="note">${this._t('src.badge_d')}</div>
+          ${FWC_SOURCES.legend(this._t)}
+          <div class="note src-tip">${this._t('src.hint')}</div>
         </div>
         <div class="sub-box">
           <div class="sub-title"><ha-icon icon="mdi:layers-outline"></ha-icon>${this._d('layers')}</div>
@@ -659,25 +684,13 @@ const FWC_F_I18N = fwcSection('fields');
         </div></div>`;
     }
 
+    // Datenquellen des Elements: je Quelle eine Zeile mit den Werten, die sie liefert, und einem Link dorthin
     _sourceInfo(el) {
       const card = this._card();
-      const m = card && card._model;
-      if (!m) return '';
-      let field = PRIMARY[el.type];
-      if (el.type === 'value') field = el.metric || 'humidity';
-      if (el.type === 'temperature') field = el.metric || 'temperature';
-      let src = null;
-      if (field) {
-        if (el.entity && this.hass.states[el.entity]) src = 'sensor';
-        else src = m.cur[field] ? m.cur[field].src : 'none';
-      } else if (['forecast_daily', 'forecast_hourly', 'chart', 'minmax', 'precipitation'].includes(el.type)) {
-        src = m.usedOnline && (!m.weather || (el.type === 'forecast_hourly' && !m.hourly.length)) ? 'online' : (m.weather ? 'weather' : (m.online ? 'online' : 'none'));
-      } else if (['sun', 'sun_times'].includes(el.type)) src = m.sun ? (m.sun.src === 'sun' ? 'sun' : 'calc') : 'none';
-      else if (el.type === 'moon') src = m.moon && m.moon.e ? 'sensor' : 'calc';
-      else if (el.type === 'warnings') src = m.warnSource === 'ha' ? 'sensor' : (m.warnSource === 'online' ? 'online' : 'none');
-      if (!src) return '';
-      const icon = { weather: 'mdi:weather-partly-cloudy', sensor: 'mdi:home-thermometer-outline', online: 'mdi:cloud-download-outline', forecast: 'mdi:calendar-clock', calc: 'mdi:calculator-variant-outline', sun: 'mdi:white-balance-sunny', none: 'mdi:help-circle-outline' }[src];
-      return html`<div class="src src-${src}"><ha-icon .icon=${icon}></ha-icon><span>${this._d('source')}: <b>${this._d(`src_${src}`)}</b></span></div>`;
+      if (!card || !card._model) return '';
+      const groups = FWC_SOURCES.group(FWC_SOURCES.list(el, card._model, this.hass, this._t));
+      if (!groups.length) return '';
+      return html`<div class="sub-box src-box"><div class="sub-title"><ha-icon icon="mdi:database-outline"></ha-icon>${this._t('src.title')}</div>${FWC_SOURCES.view(groups, { t: this._t, f: fwcFormatters(this.hass, this._lang) })}</div>`;
     }
 
     _renderElProps(el) {
@@ -721,10 +734,46 @@ const FWC_F_I18N = fwcSection('fields');
               <button class="btn small ${el.color ? '' : 'on'}" @click=${() => this._patchEl(el.id, { color: undefined })}>${this._d('auto')}</button>
             </div></div>
         </div>
-        <div class="btn-row">
-          <button class="btn" @click=${() => this._duplicate(el.id)}><ha-icon icon="mdi:content-copy"></ha-icon>${this._d('duplicate')}</button>
-          <button class="btn danger" @click=${() => this._delete(el.id)}><ha-icon icon="mdi:delete-outline"></ha-icon>${this._d('delete')}</button>
-        </div>`;
+        ${this._renderActions(el, def)}`;
+    }
+
+    // Interaktionen: Klick, Doppelklick und langer Klick mit dem Aktions-Editor von Home Assistant
+    _renderActions(el, def) {
+      const open = this._actOpen === el.id;
+      const used = ACTIONS.filter(k => el[k]).length + (el.action_entity ? 1 : 0);
+      const toggle = () => {
+        this._actOpen = open ? null : el.id;
+        if (!open) this.updateComplete.then(() => { const b = this.renderRoot.querySelector('.fold.open'); if (b) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      };
+      return html`<div class="sub-box fold ${open ? 'open' : ''}">
+        <button class="sub-title" aria-expanded=${open ? 'true' : 'false'} @click=${toggle}>
+          <ha-icon icon="mdi:gesture-tap"></ha-icon><span>${this._d('interactions')}</span>${used ? html`<b title=${this._d('act_used', { n: used })}>${used}</b>` : ''}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>
+        </button>
+        ${open ? this._renderActionFields(el, def) : ''}
+      </div>`;
+    }
+
+    _renderActionFields(el, def) {
+      const card = this._card();
+      const own = def.entity && card && card._model ? def.entity(el, card._model) : null;
+      const eid = el.action_entity || own || undefined;
+      const std = card ? card._tapMode({ ...el, tap_action: undefined }, def) : 'more-info';
+      const set = (key, v) => {
+        const val = v && typeof v === 'object' && v.action ? v : undefined;
+        // Tippen in einem Textfeld (z. B. URL) ergibt nur einen Schritt für „Rückgängig“
+        const k = `${el.id}|${key}|${val ? val.action : ''}`, now = Date.now();
+        const more = this._actKey === k && now - this._actAt < 2000;
+        this._actKey = k; this._actAt = now;
+        this._patchEl(el.id, { [key]: val }, !more);
+      };
+      return html`
+        <p class="note">${this._d('act_hint')}</p>
+        ${this._entityField(this._d('action_entity'), el.action_entity, v => this._patchEl(el.id, { action_entity: v || undefined }))}
+        ${own && !el.action_entity ? html`<p class="note">${this._d('act_own', { e: own })}</p>` : ''}
+        ${ACTIONS.map(key => html`<div class="field"><span>${this._d(key)}</span>
+          <ha-selector .hass=${this.hass} .selector=${{ ui_action: { default_action: key !== 'tap_action' || (std !== 'toggle' && !eid) ? 'none' : std } }} .value=${el[key]}
+            .context=${{ entity_id: eid }} .required=${false} @value-changed=${(e) => { e.stopPropagation(); set(key, e.detail.value); }}></ha-selector></div>`)}
+        ${def.embed ? html`<p class="note">${this._d('act_embed')}</p>` : ''}`;
     }
 
     /* --- Rendern: Palette, Vorlagen, Arbeitsfläche ------------------------------------------ */
@@ -745,19 +794,76 @@ const FWC_F_I18N = fwcSection('fields');
         })}`;
     }
 
+    /* --- Vorlagen ---------------------------------------------------------------------------- */
+    // Vorschauen erst erzeugen, wenn sie in Sicht kommen (die Bibliothek enthält über 50 Karten), und auf die Breite der Kachel verkleinern
+    _tplObserve() {
+      const box = this.renderRoot.querySelector('.tpl-scroll');
+      if (!box) return;
+      if (!this._tplIo && typeof IntersectionObserver !== 'undefined') {
+        this._tplIo = new IntersectionObserver((es) => {
+          const seen = es.filter(e => e.isIntersecting);
+          seen.forEach((e) => { this._tplLive.add(e.target.dataset.tpl); this._tplIo.unobserve(e.target); });
+          if (seen.length) this.requestUpdate();
+        }, { rootMargin: '250px' });
+      }
+      if (box !== this._tplBox) {
+        this._tplBox = box;
+        if (this._tplRo) this._tplRo.disconnect();
+        if (typeof ResizeObserver !== 'undefined') { this._tplRo = new ResizeObserver(() => this._tplFit()); this._tplRo.observe(box); }
+      }
+      box.querySelectorAll('.tpl-prev').forEach((el) => {
+        if (this._tplLive.has(el.dataset.tpl)) return;
+        if (this._tplIo) this._tplIo.observe(el); else { this._tplLive.add(el.dataset.tpl); this.requestUpdate(); }
+      });
+      this._tplFit();
+    }
+
+    _tplFit() {
+      this.renderRoot.querySelectorAll('.tpl-zoom').forEach((el) => {
+        const w = el.parentElement.clientWidth, z = String(Math.min(1, w / Number(el.dataset.w)).toFixed(4));
+        if (w && el.style.zoom !== z) el.style.zoom = z;
+      });
+    }
+
+    _renderTplPreview(n) {
+      const t = FWC_TEMPLATES[n];
+      const own = fwcTemplateCfg(n);
+      const rows = rowsOf(n);
+      const width = t.width || 460, rh = own.row_height || FWC_DEFAULTS.row_height, gap = own.gap || FWC_DEFAULTS.gap;
+      const height = rows * (rh + gap) + FWC_DEFAULTS.padding * 2;
+      if (!this._tplLive.has(n)) {
+        // Platzhalter mit der Anordnung der Elemente in derselben Größe
+        return html`<div class="tpl-ph" style="aspect-ratio:${width}/${height};grid-template-columns:repeat(${own.columns},1fr);grid-template-rows:repeat(${rows},1fr)">${t.els.map(([, x, y, w, h]) => html`<i style="grid-area:${y + 1}/${x + 1}/span ${h}/span ${w}"></i>`)}</div>`;
+      }
+      if (!this._tplCfg.has(n)) this._tplCfg.set(n, { ...withoutLook(this._cfg), ...own, design_width: undefined, animations: false, show_attribution: false, elements: fwcTemplate(n) });
+      return html`<div class="tpl-zoom" data-w=${width} style="width:${width}px"><flexible-weather-card .hass=${this.hass} .config=${this._tplCfg.get(n)}></flexible-weather-card></div>`;
+    }
+
     _renderTemplates() {
-      const names = ['compact', 'standard', 'detailed', 'astro', 'weather3d', 'dashboard', 'empty'];
-      return html`<div class="tpl-step">
+      const size = this._tplSize, tag = this._tplTag;
+      const all = Object.keys(FWC_TEMPLATES);
+      const hit = (n, s, t) => (s === 'all' || FWC_TEMPLATES[n].size === s) && (t === 'all' || FWC_TEMPLATES[n].tags.includes(t));
+      const ICONS = { all: 'mdi:view-grid-outline', small: 'mdi:card-outline', medium: 'mdi:cards-outline', large: 'mdi:card-text-outline', dashboard: 'mdi:view-dashboard-outline' };
+      const pickSize = (s) => { this._tplSize = s; if (tag !== 'all' && !all.some(n => hit(n, s, tag))) this._tplTag = 'all'; };
+      const card = n => html`<button class="tpl-card ${this._tpl === n ? 'on' : ''}" title=${this._d('use_tpl')} @click=${() => { this._tpl = n; }} @dblclick=${() => this._applyTemplate(n)}>
+          <div class="tpl-prev ${rowsOf(n) > 14 ? 'long' : ''}" data-tpl=${n}>${this._renderTplPreview(n)}</div>
+          <div class="tpl-name">${this._d(`tpl_${n}`)}<span>${this._d(`tpl_${n}_d`)}</span></div>
+        </button>`;
+      return html`<div class="tpl-step"><div class="tpl-scroll">
         <h2>${this._d('tpl_title')}</h2>
         <p class="muted">${this._d('tpl_hint')}</p>
-        <div class="tpl-grid">${names.map(n => html`<button class="tpl-card ${this._tpl === n ? 'on' : ''} ${n === 'dashboard' ? 'wide' : ''}" @click=${() => { this._tpl = n; }} @dblclick=${() => this._applyTemplate(n)}>
-          <div class="tpl-prev">${n === 'empty' ? html`<div class="tpl-empty"><ha-icon icon="mdi:view-grid-plus-outline"></ha-icon></div>`
-            : html`<flexible-weather-card .hass=${this.hass} .config=${{ ...this._cfg, ...(FWC_TEMPLATE_CFG[n] || {}), columns: FWC_TEMPLATE_COLS[n] || 6, elements: fwcTemplate(n) }}></flexible-weather-card>`}</div>
-          <div class="tpl-name">${this._d(`tpl_${n}`)}<span>${this._d(`tpl_${n}_d`)}</span></div>
-        </button>`)}</div>
-        <div class="btn-row center">
+        <div class="tpl-filter">
+          <div class="tpl-tabs">${['all', ...FWC_TPL_SIZES].map(s => html`<button class="${size === s ? 'on' : ''}" @click=${() => pickSize(s)}><ha-icon icon=${ICONS[s]}></ha-icon>${this._d(`tpl_size_${s}`)}<em>${all.filter(n => hit(n, s, 'all')).length}</em></button>`)}</div>
+          <div class="tpl-tags">${['all', ...FWC_TPL_TAGS].filter(t => t === 'all' || all.some(n => hit(n, size, t))).map(t => html`<button class="${tag === t ? 'on' : ''}" @click=${() => { this._tplTag = t; }}>${this._d(`tpl_tag_${t}`)}</button>`)}</div>
+        </div>
+        ${FWC_TPL_SIZES.filter(s => size === 'all' || size === s).map((s) => {
+          const names = all.filter(n => hit(n, s, tag));
+          return names.length ? html`<div class="tpl-sec">${this._d(`tpl_size_${s}`)}<span>${this._d(`tpl_size_${s}_d`)}</span></div><div class="tpl-grid ${s}">${names.map(card)}</div>` : '';
+        })}</div>
+        <div class="btn-row center tpl-foot">
           ${this._els.length ? html`<button class="btn" @click=${() => { this._step = 'edit'; }}><ha-icon icon="mdi:arrow-left"></ha-icon>${this._d('back')}</button>` : ''}
-          <button class="btn primary" @click=${() => this._applyTemplate(this._tpl)}>${this._d('use_tpl')}<ha-icon icon="mdi:arrow-right"></ha-icon></button>
+          <button class="btn" @click=${() => this._applyTemplate('empty')}><ha-icon icon="mdi:view-grid-plus-outline"></ha-icon>${this._d('tpl_empty')}</button>
+          <button class="btn primary" ?disabled=${!this._tpl} @click=${() => this._applyTemplate(this._tpl)}>${this._d('use_tpl')}${this._tpl ? html`: ${this._d(`tpl_${this._tpl}`)}` : ''}<ha-icon icon="mdi:arrow-right"></ha-icon></button>
         </div>
       </div>`;
     }
@@ -781,8 +887,14 @@ const FWC_F_I18N = fwcSection('fields');
             </div>
           </section>
           <aside class="props">
-            <div class="pane-title">${sel ? this._d('props') : this._d('card')}
-              <span>${sel ? html`<a class="link" @click=${() => { this._sel = null; }}>← ${this._d('card')}</a>` : html`${this._d('elements_count', { n: this._els.length })} · ${this._d('rows_count', { n: rows })}`}</span></div>
+            <div class="props-top ${sel ? 'el' : ''}">
+              <div class="pane-title">${sel ? this._d('props') : this._d('card')}
+                <span>${sel ? html`<a class="link" @click=${() => { this._sel = null; }}>← ${this._d('card')}</a>` : html`${this._d('elements_count', { n: this._els.length })} · ${this._d('rows_count', { n: rows })}`}</span></div>
+              ${sel ? html`<div class="tools">
+                <button class="tool" title=${this._d('duplicate')} aria-label=${this._d('duplicate')} @click=${() => this._duplicate(sel.id)}><ha-icon icon="mdi:content-copy"></ha-icon></button>
+                <button class="tool danger" title=${this._d('delete')} aria-label=${this._d('delete')} @click=${() => this._delete(sel.id)}><ha-icon icon="mdi:delete-outline"></ha-icon></button>
+              </div>` : ''}
+            </div>
             ${sel ? this._renderElProps(sel) : this._renderCardProps()}
           </aside>
         </div>
@@ -809,7 +921,7 @@ const FWC_F_I18N = fwcSection('fields');
                     <button @click=${() => this._stepZoom(1)} title=${this._d('zoom_in')}><ha-icon icon="mdi:magnify-plus-outline"></ha-icon></button>
                     <button class="${this._zoom === 'fit' ? 'on' : ''}" @click=${() => this._setZoom('fit')} title=${this._d('zoom_fit')}><ha-icon icon="mdi:fit-to-screen-outline"></ha-icon></button>
                   </div>
-                  <button class="btn ghost" @click=${() => { this._tpl = 'standard'; this._step = 'templates'; }}><ha-icon icon="mdi:view-dashboard-variant-outline"></ha-icon><span class="lbl">${this._d('templates')}</span></button>
+                  <button class="btn ghost" @click=${() => { this._step = 'templates'; }}><ha-icon icon="mdi:view-dashboard-variant-outline"></ha-icon><span class="lbl">${this._d('templates')}</span></button>
                   <button class="btn ghost" ?disabled=${!this._histLen} @click=${() => this._undo()}><ha-icon icon="mdi:undo"></ha-icon><span class="lbl">${this._d('undo')}</span></button>` : ''}
                 <button class="btn primary" @click=${() => this._close()}><ha-icon icon="mdi:check"></ha-icon>${this._d('done')}</button>
               </div>
@@ -822,7 +934,7 @@ const FWC_F_I18N = fwcSection('fields');
     }
 
     static get styles() {
-      return css`
+      return [FWC_SOURCES.styles, css`
         :host {
           --ed-bg: var(--card-background-color, #1c1c1c);
           --ed-pane: color-mix(in srgb, var(--primary-text-color, #fff) 4%, var(--ed-bg));
@@ -875,6 +987,18 @@ const FWC_F_I18N = fwcSection('fields');
         .props { border-left: 1px solid var(--ed-line); }
         .pane-title { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; opacity: .75; margin-bottom: 12px; display: flex; flex-direction: column; gap: 2px; }
         .pane-title span { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; opacity: .85; }
+        /* Kopf der Eigenschaften: bleibt beim Scrollen stehen, damit Duplizieren und Löschen immer erreichbar sind */
+        .props-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+        .props-top .pane-title { margin-bottom: 0; min-width: 0; }
+        .props-top.el { position: sticky; top: -14px; z-index: 5; margin: -14px -14px 6px; padding: 12px 14px 8px;
+          background: linear-gradient(var(--ed-pane), var(--ed-pane)), var(--primary-background-color, #111); }
+        .tools { display: flex; gap: 6px; flex-shrink: 0; }
+        .tool { width: 36px; height: 36px; padding: 0; border-radius: 10px; border: 1px solid var(--ed-line); background: var(--ed-bg); color: var(--primary-text-color);
+          cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color .15s; }
+        .tool:hover { border-color: var(--ed-accent); }
+        .tool ha-icon { --mdc-icon-size: 18px; }
+        .tool.danger { color: var(--error-color, #ef4444); }
+        .tool.danger:hover { border-color: var(--error-color, #ef4444); }
         .link { color: var(--ed-accent); cursor: pointer; }
         .search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--ed-line); border-radius: 10px; padding: 0 10px; background: var(--ed-bg); margin-bottom: 10px; }
         .search input { flex: 1; border: none; background: transparent; color: inherit; font: inherit; font-size: 13px; padding: 8px 0; outline: none; min-width: 0; }
@@ -912,6 +1036,16 @@ const FWC_F_I18N = fwcSection('fields');
         .sub-box { margin-top: 12px; padding: 10px 12px 4px; border: 1px solid var(--ed-line); border-radius: 12px; background: var(--ed-bg); }
         .sub-title { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; opacity: .8; margin-bottom: 10px; }
         .sub-title ha-icon { --mdc-icon-size: 15px; color: var(--ed-accent); }
+        /* aufklappbare Box (Interaktionen) */
+        .fold { padding: 0; scroll-margin-top: 64px; }
+        .fold > .field, .fold > .note { margin-left: 12px; margin-right: 12px; }
+        .fold > .note { margin-top: 0; }
+        button.sub-title { width: 100%; margin: 0; padding: 11px 12px; border: none; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+        button.sub-title:hover { opacity: 1; }
+        button.sub-title:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: -2px; }
+        button.sub-title b { min-width: 18px; padding: 1px 5px; box-sizing: border-box; border-radius: 9px; background: var(--ed-accent); color: var(--text-primary-color, #fff); font-size: 10.5px; letter-spacing: 0; text-align: center; }
+        .sub-title .chev { margin-left: auto; --mdc-icon-size: 18px; transition: transform .2s; }
+        .fold.open .chev { transform: rotate(180deg); }
         .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 12px; color: var(--secondary-text-color); min-width: 0; }
         .field > span { display: flex; justify-content: space-between; }
         .field em { font-style: normal; color: var(--primary-text-color); }
@@ -954,12 +1088,8 @@ const FWC_F_I18N = fwcSection('fields');
         .chip { width: 46px; height: 46px; border-radius: 12px; background: color-mix(in srgb, var(--ed-accent) 14%, var(--ed-bg)); color: var(--ed-accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .chip ha-icon { --mdc-icon-size: 24px; }
         .ph-title { font-weight: 600; font-size: 15px; }
-        .src { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 7px 10px; border-radius: 10px; font-size: 12px; color: var(--secondary-text-color);
-          background: color-mix(in srgb, var(--ed-accent) 8%, transparent); }
-        .src b { color: var(--primary-text-color); font-weight: 500; }
-        .src ha-icon { --mdc-icon-size: 16px; color: var(--ed-accent); }
-        .src.src-none { background: color-mix(in srgb, var(--warning-color, #ffa600) 12%, transparent); }
-        .src.src-none ha-icon { color: var(--warning-color, #ffa600); }
+        .src-box { margin-top: 12px; padding-bottom: 6px; }
+        .fs-legend { margin: 8px 0 10px; }
         .layers { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
         .layer { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
         .layer:hover { background: color-mix(in srgb, var(--ed-accent) 10%, transparent); }
@@ -978,19 +1108,31 @@ const FWC_F_I18N = fwcSection('fields');
         .hintbar { display: flex; align-items: center; gap: 8px; padding: 9px 18px; font-size: 12.5px; color: var(--secondary-text-color); border-top: 1px solid var(--ed-line); }
         .hintbar ha-icon { --mdc-icon-size: 16px; color: var(--ed-accent); flex-shrink: 0; }
 
-        .tpl-step { flex: 1; overflow-y: auto; padding: 18px 28px 26px; text-align: center; background: var(--ed-canvas); }
+        .tpl-step { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--ed-canvas); }
+        .tpl-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 28px 26px; text-align: center; }
+        .tpl-foot { margin: 0; padding: 12px 18px; border-top: 1px solid var(--ed-line); background: var(--ed-pane); }
         .tpl-step h2 { margin: 6px 0 6px; font-size: 22px; font-weight: 600; }
-        .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; max-width: 1400px; margin: 18px auto 0; align-items: start; }
-        .tpl-card { border: 2px solid var(--ed-line); border-radius: 16px; background: var(--ed-pane); padding: 12px; cursor: pointer; color: inherit; font: inherit;
-          transition: border-color .15s, transform .15s, box-shadow .15s; text-align: left; display: flex; flex-direction: column; gap: 10px; }
-        .tpl-card.wide { grid-column: span 2; }
-        @media (max-width: 700px) { .tpl-card.wide { grid-column: auto; } }
-        .tpl-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ed-accent) 60%, var(--ed-line)); }
+        .tpl-filter { position: sticky; top: -18px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 14px -28px 0; padding: 12px 16px; background: color-mix(in srgb, var(--ed-canvas) 92%, transparent); backdrop-filter: blur(8px); }
+        .tpl-tabs, .tpl-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+        .tpl-tabs button, .tpl-tags button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--ed-line); background: var(--ed-pane); color: inherit; font: inherit; cursor: pointer; transition: background-color .15s, border-color .15s; }
+        .tpl-tabs button { padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 500; } .tpl-tabs ha-icon { --mdc-icon-size: 18px; } .tpl-tabs em { font-style: normal; font-size: 12px; opacity: .65; }
+        .tpl-tags button { padding: 4px 12px; border-radius: 999px; font-size: 12.5px; color: var(--secondary-text-color); }
+        .tpl-tabs button:hover, .tpl-tags button:hover { border-color: color-mix(in srgb, var(--ed-accent) 60%, var(--ed-line)); }
+        .tpl-tabs button.on { background: var(--ed-accent); border-color: var(--ed-accent); color: var(--text-primary-color, #fff); }
+        .tpl-tags button.on { background: color-mix(in srgb, var(--ed-accent) 20%, var(--ed-pane)); border-color: var(--ed-accent); color: var(--primary-text-color); }
+        .tpl-sec { max-width: 1500px; margin: 26px auto 0; text-align: left; font-size: 17px; font-weight: 600; } .tpl-sec span { margin-left: 10px; font-size: 13px; font-weight: 400; color: var(--secondary-text-color); }
+        @media (max-width: 700px) { .tpl-scroll { padding: 14px 14px 20px; } .tpl-filter { top: -14px; align-items: stretch; margin: 10px -14px 0; padding: 8px 0; gap: 7px; } .tpl-tabs, .tpl-tags { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 0 14px; } .tpl-tabs button, .tpl-tags button { flex-shrink: 0; white-space: nowrap; } .tpl-foot { flex-wrap: wrap; } }
+        /* mehrspaltiger Fluss, damit kurze und lange Vorschauen ohne Lücken untereinander passen */
+        .tpl-grid { columns: 290px; column-gap: 16px; max-width: 1500px; margin: 12px auto 0; } .tpl-grid.dashboard { columns: 430px; } .tpl-grid.small { columns: 270px; }
+        .tpl-card { width: 100%; break-inside: avoid; margin: 0 0 16px; box-sizing: border-box; border: 2px solid var(--ed-line); border-radius: 16px; background: var(--ed-pane); padding: 12px; cursor: pointer; color: inherit; font: inherit;
+          transition: border-color .15s, box-shadow .15s; text-align: left; display: inline-flex; flex-direction: column; gap: 10px; }
+        .tpl-card:hover { border-color: color-mix(in srgb, var(--ed-accent) 60%, var(--ed-line)); }
         .tpl-card.on { border-color: var(--ed-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ed-accent) 20%, transparent); }
-        .tpl-prev { pointer-events: none; max-height: 420px; overflow: hidden; border-radius: 12px; position: relative;
-          -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
-        .tpl-empty { height: 200px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--ed-line); border-radius: 12px; color: var(--ed-accent); }
-        .tpl-empty ha-icon { --mdc-icon-size: 48px; }
+        .tpl-prev { pointer-events: none; overflow: hidden; border-radius: 12px; position: relative; container-type: inline-size; max-height: 560px; }
+        /* Vorschau in echter Breite aufgebaut und verkleinert – so sieht die Card später wirklich aus */
+        .tpl-zoom { margin: 0 auto; }
+        .tpl-prev.long { -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent); mask-image: linear-gradient(to bottom, #000 86%, transparent); }
+        .tpl-ph { display: grid; gap: 4px; padding: 6px; border-radius: 12px; border: 1px solid var(--ed-line); box-sizing: border-box; } .tpl-ph i { border-radius: 5px; background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
         .tpl-name { font-weight: 600; font-size: 15px; display: flex; flex-direction: column; gap: 2px; }
         .tpl-name span { font-weight: 400; font-size: 12.5px; color: var(--secondary-text-color); }
 
@@ -1017,7 +1159,7 @@ const FWC_F_I18N = fwcSection('fields');
           header { padding: 10px 12px; }
           .hintbar { display: none; }
         }
-      `;
+      `];
     }
   }
 

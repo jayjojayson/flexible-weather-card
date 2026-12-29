@@ -22,15 +22,21 @@ Wenn dir die Card gefällt, freue ich mich über einen Stern ⭐. 🤗
 
 **📖 Dokumentation:** [**Online-Dokumentation**](https://jayjojayson.github.io/flexible-weather-card/de.html) ([English](https://jayjojayson.github.io/flexible-weather-card/)) · [Elemente](elements.de.md) · [Farbskalen](color-scales.md) (englisch) · [Changelog](CHANGELOG.de.md) · [Installation](#installation) · [Layout-Designer](#der-layout-designer) · [Konfiguration](#konfiguration) · [Fehlerbehebung](#fehlerbehebung) · [Übersetzungen](#übersetzungen)
 
-### ✨ Neu in v2.6
-- **Übersetzungen in eigenen Dateien** – alle Texte stehen jetzt in einer JSON-Datei pro Sprache ([`src/translations/`](../src/translations/)), so kann jeder die Card übersetzen, ohne den Code anzufassen. Fehlende Texte kommen automatisch aus dem Englischen.
-- **Französisch** – vollständige französische Übersetzung von [@jmbrenot](https://github.com/jmbrenot)
-- **Sichtweite als Entfernungsskala** – Wahrzeichen in echter Entfernung leuchten in der Farbe der Einstufung, hinter der Sichtgrenze verschwinden sie im Dunst – die neue Standardansicht (die bisherige Landschaft: `view: landscape`)
-- **Sprachauswahl** im Card-Editor zeigt alle vorhandenen Sprachen automatisch
+### ✨ Neu in v2.7
+- **16 neue Ansichten** – fast jedes Element hat jetzt ein zweites Aussehen, im Designer über zwei Knöpfe (*Darstellung*) wählbar: *Titel & Datum* als Uhr, *Temperatur*, *Pollenflug* und *Messwert* als Ringe, *Min / Max* als Tageskurve, *Niederschlag* als Regenverlauf („Regen ab 18:00“), *UV-Index* als Sonne mit zwölf Strahlen, *Solarstrahlung* als Solarmodul, *Sonnenstand* als Horizont, *Sonnenauf- & -untergang* als Tagesuhr, *Mond* als Mondwoche, der *Verlauf* als Säulen, *Warnungen* und *Wetterbericht* als Karten, das *Regenradar* als runder Radarschirm und die *Entität* als Taste
+- **66 Vorlagen** – sortiert nach Größe (klein, mittel, groß, Dashboards) und Thema, mit Live-Vorschau
+- **Sichtweite in Farbe** – ein neuer Schalter macht aus Entfernungsskala und Landschaft eine farbige Szene mit Himmel, Sonne bzw. Mond und Wiese
+- **Interaktionen für jedes Element** – eigene Aktionen für Klick, Doppelklick und langen Klick, z. B. ein anderes Dashboard öffnen, ein Licht schalten oder ein Skript starten
+- **Datenquellen auf einen Blick** – sieh für jeden Wert, ob er vom eigenen Sensor, von der Wetter-Entität oder einem Online-Dienst kommt, mit Link zur Quelle
+- **Frischere Standardansichten** – zarter Schein in der Farbe des Werts, Höchst- und Tiefstwert bei der Temperatur, Windsektor, Farbband in der Stundenvorhersage und mehr
+- **Deine Layouts bleiben, wie sie sind** – Anordnung, Größen und Optionen ändern sich nicht; der Schein lässt sich abschalten
+- **Fehlerbehebungen** – unter anderem für Vorhersagen, die sich nicht abonnieren lassen, und mehrere Werte in einer flachen Kachel
 
 Alles im Detail: [CHANGELOG.de.md](CHANGELOG.de.md)
 
 ## Screenshots
+
+<img width="100%" src="img/de/dashboard-views.png" alt="Dashboard mit den neuen Ansichten"><br><sub><b>Neue Ansichten in v2.7</b> – Uhr, Ringe, Sonnenstrahlen, Regenverlauf, Solarmodul, Säulen, Horizont und Mondwoche in einem Dashboard</sub>
 
 <table>
   <tr>
@@ -63,6 +69,9 @@ Alles im Detail: [CHANGELOG.de.md](CHANGELOG.de.md)
   <tr>
     <td><img width="100%" src="../images/hourly-sun.png" alt="Stundenvorhersage mit Sonnenauf- und -untergang"><br><sub><b>Stundenvorhersage</b> mit Sonnenauf- und -untergang – die Uhrzeit ersetzt die nächstliegende Stunde</sub></td>
     <td width="50%"><img width="100%" src="../images/visibility-scale.png" alt="Sichtweite als Entfernungsskala"><br><sub><b>Sichtweite als Entfernungsskala</b> – Wahrzeichen leuchten bis zur Sichtgrenze, dahinter verschwinden sie im Dunst</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img width="100%" src="img/de/visibility-color.png" alt="Sichtweite mit eingeschalteter farbiger Darstellung"><br><sub><b>Sichtweite in Farbe</b> – der Schalter <i>Farbige Darstellung</i> bringt Himmel, Sonne und Wahrzeichen in natürlichen Farben in beide Ansichten</sub></td>
   </tr>
 </table>
 
@@ -143,11 +152,11 @@ Alles im Detail: [CHANGELOG.de.md](CHANGELOG.de.md)
 
 Füge die Card einem Dashboard hinzu und öffne den Card-Editor. Ganz oben findest du den Knopf **„Layout-Designer öffnen“**.
 
-1. **Vorlage wählen** (Kompakt, Standard, Ausführlich, Sonne & Mond, 3D Wetter ausführlich, Dashboard-Seite) oder mit einem leeren Raster beginnen. *Dashboard-Seite* ist eine komplette Seite für die volle Breite eines Dashboards (12 Spalten, entworfen bei 1280 px) mit Wetterkarte, Warnkarte, 3D-Insel, Vorhersage, Wetterbericht, Diagramm und Regenradar – auf dem Handy wird sie automatisch in zwei Spalten gezeigt.
+1. **Vorlage wählen** – die Bibliothek enthält **66 Vorlagen**, sortiert nach Größe (klein, mittel, groß, Dashboards) und nach Thema filterbar (Vorhersage, Regen, Sonne & Mond, Garten & Energie, 3D …), alle als Live-Vorschau mit deinen eigenen Daten. Oder mit einem leeren Raster beginnen. Dashboards füllen die ganze Breite einer Seite (meist 12 Spalten, gestaltet für 1280 px); auf dem Handy erscheinen sie automatisch zweispaltig. Siehe [alle Vorlagen](#vorlagen).
 2. **Elemente ziehen** – aus der Palette links auf das Raster, oder antippen, um sie unten anzuhängen.
 3. **Verschieben** durch Ziehen. Legst du ein Element auf ein anderes gleicher Größe, tauschen beide die Plätze; sonst rutschen die Elemente darunter nach unten.
 4. **Größe ändern** mit dem Griff in der unteren rechten Ecke des ausgewählten Elements.
-5. **Eigenschaften bearbeiten** rechts: Position & Größe, Datenquelle, Optionen des Elements, Beschriftung, Stil und Akzentfarbe.
+5. **Eigenschaften bearbeiten** rechts: Position & Größe, Datenquelle, Optionen des Elements, Beschriftung, Stil und Akzentfarbe. **Duplizieren** und **Löschen** sitzen oben rechts und bleiben beim Scrollen sichtbar. Ganz unten legt die aufklappbare Box **Interaktionen** fest, was bei Klick, Doppelklick und langem Klick passiert.
 6. Ohne Auswahl zeigt die rechte Seite die **Card-Einstellungen**: Spalten, Zeilenhöhe, Abstand, Innenabstand, Kachelstil, Hintergrund, Schriftgröße, Animationen und die Liste aller Elemente.
 
 Die Vorschaubreite lässt sich zwischen 360 / 480 / 640 / 900 / 1280 / 1600 px umschalten, um zu prüfen, wie die Card auf dem Handy oder auf einem großen Bildschirm aussieht. Die Card merkt sich die gewählte Breite (`design_width`), und der Designer öffnet beim nächsten Mal damit. Große Vorschauen lassen sich in der Kopfzeile **zoomen** (− / + / *Einpassen*) oder mit **Strg + Mausrad** (Strg + / − / 0), so siehst du die ganze Card ohne Scrollen.
@@ -164,6 +173,19 @@ Die Vorschaubreite lässt sich zwischen 360 / 480 / 640 / 900 / 1280 / 1600 px u
 | `Esc` | Auswahl aufheben / Designer schließen |
 
 ---
+
+### Vorlagen
+
+Im Designer öffnet der Knopf *Vorlagen* oben die Bibliothek. Eine Vorlage ersetzt das aktuelle Layout – mit *Rückgängig* kommt es zurück. Spalten und Aussehen bringt die Vorlage mit, deine Wetter-Entität und Sensoren bleiben erhalten.
+
+<img src="img/de/designer-templates.png" alt="Vorlagen">
+
+| Größe | Vorlagen |
+| --- | --- |
+| **Klein** (23) – einzelne Themen, ideal zwischen anderen Karten | *Wetterszene*, *Aktuelles Wetter*, *Uhr & Stunden*, *Zwei Ringe*, *Sechs Messwerte*, *Nächste Stunden*, *5 Tage*, *Tageskurve*, *Temperatursäulen*, *Wann regnet es?*, *Kompass & Windsack*, *Luft*, *Sichtweite*, *Wetterwarnungen*, *Sonne & Mond klein*, *Horizont*, *Mondwoche*, *Solar & UV*, *Pollen*, *Mini-Wetterszene*, *Mini Temperatur & Regen*, *Mini-Messwerte*, *Mini-Wetterfrosch* |
+| **Mittel** (20) – mehrere Elemente zu einem Thema | *Kompakt*, *Mein Tag*, *Meine Woche*, *Ringe*, *3D-Insel*, *Wettermännchen*, *Wetterfrosch*, *3D Erde*, *Regen-Check*, *Wind & Luftdruck*, *Wetterbericht*, *Verläufe*, *Sonne & Mond*, *Himmel*, *Garten*, *Solarenergie*, *Gesundheit*, *Ausflug*, *Unterwegs*, *Kontur* |
+| **Groß** (12) – komplette Wetterkarten | *Standard*, *Modern*, *Ausführlich*, *3D Wetter ausführlich*, *Familie*, *Wetterstation*, *Vorhersage ausführlich*, *Sturm & Warnungen*, *Garten ausführlich*, *Sonne & Mond ausführlich*, *3D-Welt*, *Ruhig* |
+| **Dashboards** (11) – ganze Seiten über die volle Breite, auf dem Handy zweispaltig | *Modernes Dashboard*, *Dashboard-Seite*, *Wanddisplay*, *3D-Dashboard*, *Radarzentrale*, *Wetterstation-Seite*, *Sternwarte*, *Garten-Dashboard*, *Familien-Dashboard*, *Tablet*, *Minimal* |
 
 ## Datenquellen
 
@@ -191,7 +213,20 @@ Entitäten, die du im Card-Editor setzt (eigene Sensoren, Sonne, Mond, Warnungen
 
 **Sensorauswahl:** Card-Editor und Designer bieten in den Sensorfeldern passende Sensoren an – nach Geräteklasse (`device_class`), aber auch Sensoren ohne Geräteklasse, die über ihre Einheit (mm, hPa, km/h, °C …) und beim Niederschlag auch über ihren Namen (Regen, Rain, Niederschlag …) erkannt werden, z. B. Homematic-IP-Regenzähler, CCU-Systemvariablen, Template-, MQTT- oder ESPHome-Sensoren. Wird gar nichts Passendes gefunden, stehen alle Sensoren zur Auswahl.
 
-Werden Online-Daten genutzt, zeigt die Card die Quelle unten an (abschaltbar mit `show_attribution: false`). Online-Daten werden 15 Minuten zwischengespeichert (Warnungen: 10 Minuten) und von allen Cards gemeinsam genutzt.
+Online-Daten werden 15 Minuten zwischengespeichert (Warnungen: 10 Minuten) und von allen Cards gemeinsam genutzt.
+
+### Woher die Daten kommen
+
+Die Card zeigt für jeden Wert, woher er gerade kommt: von einem **eigenen Sensor**, der **Wetter-Entität**, einem **Online-Dienst** oder aus einer **Berechnung**.
+
+- **Klick auf ein Element:** Kommt der wichtigste Wert von einer Entität, öffnen sich wie gewohnt deren Details. Kommt er von einem Online-Dienst, öffnet sich das Fenster *Datenquellen* mit einem Link zum Dienst.
+- **Zeile unten in der Karte** (`show_attribution`): *Aus*, *Nur online* (Standard) oder *Alle*. Ein Klick auf die Zeile listet alle Quellen der Karte auf – mit den Werten, die sie liefern, dem Stand der Daten und einem Link zur Entität bzw. zur Webseite.
+- **Quellen-Symbol in den Kacheln** (`show_sources: true`): ein kleines Symbol je Art der Quelle – Haus = eigener Sensor, Wetter = Wetter-Entität, Wolke = Online-Dienst. Ein Klick öffnet die Quellen dieses Elements. Standardmäßig aus.
+- **Layout-Designer:** Wähle ein Element, und der rechte Bereich listet seine Quellen mit Links auf.
+
+Beide Einstellungen findest du im Karten-Editor unter den Datenquellen und in den Karten-Einstellungen des Designers.
+
+<img src="img/de/data-sources.png" alt="Karte mit Quellen-Symbolen und dem Fenster mit den Datenquellen">
 
 ### 3D Erde – woher die Daten kommen
 
@@ -233,36 +268,57 @@ Die Card besteht aus **28 Elementen**. Jedes Element ist ausführlich erklärt �
 
 | Gruppe | Typ | Element | Was es zeigt |
 | --- | --- | --- | --- |
-| Aktuell | [`header`](elements.de.md#header--titel--datum) | Titel & Datum | Überschrift mit Datum, Uhrzeit und optionalem Wettersymbol |
+| Aktuell | [`header`](elements.de.md#header--titel--datum) | Titel & Datum | Überschrift mit Datum, Uhrzeit und optionalem Wettersymbol – oder eine **große Uhr** mit Tageslinie |
 | Aktuell | [`current`](elements.de.md#current--aktuelles-wetter) | Aktuelles Wetter | Temperatur, Zustand, gefühlt, Tief / Hoch, Details – optional als animierte **Wetterszene** |
 | Aktuell | [`weather3d`](elements.de.md#weather3d--3d-wetter) | 3D Wetter | Animiertes 3D-Diorama (Insel, Wolken, Regen, Schnee, …) mit allen Werten auf Glaskarten |
 | Aktuell | [`weatherman`](elements.de.md#weatherman--wettermännchen) | Wettermännchen | Mann, Frau oder Wetterfrosch, der sich passend zum Wetter anzieht (Temperatur, Regen, Sonne, Schnee), in der Wetterszene des 3D Wetters, mit denselben Werten |
 | Aktuell | [`earth`](elements.de.md#earth--3d-erde) | 3D Erde | Erdkugel mit echten Satellitenwolken, Tag-/Nachtgrenze mit Stadtlichtern, Regenradar und deinem Standort – drehend oder fest |
-| Aktuell | [`warnings`](elements.de.md#warnings--wetterwarnungen) | Wetterwarnungen | Aktive Warnungen (DWD, Meteoalarm) |
-| Messwerte | [`temperature`](elements.de.md#temperature--temperatur) | Temperatur | Wert mit **Thermometer**, optional auf der animierten **Wetterszene** |
-| Messwerte | [`minmax`](elements.de.md#minmax--min--max-heute) | Min / Max heute | Tief und Hoch des Tages mit Uhrzeiten |
+| Aktuell | [`warnings`](elements.de.md#warnings--wetterwarnungen) | Wetterwarnungen | Aktive Warnungen (DWD, Meteoalarm) – als Liste oder **Karten** |
+| Messwerte | [`temperature`](elements.de.md#temperature--temperatur) | Temperatur | Wert mit **Thermometer** oder als **Ring**, optional auf der animierten **Wetterszene** |
+| Messwerte | [`minmax`](elements.de.md#minmax--min--max-heute) | Min / Max heute | Tiefst- und Höchstwert des Tages mit Uhrzeit – als Balken oder **Tageskurve** |
 | Messwerte | [`humidity`](elements.de.md#humidity--luftfeuchte) | Luftfeuchte | Ringanzeige, Einstufung, Taupunkt |
 | Messwerte | [`pressure`](elements.de.md#pressure--luftdruck) | Luftdruck | Anzeige mit farbigen Zonen |
 | Messwerte | [`wind`](elements.de.md#wind--windkompass) | Windkompass | Richtung, Geschwindigkeit, Böen, Beaufort – als Kompass oder Windsack |
 | Messwerte | [`visibility`](elements.de.md#visibility--sichtweite) | Sichtweite | Entfernungsskala mit Wahrzeichen – oder Landschaft, die im Dunst verschwindet |
-| Messwerte | [`precipitation`](elements.de.md#precipitation--niederschlag) | Niederschlag | Regenmesser, Wahrscheinlichkeit, Stundenbalken |
-| Messwerte | [`uv`](elements.de.md#uv--uv-index) | UV-Index | Wert, Skala, Schutzhinweis |
-| Messwerte | [`solar`](elements.de.md#solar--solarstrahlung) | Solarstrahlung | W/m², Tageskurve, Tagessumme |
-| Messwerte | [`pollen`](elements.de.md#pollen--pollenflug) | Pollenflug | Belastung je Pflanze |
-| Messwerte | [`report`](elements.de.md#report--wetterbericht) | Wetterbericht | Textbericht (DWD oder erzeugt) |
-| Messwerte | [`value`](elements.de.md#value--messwert) | Messwert | Eine Zahl mit Symbol (auch mehrere Werte in einer Kachel) |
-| Sonne & Mond | [`sun`](elements.de.md#sun--sonnenstand-3d) | Sonnenstand 3D | Himmelskuppel mit Sonnen- / Mondbahn und Wettereffekten |
-| Sonne & Mond | [`sun_times`](elements.de.md#sun_times--sonnenauf----untergang) | Sonnenauf- & -untergang | Sonnenbogen, Tageslänge, verbleibendes Tageslicht |
-| Sonne & Mond | [`moon`](elements.de.md#moon--mond) | Mond | Phase, Beleuchtung, Mondauf- / -untergang |
+| Messwerte | [`precipitation`](elements.de.md#precipitation--niederschlag) | Niederschlag | Regenmesser, Wahrscheinlichkeit, Stundenbalken – oder ein **Regenverlauf** mit fallenden Tropfen |
+| Messwerte | [`uv`](elements.de.md#uv--uv-index) | UV-Index | Wert, Skala, Schutzhinweis – oder eine **Sonne mit zwölf Strahlen** |
+| Messwerte | [`solar`](elements.de.md#solar--solarstrahlung) | Solarstrahlung | W/m², Tageskurve, Tagessumme – oder ein **Solarmodul**, das sich füllt |
+| Messwerte | [`pollen`](elements.de.md#pollen--pollenflug) | Pollenflug | Belastung je Pflanze – als Liste oder **Ringe** |
+| Messwerte | [`report`](elements.de.md#report--wetterbericht) | Wetterbericht | Textbericht (DWD oder erzeugt) – mit Tagesknöpfen oder **Tageskarten** |
+| Messwerte | [`value`](elements.de.md#value--messwert) | Messwert | Eine Zahl mit Symbol (auch mehrere Werte in einer Kachel) – oder das Symbol im **Ring** mit Skala |
+| Sonne & Mond | [`sun`](elements.de.md#sun--sonnenstand-3d) | Sonnenstand 3D | Himmelskuppel mit Sonnen- / Mondbahn und Wettereffekten – oder die Sonne über dem **Horizont** |
+| Sonne & Mond | [`sun_times`](elements.de.md#sun_times--sonnenauf----untergang) | Sonnenauf- & -untergang | Sonnenbogen, Tageslänge, verbleibendes Tageslicht – oder eine **Tagesuhr** |
+| Sonne & Mond | [`moon`](elements.de.md#moon--mond) | Mond | Phase, Beleuchtung, Mondauf- / -untergang – oder die **Mondwoche** |
 | Vorhersage | [`forecast_daily`](elements.de.md#forecast_daily--tagesvorhersage) | Tagesvorhersage | Liste oder Spalten mit Kurven, Regen, Wind – **Wischen** bis 16 Tage |
 | Vorhersage | [`forecast_hourly`](elements.de.md#forecast_hourly--stundenvorhersage) | Stundenvorhersage | Stunden als Reihe oder Diagramm – **Wischen** bis 48 h |
-| Vorhersage | [`chart`](elements.de.md#chart--temp---luftfeuchteverlauf) | Temp.- & Luftfeuchteverlauf | Liniendiagramm mit Regenbalken – **Wischen** |
-| Vorhersage | [`radar`](elements.de.md#radar--regenradar) | Regenradar | Animierter Radarfilm auf einer Karte |
-| Sonstiges | [`sensor`](elements.de.md#sensor--entität) | Entität | Kachel für eine beliebige HA-Entität |
+| Vorhersage | [`chart`](elements.de.md#chart--temp---luftfeuchteverlauf) | Temp.- & Luftfeuchteverlauf | Kurve oder **Säulen** mit Regen – **wischbar** |
+| Vorhersage | [`radar`](elements.de.md#radar--regenradar) | Regenradar | Animierter Radarfilm auf der Karte – oder als runder **Radarschirm** mit Entfernungsringen |
+| Sonstiges | [`sensor`](elements.de.md#sensor--entität) | Entität | Kachel für jede HA-Entität – als Zeile oder **Taste** mit Schalter |
 | Sonstiges | [`image`](elements.de.md#image--bild--iframe) | Bild / iFrame | Bild oder Webseite, mit Vorlagen (Windy, WetterOnline, …) |
 | Sonstiges | [`card`](elements.de.md#card--ha-karte) | HA-Karte | Bettet eine andere Card ein |
 
-Optionen, die jedes Element versteht: `id`, `type`, `x`, `y`, `w`, `h` (Rasterposition in Zellen), `show_title`, `title`, `style` (`tile` / `outline` / `flat` / `accent` / `none`), `color` (Akzentfarbe), `radius` (Eckenradius in px) und `tap_action` (jede Home-Assistant-Aktion).
+Optionen, die jedes Element versteht: `id`, `type`, `x`, `y`, `w`, `h` (Rasterposition in Zellen), `show_title`, `title`, `style` (`tile` / `outline` / `flat` / `accent` / `none`), `color` (Akzentfarbe), `radius` (Eckenradius in px) und die Aktionen `tap_action`, `double_tap_action`, `hold_action` und `action_entity` (siehe [Interaktionen](#interaktionen)).
+
+### Interaktionen
+
+Jedes Element kann eigene Aktionen haben, wie die Karten von Home Assistant: bei **Klick**, **Doppelklick** und **langem Klick**. Wähle im Designer ein Element und öffne am Ende des rechten Bereichs die Box *Interaktionen*. Sie nutzt den Aktions-Editor von Home Assistant – Details öffnen, umschalten, zu einem anderen Dashboard navigieren, eine URL öffnen, eine Aktion ausführen (z. B. ein Skript oder eine Szene) oder Assist starten. Auf Wunsch wählst du eine **Entität für die Aktionen**, falls es nicht die des Elements sein soll.
+
+```yaml
+- type: temperature
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace/garden
+  double_tap_action:
+    action: perform-action
+    perform_action: script.turn_on
+    target:
+      entity_id: script.watering
+  hold_action:
+    action: toggle
+  action_entity: light.terrace   # gilt für toggle und more-info
+```
+
+Ohne eigene Aktionen bleibt alles wie bisher: Ein Klick öffnet die Details des Elements. Bei *3D Wetter* und *Wettermännchen* öffnet jeder Wert seine eigenen Details, solange weder `tap_action` noch `action_entity` gesetzt ist. Bei *Bild / iFrame* und *HA-Karte* reagiert der eingebettete Inhalt nicht mehr selbst auf Klicks, sobald eine Aktion eingerichtet ist.
 
 ### Wischen
 
@@ -296,13 +352,15 @@ Die Card lässt sich komplett über den visuellen Editor und den Layout-Designer
 | `card_style` | `string` | | `transparent` entfernt den Card-Hintergrund (z. B. in anderen Cards) |
 | `font_scale` | `number` | `1` | Skaliert alle Schriften (0,8 – 1,3) |
 | `element_radius` | `number` | Theme | Eckenradius aller Elemente in px (der eigene `radius` eines Elements hat Vorrang) |
+| `tile_glow` | `boolean` | `true` | Zarter Schein in der Farbe des Werts hinter den Messwert-Kacheln (Temperatur, Luftfeuchte, Wind, …). `false` = schlichte Kacheln wie bisher |
 | `animations` | `boolean` | `true` | Animierte Symbole und Effekte |
 | `respect_reduced_motion` | `boolean` | `true` | Animationen automatisch abschalten, wenn am Gerät *Bewegung reduzieren* eingeschaltet ist |
 | `mobile_layout` | `boolean` | `true` | Cards mit mehr als 6 Spalten (z. B. eine ganze Dashboard-Seite) werden auf dem Handy in **höchstens zwei Spalten** umgebaut: breite Elemente nutzen die volle Breite, kleine stehen paarweise, in der Reihenfolge des Rasters. `false` = Raster beibehalten |
 | `mobile_breakpoint` | `number` | `600` | Card-Breite in px, unter der das Handy-Layout genutzt wird |
 | `design_width` | `number` | | Im Designer gewählte Vorschaubreite (360 – 1600 px). Wird automatisch gespeichert; der Designer öffnet wieder damit |
 | `keep_proportions` | `boolean` | `true` | Ist die Card breiter als `design_width` (z. B. *Volle Breite* auf einem großen Bildschirm), wächst sie proportional mit – Zeilen, Abstände und Schrift skalieren mit –, damit sie aussieht wie im Designer, statt in die Breite gezogen zu werden. `false` = nur die Breite strecken (altes Verhalten) |
-| `show_attribution` | `boolean` | `true` | Online-Datenquelle unten in der Card anzeigen |
+| `show_attribution` | `boolean` / `all` | `true` | Datenquellen unten in der Card: `true` = nur Online-Dienste, `all` = alle Quellen, `false` = aus. Ein Klick auf die Zeile zeigt, woher jeder Wert kommt |
+| `show_sources` | `boolean` | `false` | Kleines Symbol in jeder Kachel für die Art der Quelle (eigener Sensor, Wetter-Entität, Online-Dienst). Ein Klick öffnet die Quellen des Elements |
 | `elements` | `list` | | Die Elemente des Layouts (siehe oben) |
 
 ### Einfaches Beispiel
@@ -477,7 +535,10 @@ Die Quellen liegen in `src/`, `build.js` bündelt sie zu `dist/flexible-weather-
 | `src/translations/*.json` | Alle Texte, eine Datei pro Sprache (siehe [Übersetzungen](#übersetzungen)) |
 | `src/fwc-core.js` | Sprachauswahl, Formatierung, Einheiten, Astronomie, Online-Daten, Datenmodell, Raster-Logik |
 | `src/fwc-earth.js` | Die 3D Erde (WebGL-Kugel, Satellitenbilder, Radar-Mosaik, Drehen) |
+| `src/fwc-views.js` | Die zweiten Ansichten der Elemente (ab v2.7) mit ihren Styles |
 | `src/fwc-elements.js` | Animierte Symbole, 3D-Kuppel und alle Elemente mit ihren Styles |
+| `src/fwc-sources.js` | Ermittelt, woher die Werte eines Elements kommen, Liste der Datenquellen |
+| `src/fwc-templates.js` | Die Vorlagenbibliothek des Designers |
 | `src/flexible-weather-card.js` | Die Card |
 | `src/flexible-weather-card-editor.js` | Der Card-Editor |
 | `src/flexible-weather-card-designer.js` | Der Layout-Designer (Popup) |

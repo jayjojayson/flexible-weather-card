@@ -25,7 +25,31 @@ Every piece of the card is an **element**. You place elements in the [layout des
 | `style` | `tile` (filled tile), `outline`, `flat` (no background), `accent` (tinted with the accent color), `none` |
 | `color` | Accent color of the element |
 | `radius` | Corner radius in px (overrides the card's `element_radius`) |
-| `tap_action` | Any Home Assistant action (more-info, navigate, call-service, …) |
+| `tap_action` | Action on tap – any Home Assistant action (`more-info`, `toggle`, `navigate`, `url`, `perform-action`, `assist`, `none`). Without it, a tap opens the details of the element's entity |
+| `double_tap_action` | Action on double tap. Only if it is set, a single tap waits briefly for a second one |
+| `hold_action` | Action on hold (press for half a second) |
+| `action_entity` | Entity for the actions, if it should be a different one than the entity of the element – e.g. a light for `toggle`. Without `tap_action` a tap opens its details |
+
+### Interactions
+
+Every element can have its own actions, like the cards of Home Assistant: on **tap**, **double tap** and **hold**. In the designer select an element and open the box *Interactions* at the end of the right pane. It uses the action editor of Home Assistant – open the details, switch, navigate to another dashboard, open a URL, run an action (e.g. a script or a scene) or start Assist. Optionally choose an **entity for the actions**, if it should not be the entity of the element.
+
+```yaml
+- type: temperature
+  tap_action:
+    action: navigate
+    navigation_path: /lovelace/garden
+  double_tap_action:
+    action: perform-action
+    perform_action: script.turn_on
+    target:
+      entity_id: script.watering
+  hold_action:
+    action: toggle
+  action_entity: light.terrace   # used by toggle and more-info
+```
+
+Without own actions everything stays as before: a tap opens the details of the element. In *3D weather* and *Weather buddy* every value opens its own details, as long as neither `tap_action` nor `action_entity` is set. For *Image / iFrame* and *HA card* the embedded content no longer reacts to taps itself as soon as an action is set up.
 
 ---
 
@@ -33,10 +57,13 @@ Every piece of the card is an **element**. You place elements in the [layout des
 
 A heading for the card: title plus date and time. Optionally shows the current weather icon and temperature on the right.
 
+**Clock** (`view: clock`): the time large and light, the title and date next to it, and below a line for the whole day – daylight is highlighted between sunrise and sunset, the dot shows the current time. With the time switched off, the day of the month takes its place.
+
 **Default size:** 6×1
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `title` | `title` (title with date and time) or `clock` (large clock with day line) |
 | `text` | *(name of your Home Assistant installation)* | Own title. If empty, the card uses the name from *Settings → System → General → Name* – if your installation has a technical name there (e.g. the host name), simply enter your place here |
 | `show_date` | `true` | Show the date |
 | `show_time` | `true` | Show the time |
@@ -85,7 +112,7 @@ What you see:
 - **Clouds in several depths** (the same realistic clouds as the weather scene), a dark cloud deck for rain and storm. The scene is kept subtle and fades out softly towards the bottom (like in the *Temperature* element), so the island and the cards stay in focus.
 - **Rain, hail and snow** fall *into* the 3D scene – drops close to you are bigger and faster than far ones. Ripples on the pond when it rains, lightning with flash for thunderstorms.
 - **Fog** hangs over the lake and between the trees.
-- **Floating island** with a natural lake (irregular shore, stones, reeds), pines, round trees, bushes and a prominent **wind turbine**. The rotor turns the faster the stronger the real wind blows and the turbine faces the wind direction. From a fresh breeze on, the **trees sway** back and forth – the stronger the wind, the wider.
+- **Floating island** with a natural lake (irregular shore, stones, reeds), pines, round trees, bushes and a prominent **wind turbine**. The rotor turns the faster the stronger the real wind blows and the turbine faces the wind direction. In calm air (0 km/h) the rotor stands still, the turbine keeps showing the wind direction. From a fresh breeze on, the **trees sway** back and forth – the stronger the wind, the wider.
 - **More life on the island:** a **windsock** behind the hut, left of the wind turbine, that hangs down in calm air, stands out straight in a storm and points with the wind · a small **hut at the lake** whose windows glow after sunset, in thunderstorms and on fully overcast days (≥ 95 % cloud cover) and whose chimney smokes when it is cold (the smoke drifts with the wind) · a red **aviation light** blinking on the wind turbine at night · **puddles** with rain rings when it rains or the ground is still wet · a **snowman** when there is snow · **leaves** whirling across the island in a storm · **ground fog** over the meadow and the lake · a **lightning strike** next to the wind turbine that lights up the island · **ducks** on the lake and **birds** in the sky in nice weather, **butterflies** on warm days · a **rainbow** when the sun shines during or right after rain.
 - **Seasons:** the deciduous trees blossom in spring, are green in summer (the lawn looks a bit drier then), turn yellow-red in autumn and are bare in winter (pines stay green). Set automatically from the date (southern hemisphere reversed) or fixed with `season`.
 - **The lake freezes** at temperatures below 0 °C – light ice with cracks and snow drifts.
@@ -255,10 +282,13 @@ A globe like a weather satellite view: real cloud pictures from weather satellit
 
 Shows the active weather warnings. A colored badge in the heading shows how many warnings are active (color = highest severity).
 
+**Cards** (`view: cards`): every warning as a card in its warning color with a large icon, four fields for the warning level and a bar that shows how much of the warning period has passed. A click opens the full text as before.
+
 **Default size:** 6×2 · **Data:** DWD Weather Warnings or Meteoalarm entities (detected automatically). Without an entity the DWD warnings are loaded online via Bright Sky (Germany only).
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `list` | `list` (compact list) or `cards` (cards with warning level and time bar) |
 | `entities` | *(automatic)* | Warning sensors / binary sensors |
 | `online` | `true` | Load DWD warnings online if there is no entity |
 | `max` | `3` | Maximum number of warnings shown |
@@ -274,10 +304,13 @@ Click a warning to open its full text. If the text doesn't fit, the element grow
 
 The temperature as a large value with an optional **thermometer**.
 
+**Ring** (`view: ring`): the same ring as humidity and air pressure, as a color scale from −20 to 40 °C. The range between today's low and high is shown in full color, the pointer marks the current temperature; next to it a short rating from *Frosty* to *Hot*.
+
 **Default size:** 2×2
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `thermometer` | `thermometer` (large value with thermometer) or `ring` (color scale as a ring) |
 | `entity` | *(weather entity / `sensors.temperature`)* | Own sensor |
 | `metric` | `temperature` | `temperature` / `apparent_temperature` (feels like) / `dew_point` |
 | `show_feels_like` | `true` | Show the feels-like temperature below |
@@ -285,6 +318,8 @@ The temperature as a large value with an optional **thermometer**.
 | `show_thermometer` | `true` | Show the thermometer. Its fill level **and** color follow the temperature (scale −15 … 40 °C) |
 | `decimals` | `1` | Decimal places (0–2) |
 | `show_scene` | `false` | Fills the background with the animated **weather scene** (like in *Current weather*). The layout of the values stays the same |
+| `show_label` | `true` | Ring: show the rating (*Frosty* … *Hot*) |
+| `show_minmax` | `true` | Show today's high and low (in the ring: highlight the range from low to high) |
 
 ---
 
@@ -292,10 +327,13 @@ The temperature as a large value with an optional **thermometer**.
 
 Today's lowest and highest temperature, optionally with the current temperature marked in between.
 
+**Day curve** (`view: curve`): instead of the bar, the temperature curve of the day in the temperature colors, with the current temperature on the curve. If the weather integration only delivers the coming hours, the curve shows the next 24 hours (from 3 rows on with times). Without hourly values the bar stays.
+
 **Default size:** 3×1 · **Data:** `min_entity` / `max_entity` (e.g. your own min / max sensors), otherwise the forecast. From 2 rows on, the times of the low and the high are shown.
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `bar` | `bar` (range as a bar) or `curve` (temperature curve of the day) |
 | `min_entity` | *(`sensors.temperature_min`)* | Sensor for today's low – any `sensor` / `input_number` is selectable |
 | `max_entity` | *(`sensors.temperature_max`)* | Sensor for today's high |
 | `entity` | *(weather entity)* | Sensor for the current temperature |
@@ -372,12 +410,15 @@ Visibility in km / mi.
 
 **Landscape** (`view: landscape`): the previous display – a landscape that fades into haze the shorter the visibility is.
 
+**Colorful display** (`colorful: true`, switch *Colorful display* in the designer): both displays in natural colors – sky, sun, clouds, meadow, hills and landmarks. The sky follows the visibility: warm light in fog, bright blue in clear air; at night with moon and lit windows. Larger tiles of the distance scale also say how far you can see, e.g. *View to the hills*. Off by default.
+
 **Default size:** 3×2 · **Data:** weather entity, own sensor or Open-Meteo (many integrations don't provide it).
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `entity` | *(automatic)* | Own visibility sensor |
 | `view` | `scale` | `scale` (distance scale with landmarks) or `landscape` (landscape in the haze) |
+| `colorful` | `false` | Natural colors with sky, sun or moon and meadow, for both displays |
 | `show_label` | `true` | Show the label |
 | `animated` | `true` | Animation (wind turbine, light and haze or drifting haze) |
 
@@ -387,15 +428,19 @@ Visibility in km / mi.
 
 Rain amount as a **rain gauge** with waves, the rain probability and little bars for the next hours.
 
+**Rain timeline** (`view: rainline`): says at a glance when it rains – *Rain from 6 PM*, *Rain until 3 PM* or *No rain for the next 12 h*. Below, the rain of the next hours as a water line; drops fall exactly where it rains, snowflakes where it snows.
+
 **Default size:** 3×2
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `gauge` | `gauge` (rain gauge) or `rainline` (course of the next hours) |
 | `entity` | *(automatic)* | Own precipitation sensor (e.g. rain gauge). If empty, the precipitation sensor from the card editor is used. A sensor for today's amount fits best – a total counter shows its total |
 | `mode` | `today` | `today` = sum of today · `current` = current intensity |
 | `hours` | `12` | Number of hours in the bar chart (3–24) |
 | `show_bars` | `true` | Show the hourly bars (opacity = rain probability) |
 | `show_gauge` | `true` | Show the rain gauge |
+| `animated` | `true` | Rain timeline: let the drops fall (off = still image) |
 
 ---
 
@@ -403,10 +448,13 @@ Rain amount as a **rain gauge** with waves, the rain probability and little bars
 
 UV index with color scale, a hint ("Sun protection needed") and today's maximum.
 
+**Sun rays** (`view: rays`): a sun with twelve rays – every ray stands for one UV level and lights up in the color of its level. The rays up to today's maximum are hinted at.
+
 **Default size:** 3×2
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `bar` | `bar` (color scale) or `rays` (sun with one ray per UV level) |
 | `entity` | *(automatic)* | Own UV sensor |
 | `show_hint` | `true` | Show the protection hint |
 | `show_max` | `true` | Show the maximum of today |
@@ -417,14 +465,18 @@ UV index with color scale, a hint ("Sun protection needed") and today's maximum.
 
 Current solar radiation in W/m², the curve of the day and the day total.
 
+**Solar panel** (`view: panel`): the cells of a solar panel fill up with the radiation (share of `max`), below the day in hourly bars with the current hour highlighted.
+
 **Default size:** 3×2 · **Data:** your sensor (`sensors.solar_radiation`) or Open-Meteo.
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `sun` | `sun` (sun with day curve) or `panel` (solar panel with hourly bars) |
 | `entity` | *(automatic)* | Own radiation sensor |
 | `show_curve` | `true` | Show the curve of the day |
 | `show_sum` | `true` | Show the day total |
 | `max` | `1000` | Top of the scale in W/m² |
+| `animated` | `true` | Solar panel: reflection moving over the panel |
 
 ---
 
@@ -432,10 +484,13 @@ Current solar radiation in W/m², the curve of the day and the day total.
 
 Pollen load per plant as a 4-step bar, sorted by load, with a rating text.
 
+**Rings** (`view: rings`): every type of pollen as an icon in a ring with four segments – the more segments light up, the higher the load. The small dot shows tomorrow's level.
+
 **Default size:** 3×3 · **Data:** your pollen sensors (e.g. DWD Pollenflug) or online via the Open-Meteo air quality API (CAMS, Europe only).
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `list` | `list` (list with bars) or `rings` (icons in rings) |
 | `entities` | *(none)* | Your pollen sensors |
 | `online` | `true` | Use online data if there are no sensors |
 | `hide_zero` | `true` | Hide plants without load |
@@ -448,10 +503,13 @@ Pollen load per plant as a 4-step bar, sorted by load, with a rating text.
 
 A weather report as text, with tabs for today, tomorrow and the day after.
 
+**Cards** (`view: cards`): the buttons for the days become small day cards with weather icon, high and low, and the headline is larger.
+
 **Default size:** 6×4 · **Data:** a text sensor (e.g. the DWD weather report sensor, attribute `data`); without a sensor the text is **generated from the forecast**.
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `text` | `text` (text with day buttons) or `cards` (day cards with icon and temperatures) |
 | `entity` | *(none)* | Text sensor |
 | `attribute` | `data` | Attribute that contains the text |
 | `range` | `today` | `today` / `tomorrow` / `day3` / `all` |
@@ -466,10 +524,13 @@ A weather report as text, with tabs for today, tomorrow and the day after.
 
 One number with an icon – ideal for small extra values next to the big elements. With the **+** next to *Measurement* in the designer you add more values to the same tile; they stand side by side (in narrow tiles in two columns without icons).
 
+**Ring** (`view: ring`): the icon sits in a small ring that shows where the value lies on its scale, in the same colors as the large elements. For the wind direction an arrow on the circle shows where the wind comes from. In a 1×1 tile the value stands in the ring.
+
 **Default size:** 2×1
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `row` | `row` (icon and value) or `ring` (icon in a ring with scale) |
 | `metric` | `humidity` | Which value to show (temperature, humidity, pressure, wind speed, gusts, UV index, cloud cover, …) |
 | `entity` | *(automatic)* | Own sensor |
 | `icon` | *(automatic)* | Own icon, e.g. `mdi:water` |
@@ -496,10 +557,13 @@ One number with an icon – ideal for small extra values next to the big element
 
 A 3D sky dome with the path of the sun (and the moon at night), based on my *Sun Position Card*. Clouds, rain, snow and lightning of the current weather can be shown inside the dome.
 
+**Horizon** (`view: horizon`): the height of the sun over 24 hours with the horizon as a line. The background shows night, twilight and daylight, the sun stands at its current height; with sunrise, sunset, the highest point of the day and the dotted path of the moon. Also works with midnight sun and polar night.
+
 **Default size:** 6×4 · **Data:** `sun.sun` (or `sun_entity`), otherwise calculated from your HA location.
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `dome` | `dome` (3D dome) or `horizon` (height of the sun over the day). `show_track`, `weather_overlay`, `show_island` and `show_values` belong to the dome |
 | `show_times` | `true` | Show sunrise / sunset times |
 | `show_track` | `true` | Show the path of the sun |
 | `show_moon` | `true` | Show the moon at night |
@@ -516,10 +580,13 @@ A 3D sky dome with the path of the sun (and the moon at night), based on my *Sun
 
 A small sun arc with sunrise, sunset, day length and remaining daylight. At night a faint sun at the horizon shows where the sun will come up next (no moon here – the moon has its own element).
 
+**24-hour clock** (`view: dial`): a dial for the whole day – noon at the top, midnight at the bottom; yellow is daylight, orange twilight, blue night. The sun (at night the moon) moves around the dial with the time.
+
 **Default size:** 3×2
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `arc` | `arc` (arc of the sun) or `dial` (24-hour clock). `sun_size` and `animate_sun` belong to the arc |
 | `show_day_length` | `true` | Show the length of the day |
 | `show_remaining` | `true` | Show the remaining daylight |
 | `sun_size` | `100` | Size of the sun on the arc in % (50 – 250) |
@@ -531,10 +598,13 @@ A small sun arc with sunrise, sunset, day length and remaining daylight. At nigh
 
 The moon in its real phase with illumination, moonrise / moonset and the next full / new moon.
 
+**Moon week** (`view: week`): today's moon large in the middle, three days before and after next to it, and below a bar with the current place in the lunar cycle from new moon to new moon (full moon in the middle).
+
 **Default size:** 3×2 · **Data:** `sensor.moon_phase` (or `moon_entity`) for the phase; illumination and times are calculated.
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `phase` | `phase` (current phase) or `week` (seven days and lunar cycle) |
 | `entity` | `sensor.moon_phase` | Moon phase sensor |
 | `show_times` | `true` | Show moonrise and moonset |
 | `show_next` | `true` | Show the next full / new moon |
@@ -614,10 +684,13 @@ A line chart of the temperature (optionally with humidity) over the next hours o
 
 **Sunrise and sunset** (`show_sun_events`): the time of sunrise and sunset replaces the nearest hour label on the time axis – highlighted in dark orange. The other labels keep their rhythm.
 
+**Pillars** (`view: pillars`): one pillar per hour in the color of its temperature, the current hour is outlined; rain appears as a blue foot. With `range: daily` every pillar reaches from the low to the high of the day. Humidity stays a line.
+
 **Default size:** 6×3
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `line` | `line` (curve) or `pillars` (one pillar per hour / day) |
 | `series` | `temperature` | `temperature` or `temperature_humidity` |
 | `range` | `24` | Visible window: `12` / `24` / `48` hours or `daily` (days) |
 | `show_precip` | `true` | Show rain bars |
@@ -631,10 +704,13 @@ A line chart of the temperature (optionally with humidity) over the next hours o
 
 An animated radar loop over a map, centered on your location.
 
+**Radar screen** (`view: scope`): the map as a round radar screen with your location in the center, distance rings with labels (km or mi, matching the zoom) and points of the compass. The rotating beam follows the animation setting of the card.
+
 **Default size:** 6×5 · **Data:** DWD radar (Germany) or RainViewer (worldwide, max. zoom 7). Base map: Esri (no key needed), OpenStreetMap or CARTO (own free API key).
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `map` | `map` (map) or `scope` (round radar screen with distance rings) |
 | `provider` | `auto` | `auto` / `dwd` / `rainviewer` |
 | `zoom` | `7` | Map zoom (4–10) |
 | `frames` | `7` | Number of radar images |
@@ -652,10 +728,13 @@ An animated radar loop over a map, centered on your location.
 
 A small tile for any Home Assistant entity (switch, light, sensor, …).
 
+**Button** (`view: button`): name and state like a modern switch – the icon and the tile light up while the entity is on, and entities that can be switched show a small toggle. Larger tiles place the icon at the top and the text at the bottom.
+
 **Default size:** 2×1
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `view` | `row` | `row` (icon with name and state) or `button` (button with switch) |
 | `entity` | *(none)* | The entity |
 | `name` | *(entity name)* | Own name |
 | `icon` | *(entity icon)* | Own icon |

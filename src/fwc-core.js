@@ -10,7 +10,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.6";
+const CARD_VERSION = "v_2.7";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {
@@ -219,7 +219,7 @@ const FWC_U = (() => {
   };
 
   return {
-    clamp, lerp, isNum, toNum, esc, n1, n2, uid, hex, rgb, scale, tempColor, uvColor, windColor, BFT_COLORS,
+    clamp, lerp, isNum, toNum, esc, n1, uid, hex, rgb, scale, tempColor, uvColor, windColor, BFT_COLORS,
     toC, fromC, windToMs, msToBft, pressToHpa, hpaTo, lenToKm, kmTo, precToMm, bearing, smoothPath, sameDay, toDate, sensorChoices,
   };
 })();
@@ -242,7 +242,7 @@ const fwcFormatters = (hass, lang) => {
     if (!nfCache[k]) {
       try {
         nfCache[k] = new Intl.NumberFormat(numLocale, { maximumFractionDigits: digits, minimumFractionDigits: Math.min(minDigits, digits), useGrouping: grouping });
-      } catch (e) {
+      } catch {
         nfCache[k] = new Intl.NumberFormat('en', { maximumFractionDigits: digits });
       }
     }
@@ -252,7 +252,7 @@ const fwcFormatters = (hass, lang) => {
   const dtf = (opts) => {
     try {
       return new Intl.DateTimeFormat(language, { timeZone, ...opts });
-    } catch (e) {
+    } catch {
       return new Intl.DateTimeFormat('en', opts);
     }
   };
@@ -266,7 +266,7 @@ const fwcFormatters = (hass, lang) => {
     return x ? f.format(x) : '–';
   };
   // Stunde: 12-h-Sprachen "8 AM", sonst "08:00"
-  const h12 = (() => { try { return !!fTime.resolvedOptions().hour12; } catch (e) { return false; } })();
+  const h12 = (() => { try { return !!fTime.resolvedOptions().hour12; } catch { return false; } })();
   return {
     language,
     num,
@@ -379,7 +379,7 @@ const FWC_ASTRO = (() => {
     return { up: moonPosition(now, lat, lng).alt > 0.125, rise: rise ? rise.t : null, set: set ? set.t : null };
   };
 
-  return { RAD, toDays, sunPosition, moonPosition, moonElongation, phaseFromElongation, normalizePhase, sunTimes, moonEvents, PHASES };
+  return { RAD, sunPosition, moonPosition, moonElongation, phaseFromElongation, normalizePhase, sunTimes, moonEvents };
 })();
 
 /* ------------------------------------------------------------------------------------------------
@@ -562,7 +562,10 @@ const FWC_ONLINE = (() => {
     return { host: j.host, frames: ((j.radar && j.radar.past) || []).map(f => ({ time: f.time, path: f.path })) };
   }, onDone);
 
-  return { openMeteo, brightSky, pollen, rainviewer, wmoToCondition };
+  // Zeitpunkt des Abrufs zu gelieferten Daten
+  const at = data => { const e = data && [...cache.values()].find(x => x.data === data); return e ? new Date(e.t) : null; };
+
+  return { openMeteo, brightSky, pollen, rainviewer, at };
 })();
 
 /* ------------------------------------------------------------------------------------------------
@@ -810,9 +813,11 @@ const FWC_MODEL = (() => {
     let online = null;
     let solarDay = [];
     if (needOnline) online = FWC_ONLINE.openMeteo(loc.lat, loc.lon, un.imperial, ext.notify);
-    const sources = new Set();
-    if (wOk) sources.add('ha');
     let usedOnline = false;
+    // Herkunft der Vorhersagen und nachträglich ergänzter Werte (für die Anzeige der Datenquellen)
+    let dailySrc = daily.length ? 'weather' : null;
+    let hourlySrc = hourly.length ? 'weather' : null;
+    const filled = {};
     if (online) {
       FWC_FIELDS.forEach((f) => {
         if (cur[f]) return;
@@ -826,14 +831,14 @@ const FWC_MODEL = (() => {
         wind_speed: convertOnline('wind_speed', f.wind_speed, online, un),
         precipitation: convertOnline('precipitation', f.precipitation, online, un),
       }));
-      if (!daily.length && online.daily.length) { daily = normForecast(convF(online.daily)); usedOnline = usedOnline || !!needs.daily; }
-      if (!hourly.length && online.hourly.length) { hourly = normForecast(convF(online.hourly)); usedOnline = usedOnline || !!needs.hourly; }
+      if (!daily.length && online.daily.length) { daily = normForecast(convF(online.daily)); dailySrc = 'online'; usedOnline = usedOnline || !!needs.daily; }
+      if (!hourly.length && online.hourly.length) { hourly = normForecast(convF(online.hourly)); hourlySrc = 'online'; usedOnline = usedOnline || !!needs.hourly; }
       // Luftfeuchte / Strahlung in der HA-Vorhersage ergänzen, wenn die Integration sie nicht liefert
       const onH = normForecast(online.hourly);
       const onD = normForecast(online.daily);
       const fill = (list, src, key, same) => {
         if (!list.length || list.some(f => f[key] !== null)) return;
-        list.forEach((f) => { const m = src.find(o => same(o.t, f.t)); if (m && m[key] !== null) { f[key] = m[key]; usedOnline = true; } });
+        list.forEach((f) => { const m = src.find(o => same(o.t, f.t)); if (m && m[key] !== null) { f[key] = m[key]; filled[key] = true; usedOnline = true; } });
       };
       const sameHour = (a, b) => Math.abs(a - b) < 30 * 60000;
       if (needs.fhum) { fill(hourly, onH, 'hum', sameHour); fill(daily, onD, 'hum', U.sameDay); }
@@ -893,6 +898,8 @@ const FWC_MODEL = (() => {
       if (today(ns)) set = today(ns);
       if (!S && todayF && todayF.sunrise) rise = todayF.sunrise;
       if (!S && todayF && todayF.sunset) set = todayF.sunset;
+      // Im hohen Norden geht die Sonne im Sommer erst nach Mitternacht unter: der Untergang gehört dann zum nächsten Kalendertag
+      if (rise && set && set < rise) set = new Date(set.getTime() + 864e5);
       sun = {
         az, el, rise, set, noon: times.noon || null, noonAlt: times.noonAlt,
         nextRise: nr || (rise && rise > now ? rise : (rise ? new Date(rise.getTime() + 864e5) : null)),
@@ -920,13 +927,14 @@ const FWC_MODEL = (() => {
     }
 
     // Warnungen
-    let warnings = null, warnSource = null, warnRegion = null;
+    let warnings = null, warnSource = null, warnRegion = null, warnIds = [], warnAt = null;
     if (needs.warnings) {
       const ids = (needs.warnings.entities && needs.warnings.entities.length) ? needs.warnings.entities
         : ((cfg.warning_entities && cfg.warning_entities.length) ? cfg.warning_entities : autoWarningEntities(hass));
       if (ids.length) {
         warnings = warningsFromEntities(hass, ids);
         warnSource = 'ha';
+        warnIds = ids;
         const r = ids.map(i => hass.states[i]).find(s => s && s.attributes.region_name);
         warnRegion = r ? r.attributes.region_name : null;
       } else if (needs.warnings.online !== false && cfg.warnings_online !== false && loc) {
@@ -937,13 +945,14 @@ const FWC_MODEL = (() => {
             ...a, event: pick(a.event), headline: pick(a.headline), description: pick(a.description), instruction: pick(a.instruction),
           })).sort((x, y) => y.level - x.level);
           warnSource = 'online';
+          warnAt = FWC_ONLINE.at(bs);
           warnRegion = bs.region;
         }
       }
     }
 
     // Pollen: eigene Sensoren (z. B. DWD Pollenflug) oder online (Open-Meteo / CAMS, nur Europa)
-    let pollen = null;
+    let pollen = null, pollenAt = null;
     if (needs.pollen) {
       const ids = needs.pollen.entities || [];
       if (ids.length) {
@@ -958,20 +967,22 @@ const FWC_MODEL = (() => {
         }) };
       } else if (needs.pollen.online !== false && loc) {
         const po = FWC_ONLINE.pollen(loc.lat, loc.lon, ext.notify);
+        pollenAt = FWC_ONLINE.at(po);
         if (po) pollen = { src: 'online', covered: po.covered, source: po.source, types: po.types.map(x => ({ ...x, value: x.today ?? x.now })) };
       }
     }
 
     return {
       now, lang, units: un, loc, condition, pollen, isDay: sun && U.isNum(sun.el) ? sun.el > 0 : (online ? online.current.is_day : true),
-      cur, daily, hourly, hourlyAll, solarDay, today: { min: tmin, max: tmax, precip: sumToday, uv: todayF ? todayF.uv : null, radSum: todayF ? todayF.radSum : null },
-      sun, moon, warnings, warnSource, warnRegion,
+      cur, daily, hourly, hourlyAll, solarDay, today: { min: tmin, max: tmax, precip: sumToday, uv: todayF ? todayF.uv : null, radSum: todayF ? todayF.radSum : null, minE: minS ? minS.e : null, maxE: maxS ? maxS.e : null },
+      sun, moon, warnings, warnSource, warnRegion, warnIds, warnAt, pollenAt,
+      dailySrc, hourlySrc, filled, condSrc: wOk ? 'weather' : (condition ? 'online' : null), onlineAt: FWC_ONLINE.at(online),
       weather: wOk ? W : null, weatherId: wid || null, missingWeather: !!wid && !W,
       online: online ? online.source : null, usedOnline, onlinePending: needOnline && !online,
     };
   };
 
-  return { build, location, units, autoWarningEntities };
+  return { build, autoWarningEntities };
 })();
 
 /* ------------------------------------------------------------------------------------------------

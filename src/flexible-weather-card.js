@@ -1,7 +1,6 @@
 /*
  * Flexible Weather Card - MAIN FILE
  * Dateiname: flexible-weather-card.js
- * Version: 2.2
  * Die Card legt alle Elemente auf ein freies Raster (Spalten x Zeilen). Das Layout entsteht im
  * Layout-Designer (Popup aus dem Karten-Editor) per Drag & Drop.
  * Daten: Wetter-Entität + eigene Sensoren aus HA, fehlende Werte optional von Open-Meteo,
@@ -9,80 +8,6 @@
  */
 
 const FWC_DEFAULTS = { columns: 6, row_height: 56, gap: 8, padding: 12 };
-
-// Feste Vorlagen (auch für den Designer und den Kartenauswahl-Dialog)
-const FWC_TEMPLATES = {
-  compact: [
-    { type: 'current', x: 0, y: 0, w: 6, h: 2, show_details: false },
-    { type: 'forecast_daily', x: 0, y: 2, w: 6, h: 2, variant: 'columns', days: 5 },
-  ],
-  standard: [
-    { type: 'header', x: 0, y: 0, w: 6, h: 1 },
-    { type: 'current', x: 0, y: 1, w: 6, h: 3 },
-    { type: 'warnings', x: 0, y: 4, w: 6, h: 1, hide_when_empty: true },
-    { type: 'wind', x: 0, y: 5, w: 3, h: 3 },
-    { type: 'humidity', x: 3, y: 5, w: 3, h: 3 },
-    { type: 'chart', x: 0, y: 8, w: 6, h: 3 },
-    { type: 'forecast_daily', x: 0, y: 11, w: 6, h: 4, days: 5, variant: 'list' },
-  ],
-  detailed: [
-    { type: 'header', x: 0, y: 0, w: 6, h: 1, show_condition: false },
-    { type: 'current', x: 0, y: 1, w: 6, h: 3 },
-    { type: 'warnings', x: 0, y: 4, w: 6, h: 2 },
-    { type: 'minmax', x: 0, y: 6, w: 6, h: 1 },
-    { type: 'wind', x: 0, y: 7, w: 3, h: 3 },
-    { type: 'pressure', x: 3, y: 7, w: 3, h: 3 },
-    { type: 'humidity', x: 0, y: 10, w: 2, h: 2 },
-    { type: 'uv', x: 2, y: 10, w: 4, h: 2 },
-    { type: 'visibility', x: 0, y: 12, w: 3, h: 2 },
-    { type: 'precipitation', x: 3, y: 12, w: 3, h: 2 },
-    { type: 'sun', x: 0, y: 14, w: 6, h: 4, show_title: false },
-    { type: 'sun_times', x: 0, y: 18, w: 3, h: 2 },
-    { type: 'moon', x: 3, y: 18, w: 3, h: 2 },
-    { type: 'chart', x: 0, y: 20, w: 6, h: 3 },
-    { type: 'forecast_hourly', x: 0, y: 23, w: 6, h: 2 },
-    { type: 'forecast_daily', x: 0, y: 25, w: 6, h: 4, days: 6, variant: 'list' },
-  ],
-  astro: [
-    { type: 'header', x: 0, y: 0, w: 6, h: 1 },
-    { type: 'sun', x: 0, y: 1, w: 6, h: 4 },
-    { type: 'sun_times', x: 0, y: 5, w: 3, h: 2 },
-    { type: 'moon', x: 3, y: 5, w: 3, h: 2 },
-  ],
-  // 3D Wetter mit Wetterszene, allen Karten und den Vorhersagen darunter
-  weather3d: [
-    { type: 'weather3d', x: 0, y: 0, w: 6, h: 6, show_scene: true, show_visibility: true, show_dew_point: true, show_clouds: true },
-    { type: 'warnings', x: 0, y: 6, w: 6, h: 1, hide_when_empty: true },
-    { type: 'forecast_hourly', x: 0, y: 7, w: 6, h: 2 },
-    { type: 'chart', x: 0, y: 9, w: 6, h: 3 },
-    { type: 'forecast_daily', x: 0, y: 12, w: 6, h: 4, days: 5, variant: 'list' },
-  ],
-  // Komplette Dashboard-Seite über die volle Breite (12 Spalten) – auf dem Handy automatisch zweispaltig
-  dashboard: [
-    { type: 'image', x: 0, y: 0, w: 5, h: 6, preset: 'windy', overlay: 'temp', mode: 'auto', fit: 'cover', zoom: 6 },
-    { type: 'current', x: 5, y: 0, w: 3, h: 2, display: 'scene', show_details: false },
-    { type: 'image', x: 8, y: 0, w: 4, h: 6, preset: 'dwd_warnings', fit: 'cover' },
-    { type: 'humidity', x: 5, y: 2, w: 3, h: 3, show_title: false },
-    { type: 'pressure', x: 5, y: 5, w: 3, h: 3, show_title: false },
-    { type: 'sun_times', x: 0, y: 6, w: 2, h: 2, show_title: false },
-    { type: 'moon', x: 2, y: 6, w: 3, h: 2, show_title: false },
-    { type: 'warnings', x: 8, y: 6, w: 4, h: 2 },
-    { type: 'weather3d', x: 0, y: 8, w: 3, h: 5, show_temp: false, show_wind: false, show_humidity: false, show_pressure: false, show_precip: false, show_uv: false, show_sun: false, show_values: true },
-    { type: 'forecast_daily', x: 3, y: 8, w: 5, h: 5, variant: 'columns', days: 8, show_temp_line: true, animate_low: true, show_pop: false, show_humidity_line: false },
-    { type: 'report', x: 8, y: 8, w: 4, h: 5, range: 'today', length: 'long', show_title: false },
-    { type: 'chart', x: 0, y: 13, w: 12, h: 2, range: '48', show_title: false, show_now: true, show_values: true, show_precip: true },
-    { type: 'image', x: 0, y: 15, w: 6, h: 6, preset: 'wetteronline', mode: 'auto', zoom: 8 },
-    { type: 'precipitation', x: 6, y: 15, w: 3, h: 3, mode: 'today' },
-    { type: 'uv', x: 9, y: 15, w: 3, h: 3 },
-    { type: 'wind', x: 6, y: 18, w: 3, h: 3 },
-    { type: 'solar', x: 9, y: 18, w: 3, h: 3 },
-  ],
-};
-// Vorlagen mit eigener Spaltenzahl (alle anderen: 6)
-const FWC_TEMPLATE_COLS = { dashboard: 12 };
-// Karten-Einstellungen, die eine Vorlage mitbringt
-const FWC_TEMPLATE_CFG = { dashboard: { row_height: 52, gap: 7, design_width: 1280 } };
-const fwcTemplate = (name) => (FWC_TEMPLATES[name] || []).map((e, i) => ({ ...e, id: `${e.type}_${i + 1}` }));
 
 // Handy-Layout: breite Karten (mehr als 6 Spalten) auf schmalen Bildschirmen sauber in höchstens zwei Spalten umbrechen.
 // Reihenfolge wie im Raster (oben → unten, links → rechts); breite Elemente gehen über die volle Breite, schmale
@@ -185,6 +110,7 @@ class FlexibleWeatherCard extends LitElement {
       _tick: { state: true },
       _forecast: { state: true },
       _expanded: { state: true },
+      _srcOpen: { state: true },
       _cw: { state: true },
     };
   }
@@ -250,11 +176,14 @@ class FlexibleWeatherCard extends LitElement {
       window.addEventListener('pointerup', up);
       window.addEventListener('pointercancel', up);
     });
+    this._bindHold();
   }
 
   // Aufgeklappte Elemente (z. B. Wetterwarnung): die unterste Rasterzeile des Elements wird so weit vergrößert,
   // bis der ganze Inhalt passt – die Elemente darunter rutschen nach unten, Elemente daneben behalten ihre Größe
   updated() {
+    const dlg = this._srcOpen && this.renderRoot.querySelector('dialog.fwc-src');
+    if (dlg && !dlg.open) { try { dlg.showModal(); } catch { dlg.setAttribute('open', ''); } }
     const grid = this.renderRoot.querySelector('.fwc-grid');
     if (!grid || this.designMode) return;
     const grown = this.renderRoot.querySelectorAll('.fwc-el.grow');
@@ -322,6 +251,8 @@ class FlexibleWeatherCard extends LitElement {
     super.disconnectedCallback();
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (this._io) { this._io.disconnect(); this._io = null; }
+    if (this._dbl) { clearTimeout(this._dbl.timer); this._dbl = null; }
+    if (this._endHold) this._endHold();
     clearInterval(this._timer);
     this._unsubscribeAll();
   }
@@ -390,9 +321,14 @@ class FlexibleWeatherCard extends LitElement {
     this._subTypes = [...new Set(types)];
     [...new Set(types)].forEach((type) => {
       this._subs[type] = this.hass.connection.subscribeMessage(
-        (ev) => { this._forecast = { ...this._forecast, [type]: ev.forecast || [] }; },
+        (ev) => { if (this._subKey === key) this._forecast = { ...this._forecast, [type]: ev.forecast || [] }; },
         { type: 'weather/subscribe_forecast', forecast_type: type, entity_id: eid },
-      ).catch((e) => { console.warn('[flexible-weather-card] forecast', type, e && e.message ? e.message : e); return null; });
+      ).catch((e) => {
+        console.warn('[flexible-weather-card] forecast', type, e && e.message ? e.message : e);
+        // Abo fehlgeschlagen: als leer melden, sonst wartet die Card ewig statt auf Open-Meteo auszuweichen
+        if (this._subKey === key) this._forecast = { ...this._forecast, [type]: [] };
+        return null;
+      });
     });
   }
 
@@ -436,38 +372,143 @@ class FlexibleWeatherCard extends LitElement {
   }
 
   /* --- Aktionen -------------------------------------------------------------------------------- */
-  _tapMode(el, def) {
-    if (el.tap_action) return 'action';
-    return def.tap ? def.tap(el) : 'more-info';
+  // Eigene Interaktionen je Element wie bei HA-Karten: tap_action, double_tap_action, hold_action,
+  // dazu optional action_entity (Entität für die Aktionen statt der des Elements)
+  _hasAct(el, key) {
+    const a = el && el[key];
+    return !!(a && a.action && a.action !== 'none');
   }
 
+  _tapMode(el, def) {
+    if (el.tap_action) return 'action';
+    const mode = def.tap ? def.tap(el.action_entity ? { ...el, entity: el.action_entity } : el) : 'more-info';
+    // Elemente ohne eigene Entität (z. B. Titel): Mit hinterlegter Entität öffnet ein Klick deren Details
+    return mode === 'none' && el.action_entity && el.tap !== 'none' ? 'more-info' : mode;
+  }
+
+  _actionEntity(el, def) {
+    return el.action_entity || (def && def.entity ? def.entity(el, this._model) : null) || null;
+  }
+
+  // Datenquellen eines Elements (je Datenstand nur einmal ermittelt)
+  _sourcesOf(el) {
+    if (this._srcModel !== this._model) { this._srcModel = this._model; this._srcRows = new Map(); }
+    if (!this._srcRows.has(el)) this._srcRows.set(el, FWC_SOURCES.list(el, this._model, this.hass, fwcT(fwcLang(this.hass, this.config))));
+    return this._srcRows.get(el);
+  }
+
+  // Kommt der wichtigste Wert von einem Online-Dienst, gibt es keine Entität zum Öffnen: Ein Klick zeigt dann die Datenquelle
+  _isOnline(el) {
+    if (el.action_entity) return false;
+    const r = this._sourcesOf(el)[0];
+    return !!r && r.kind === 'online';
+  }
+
+  _openSources(id) { if (!this.designMode) this._srcOpen = id; }
+
   _clickable(el, def) {
+    if (this._hasAct(el, 'double_tap_action') || this._hasAct(el, 'hold_action')) return true;
     const mode = this._tapMode(el, def);
     if (mode === 'action') return el.tap_action.action !== 'none';
     if (mode === 'none') return false;
-    return !!(def.entity && def.entity(el, this._model));
+    return !!this._actionEntity(el, def) || this._isOnline(el);
   }
 
+  // Aktion von Home Assistant ausführen lassen (more-info, toggle, navigate, url, perform-action, assist)
+  _fireAction(el, def, action) {
+    const config = { entity: this._actionEntity(el, def) || undefined };
+    ['tap_action', 'double_tap_action', 'hold_action'].forEach((k) => { if (el[k]) config[k] = el[k]; });
+    fireEvent(this, 'hass-action', { config, action });
+  }
+
+  _swiped() { return !!this._swipeAt && Date.now() - this._swipeAt < 350; } // Klick nach dem Wischen ignorieren
+
   _onTap(ev, el, def) {
-    if (this.designMode || !this.hass) return;
-    if (this._swipeAt && Date.now() - this._swipeAt < 350) return; // Klick nach dem Wischen ignorieren
-    const mode = this._tapMode(el, def);
-    const eid = def.entity ? def.entity(el, this._model) : null;
-    if (mode === 'action') {
-      fireEvent(this, 'hass-action', { config: { entity: eid || undefined, tap_action: el.tap_action }, action: 'tap' });
-      return;
-    }
-    if (mode === 'none' || !eid) return;
-    if (mode === 'toggle') this.hass.callService('homeassistant', 'toggle', { entity_id: eid });
-    else fireEvent(this, 'hass-more-info', { entityId: eid });
+    if (this.designMode || !this.hass || this._swiped()) return;
+    this._tapOrDouble(el, def, () => {
+      const mode = this._tapMode(el, def);
+      if (mode === 'action') { if (this._hasAct(el, 'tap_action')) this._fireAction(el, def, 'tap'); return; }
+      if (mode === 'more-info' && this._isOnline(el)) { this._openSources(el.id); return; }
+      const eid = this._actionEntity(el, def);
+      if (mode === 'none' || !eid) return;
+      if (mode === 'toggle') this.hass.callService('homeassistant', 'toggle', { entity_id: eid });
+      else fireEvent(this, 'hass-more-info', { entityId: eid });
+    });
   }
 
   // Klick auf einen einzelnen Wert innerhalb eines Elements (z. B. Wind im 3D-Wetter): Detailansicht dieses Werts
   _onSubTap(ev, el, eid) {
-    if (this.designMode || !this.hass || !eid || (el && el.tap_action)) return;
+    if (this.designMode || !this.hass || !eid || (el && (el.tap_action || el.action_entity))) return;
     ev.stopPropagation();
-    if (this._swipeAt && Date.now() - this._swipeAt < 350) return;
-    fireEvent(this, 'hass-more-info', { entityId: eid });
+    if (this._swiped()) return;
+    this._tapOrDouble(el, FWC_EL.TYPES[el.type], () => fireEvent(this, 'hass-more-info', { entityId: eid }));
+  }
+
+  // Nur mit eingerichteter Doppelklick-Aktion kurz abwarten, ob ein zweiter Klick folgt – sonst sofort reagieren
+  _tapOrDouble(el, def, tap) {
+    const p = this._dbl;
+    this._dbl = null;
+    if (p) clearTimeout(p.timer);
+    if (p && p.id === el.id) { this._fireAction(el, def, 'double_tap'); return; }
+    if (p) p.tap();
+    if (!this._hasAct(el, 'double_tap_action')) { tap(); return; }
+    this._dbl = { id: el.id, tap, timer: 0 };
+    this._waitDouble(250);
+  }
+
+  _waitDouble(ms) {
+    const p = this._dbl;
+    clearTimeout(p.timer);
+    p.timer = setTimeout(() => { if (this._dbl === p) this._dbl = null; p.tap(); }, ms);
+  }
+
+  // Langer Klick (0,5 s halten): Beim Loslassen ausführen, bei Bewegung oder Scrollen abbrechen
+  _bindHold() {
+    const root = this.renderRoot;
+    let g = null;
+    const end = () => {
+      if (!g) return;
+      clearTimeout(g.timer);
+      g.node.classList.remove('fwc-held');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', end);
+      g = null;
+    };
+    const move = (e) => { if (g && Math.hypot(e.clientX - g.x, e.clientY - g.y) > 10) end(); };
+    const up = (e) => {
+      const h = g;
+      end();
+      // Zeitstempel der Eingabe prüfen: Bei ausgelastetem Gerät darf ein kurzer Tipp nicht als langer gelten
+      if (!h || !h.held || e.timeStamp - h.ts < 400) return;
+      this._heldAt = Date.now();
+      this._fireAction(h.el, FWC_EL.TYPES[h.el.type], 'hold');
+    };
+    root.addEventListener('pointerdown', (e) => {
+      end();
+      if (this.designMode || !this.hass || !e.isPrimary || e.button !== 0) return;
+      const cell = e.composedPath().find(n => n.dataset && n.dataset.fwcCell);
+      const el = cell && this._elements.find(x => x.id === cell.dataset.fwcCell);
+      // Zweiter Tipp hat begonnen: auf langsamen Geräten (Wandtablets) kommt sein Klick erst deutlich später an
+      if (el && this._dbl && this._dbl.id === el.id) this._waitDouble(700);
+      const node = el && cell.querySelector('.fwc-el');
+      if (!node || !this._hasAct(el, 'hold_action')) return;
+      g = { el, node, x: e.clientX, y: e.clientY, ts: e.timeStamp, held: false, touch: e.pointerType !== 'mouse', timer: 0 };
+      g.timer = setTimeout(() => { g.held = true; node.classList.add('fwc-held'); fireEvent(this, 'haptic', 'medium'); }, 500);
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', end);
+    });
+    // Langes Drücken auf dem Touchscreen soll kein Kontextmenü öffnen
+    root.addEventListener('contextmenu', (e) => { if (g && g.touch) e.preventDefault(); });
+    // Der Klick nach dem langen Klick gehört noch dazu und löst nichts mehr aus
+    root.addEventListener('click', (e) => {
+      if (!this._heldAt || Date.now() - this._heldAt > 400) return;
+      this._heldAt = 0;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+    this._endHold = end;
   }
 
   _toggleExpand(key) {
@@ -503,6 +544,7 @@ class FlexibleWeatherCard extends LitElement {
       expanded: this._expanded, toggleExpand: (k) => this._toggleExpand(k), childCard: (el) => this._childCard(el),
       onTap: (e, el, def) => this._onTap(e, el, def), clickable: (el, def) => this._clickable(el, def), notify: this._notify,
       moreInfo: (e, el, eid) => this._onSubTap(e, el, eid),
+      sources: cfg.show_sources === true ? el => FWC_SOURCES.badge(this._sourcesOf(el), t) : null, openSources: id => this._openSources(id),
       ui: { get: k => this._ui.get(k), set: (k, v) => { this._ui.set(k, v); this.requestUpdate(); } },
     };
 
@@ -529,10 +571,13 @@ class FlexibleWeatherCard extends LitElement {
       cfg.element_radius !== undefined && cfg.element_radius !== '' ? `--fwc-radius:${px(Number(cfg.element_radius))}` : '',
     ].filter(Boolean).join(';');
 
+    // Zeile mit den Datenquellen: nur Online-Dienste (Standard), alle Quellen (show_attribution: all) oder aus (false)
     const attrib = [];
-    if (cfg.show_attribution !== false) {
+    const allSrc = cfg.show_attribution === 'all' && elements.length ? FWC_SOURCES.summary(this._cardSources(), t) : '';
+    if (cfg.show_attribution !== false && !allSrc) {
       if (model.usedOnline && model.online) attrib.push(`${t('w.data_by')}: ${model.online}`);
       if (model.warnSource === 'online' && elements.some(e => e.type === 'warnings')) attrib.push(`${t('w.warnings_by')}: DWD / Bright Sky`);
+      if (model.pollen && model.pollen.src === 'online' && elements.some(e => e.type === 'pollen')) attrib.push(`${t('el.pollen')}: ${model.pollen.source}`);
     }
     const empty = !elements.length;
 
@@ -546,9 +591,29 @@ class FlexibleWeatherCard extends LitElement {
           ${shown.map(el => this._renderCell(el, model, ctx, hidden.has(el.id)))}
           ${this.designMode && this.ghost ? html`<div class="fwc-ghost ${this.ghost.invalid ? 'invalid' : ''}" style="grid-column:${this.ghost.x + 1} / span ${this.ghost.w};grid-row:${this.ghost.y + 1} / span ${this.ghost.h}"></div>` : ''}
         </div>
-        ${attrib.length ? html`<div class="fwc-attrib">${attrib.join(' · ')}</div>` : ''}
+        ${attrib.length || allSrc ? html`<div class="fwc-attrib ${allSrc ? 'all' : ''}" role="button" tabindex="0" title=${t('src.title')} @click=${() => this._openSources('all')}
+          @keydown=${(e) => { if (e.key === 'Enter') this._openSources('all'); }}>${allSrc || attrib.join(' · ')}</div>` : ''}
       </ha-card>
+      ${this._srcOpen && !this.designMode ? this._renderSources(t, ctx.f) : ''}
     `;
+  }
+
+  // Alle Quellen der Card, bei einzelnen Elementen steht der Name des Elements dabei
+  _cardSources() {
+    return FWC_SOURCES.group(this._elements.flatMap(el => this._sourcesOf(el).filter(r => r.kind !== 'none')));
+  }
+
+  // Fenster „Datenquellen“: woher jeder Wert kommt, mit Link zur Entität bzw. zur Webseite des Dienstes
+  _renderSources(t, f) {
+    const el = this._srcOpen === 'all' ? null : this._elements.find(e => e.id === this._srcOpen);
+    const groups = el ? FWC_SOURCES.group(this._sourcesOf(el)) : this._cardSources();
+    const close = () => { this._srcOpen = null; };
+    return html`<dialog class="fwc-src" @close=${close} @click=${(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div class="fwc-src-in">
+        <header><h3>${t('src.title')}<span>${el ? el.title || t(`el.${el.type}`) : t('src.whole_card')}</span></h3>
+          <button aria-label=${t('src.close')} title=${t('src.close')} @click=${close}><ha-icon icon="mdi:close"></ha-icon></button></header>
+        ${groups.length ? FWC_SOURCES.view(groups, { t, f, onEntity: (entityId) => { close(); fireEvent(this, 'hass-more-info', { entityId }); } }) : html`<p>${t('src.none')}</p>`}
+      </div></dialog>`;
   }
 
   // Formatierer (Intl-Objekte) nur neu anlegen, wenn sich Sprache, Profil-Einstellungen oder Zeitzone ändern
@@ -562,9 +627,10 @@ class FlexibleWeatherCard extends LitElement {
   _renderCell(el, model, ctx, isHidden) {
     const sel = this.designMode && this.selectedId === el.id;
     const def = FWC_EL.TYPES[el.type];
-    return html`<div class="fwc-cell ${sel ? 'sel' : ''} ${this.dragId === el.id ? 'dragging' : ''} ${isHidden ? 'is-hidden' : ''}"
+    return html`<div class="fwc-cell ${sel ? 'sel' : ''} ${this.dragId === el.id ? 'dragging' : ''} ${isHidden ? 'is-hidden' : ''} ${!this.designMode && (this._hasAct(el, 'hold_action') || this._hasAct(el, 'double_tap_action')) ? 'gest' : ''}"
         data-fwc-cell=${el.id} style="grid-column:${el.x + 1} / span ${el.w};grid-row:${el.y + 1} / span ${el.h}${el.radius !== undefined && el.radius !== '' ? `;--fwc-radius:${Number(el.radius)}px` : ''}">
       ${FWC_EL.render(el, model, ctx)}
+      ${def && def.embed && !this.designMode && this._clickable(el, def) ? html`<div class="fwc-act-cover" @click=${e => this._onTap(e, el, def)}></div>` : ''}
       ${this.designMode ? html`
         <div class="fwc-cover" data-fwc-id=${el.id}></div>
         ${isHidden ? html`<div class="fwc-hidden-badge"><ha-icon icon="mdi:eye-off-outline"></ha-icon></div>` : ''}
@@ -609,7 +675,7 @@ class FlexibleWeatherCard extends LitElement {
   }
 
   static get styles() {
-    return [FWC_EL.styles, css`
+    return [FWC_EL.styles, FWC_SOURCES.styles, css`
       :host { display: block; }
       /* außerhalb des sichtbaren Bereichs: alle Animationen anhalten */
       :host([offscreen]) *, :host([offscreen]) *::before, :host([offscreen]) *::after { animation-play-state: paused !important; }
@@ -628,7 +694,27 @@ class FlexibleWeatherCard extends LitElement {
       }
       .fwc-grid[data-grow] { grid-template-rows: var(--fwc-grow-rows) !important; }
       .fwc-cell { position: relative; min-width: 0; min-height: 0; }
-      .fwc-attrib { margin-top: 6px; text-align: right; font-size: 10.5px; color: var(--secondary-text-color); opacity: .75; }
+      /* Langer Klick und Doppelklick: kein Markieren, kein Zoomen; beim Halten gibt das Element leicht nach */
+      .fwc-cell.gest { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+      .fwc-cell.gest > .fwc-el { transition: transform .15s; }
+      .fwc-el.fwc-held { transform: scale(.97); }
+      /* Eingebettete Seiten und HA-Karten fangen Klicks selbst ab: Mit eigenen Aktionen liegt eine durchsichtige Fläche darüber */
+      .fwc-act-cover { position: absolute; inset: 0; z-index: 2; cursor: pointer; }
+      .fwc-attrib { margin-top: 6px; text-align: right; font-size: 10.5px; color: var(--secondary-text-color); opacity: .75; cursor: pointer; }
+      .fwc-attrib:hover, .fwc-attrib:focus-visible { opacity: 1; outline: none; text-decoration: underline; }
+      .fwc-attrib.all { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; opacity: .9; }
+      .fs-chip { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+      .fs-chip ha-icon { --mdc-icon-size: 13px; color: var(--fs-c); flex-shrink: 0; }
+      dialog.fwc-src { width: min(400px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px)); padding: 0; border: 1px solid var(--divider-color); border-radius: 8px; overflow: auto; font-size: 14px;
+        color: var(--primary-text-color); background: var(--ha-dialog-surface-background, var(--card-background-color, #fff)); box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
+      dialog.fwc-src::backdrop { background: rgba(0, 0, 0, .45); }
+      .fwc-src-in { padding: 0 18px 14px; }
+      .fwc-src-in p { margin: 0; color: var(--secondary-text-color); }
+      .fwc-src-in header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; margin: 0 -18px 6px; padding: 12px 10px 10px 18px; background: var(--ha-dialog-surface-background, var(--card-background-color, #fff)); }
+      .fwc-src-in h3 { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 500; line-height: 1.3; }
+      .fwc-src-in h3 span { display: block; font-size: 12.5px; font-weight: 400; color: var(--secondary-text-color); }
+      .fwc-src-in header button { width: 36px; height: 36px; padding: 0; border: none; border-radius: 6px; background: none; color: var(--secondary-text-color); cursor: pointer; --mdc-icon-size: 20px; }
+      .fwc-src-in header button:hover { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
       .fwc-placeholder { display: flex; align-items: center; gap: 12px; padding: 8px; color: var(--secondary-text-color); }
       .fwc-placeholder ha-icon { --mdc-icon-size: 32px; color: var(--primary-color); }
       .fwc-warn { display: flex; align-items: center; gap: 8px; color: var(--error-color, #db4437); font-size: 13px; margin-bottom: 8px; }
