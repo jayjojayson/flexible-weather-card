@@ -126,9 +126,11 @@ What you see:
 | Option | Default | Description |
 | --- | --- | --- |
 | `entity` | *(`sensors.temperature` of the card / weather entity)* | Own temperature sensor. The sensor from the card editor is used automatically if you leave this empty |
+| `rain_entity` | *(`sensors.precipitation` of the card)* | Own rain sensor or rain detector. A sensor for the **rain rate** (mm/h) lets it rain in the scene as soon as it measures rain, even if the weather data still says dry. A sensor for the **amount** (e.g. rain today in mm) delivers the amount shown and wet ground for three hours after the last rain. A **rain detector** (`binary_sensor`, wet / dry) decides whether it rains in the scene; amount and strength then still come from the precipitation sensor of the card or the weather data. Empty = the sensors from the card editor |
 | `show_scene` | `true` | Weather scene (sky, clouds, sun / moon) in the background |
 | `show_landscape` | `true` | Island with trees, lake and wind turbine (off = only sky, clouds and weather) |
 | `show_values` | `false` | **Values in the graphic:** the temperature stands free at the top left (only if the temperature field is off) and *wind* (arrow in wind direction), *humidity* and *air pressure* in one free row below the island – no lines, no boxes, the island keeps its size and the sun / moon stays free. Values that are already shown as cards are not repeated. Ideal if you only use the island (switch off the temperature field and all cards) |
+| `show_rain` | `false` | Rain in the row with the values (needs `show_values`). On automatically if you set a `rain_entity` |
 | `wind_object` | `both` | Wind turbine and / or windsock on the island: `both`, `turbine`, `windsock` |
 | `season` | `auto` | Season of the trees: `auto` (from the date), `spring`, `summer`, `autumn`, `winter` |
 | `show_temp` | `true` | Big temperature field (off = only the value cards) |
@@ -139,7 +141,7 @@ What you see:
 | `show_wind` | `true` | Card *Wind* – arrow in wind direction, colored by strength, speed, gusts and direction |
 | `show_humidity` | `true` | Card *Humidity* |
 | `show_pressure` | `true` | Card *Air pressure* (always in hPa) |
-| `show_precip` | `true` | Card *Precipitation* – probability and amount of today |
+| `show_precip` | `true` | Card *Precipitation* – probability and amount (measured by your sensor, otherwise the forecast for today) |
 | `show_uv` | `true` | Card *UV index* with rating |
 | `show_sun` | `true` | Card *Sunrise / sunset* |
 | `show_visibility` | `false` | Card *Visibility* |
@@ -192,11 +194,13 @@ What the figure wears:
 | Option | Default | Description |
 | --- | --- | --- |
 | `entity` | *(`sensors.temperature` of the card / weather entity)* | Own temperature sensor. The sensor from the card editor is used automatically if you leave this empty |
+| `rain_entity` | *(`sensors.precipitation` of the card)* | Own rain sensor or rain detector. A sensor for the **rain rate** (mm/h) lets it rain in the scene as soon as it measures rain, even if the weather data still says dry. A sensor for the **amount** (e.g. rain today in mm) delivers the amount shown and wet ground for three hours after the last rain. A **rain detector** (`binary_sensor`, wet / dry) decides whether it rains in the scene; amount and strength then still come from the precipitation sensor of the card or the weather data. Empty = the sensors from the card editor |
 | `figure` | `man` | Figure: `man`, `woman` or `frog` (weather frog) |
 | `show_mood` | `true` | Facial expression to match the weather (laughing, friendly, sad, sceptical). Off = always a happy face |
 | `dress_by` | `apparent_temperature` | Clothes follow the `apparent_temperature` (feels like) or the measured `temperature` |
 | `show_scene` | `true` | Weather scene (sky, clouds, sun / moon) in the background |
 | `show_values` | `false` | **Values in the graphic:** temperature at the top left (only if the temperature field is off) and *wind*, *humidity* and *air pressure* in one free row below the figure |
+| `show_rain` | `false` | Rain in the row with the values (needs `show_values`). On automatically if you set a `rain_entity` |
 | `show_temp` | `true` | Big temperature field (off = only the value cards) |
 | `show_condition` | `true` | Show the condition as text |
 | `show_feels_like` | `true` | Show the feels-like temperature |

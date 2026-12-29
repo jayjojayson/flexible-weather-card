@@ -10,7 +10,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.7";
+const CARD_VERSION = "v_2.8";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {
@@ -143,6 +143,28 @@ const FWC_U = (() => {
   const kmTo = (v, u) => v / (LEN_TO_KM[String(u || 'km').toLowerCase()] || 1);
   const precToMm = (v, u) => (/in/i.test(u || '') ? v * 25.4 : (/cm/i.test(u || '') ? v * 10 : v));
 
+  // Regenstärke (mm/h, in/h, mm/d, mm/min …) oder Regenmenge (mm, in, l/m²)? Stärke in mm/h, bei einer Menge null
+  const rainRate = (v, u, dc) => {
+    const per = /\/\s*(h|d|min)|([ip]?ph)$/i.exec(String(u || '').trim());
+    if (!per && dc !== 'precipitation_intensity') return null;
+    const k = per && per[1] ? { h: 1, d: 1 / 24, min: 60 }[per[1].toLowerCase()] : 1;
+    return precToMm(v, u) * k;
+  };
+
+  // Wetterzustand mit dem Regenmelder abgleichen (det: true = nass, false = trocken, null = kein Melder).
+  // Nass: Es regnet, auch wenn die Wetterdaten trocken melden (bis 0,5 °C Schnee). Trocken: kein Regen – Schnee und Hagel bleiben.
+  const WET_CONDS = ['rainy', 'pouring', 'lightning-rainy', 'snowy', 'snowy-rainy', 'hail'];
+  const rainCond = (cond, det, tempC, rate) => {
+    if (det === false) return { rainy: 'cloudy', pouring: 'cloudy', 'lightning-rainy': 'lightning' }[cond] || cond;
+    if (det !== true || WET_CONDS.includes(cond)) return cond;
+    return cond === 'lightning' ? 'lightning-rainy' : isNum(tempC) && tempC <= 0.5 ? 'snowy' : isNum(rate) && rate >= 7.6 ? 'pouring' : 'rainy';
+  };
+  // Regenmelder auslesen: { v: nass?, e: Entität }, ohne gültigen Zustand null
+  const detector = (hass, eid) => {
+    const s = eid && hass.states[eid];
+    return s && ['on', 'off'].includes(s.state) ? { v: s.state === 'on', e: eid } : null;
+  };
+
   // Windrichtung: Zahl (°) oder Text (N, NNO, SW, ...) -> Grad
   const COMPASS_EN = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   const COMPASS_DE = ['N', 'NNO', 'NO', 'ONO', 'O', 'OSO', 'SO', 'SSO', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -195,6 +217,7 @@ const FWC_U = (() => {
     irradiance: ['w/m2', 'w/m^2', 'btu/(h⋅ft2)', 'btu/(h·ft2)'],
   };
   const CLASS_WORDS = { precipitation: /regen|rain|niederschlag|precip|ombro/i, precipitation_intensity: /regen|rain|niederschlag|precip/i };
+  const RAIN_WORDS = /regen|rain|niederschlag|precip|pluie|nass|\bwet\b/i;
   const normUnit = u => String(u || '').toLowerCase().replace(/\s+/g, '').replace(/²/g, '2');
   // Liste der passenden Entitäten (für include_entities) – null, wenn ohne device_class gefiltert wird
   const sensorChoices = (hass, deviceClass, domains = ['sensor', 'input_number'], current = null) => {
@@ -208,6 +231,8 @@ const FWC_U = (() => {
       const a = hass.states[id].attributes || {};
       if (a.device_class && dcs.includes(a.device_class)) return true;
       if (a.device_class && a.device_class !== 'None') return false; // andere Klasse (z. B. Batterie mit %)
+      // Regenmelder ohne device_class (Templates, ESPHome, MQTT …) am Namen erkennen
+      if (id.startsWith('binary_sensor.')) return dcs.includes('moisture') && RAIN_WORDS.test(`${id} ${a.friendly_name || ''}`);
       const u = normUnit(a.unit_of_measurement);
       if (u && units.has(u)) return true;
       if (words.length && !u && isNum(parseFloat(hass.states[id].state))) return words.some(w => w.test(`${id} ${a.friendly_name || ''}`));
@@ -220,7 +245,7 @@ const FWC_U = (() => {
 
   return {
     clamp, lerp, isNum, toNum, esc, n1, uid, hex, rgb, scale, tempColor, uvColor, windColor, BFT_COLORS,
-    toC, fromC, windToMs, msToBft, pressToHpa, hpaTo, lenToKm, kmTo, precToMm, bearing, smoothPath, sameDay, toDate, sensorChoices,
+    toC, fromC, windToMs, msToBft, pressToHpa, hpaTo, lenToKm, kmTo, precToMm, rainRate, rainCond, detector, bearing, smoothPath, sameDay, toDate, sensorChoices,
   };
 })();
 
@@ -858,6 +883,15 @@ const FWC_MODEL = (() => {
     let condition = wOk ? W.state : null;
     if (!condition && online) { condition = online.current.condition; usedOnline = usedOnline || !!needs.condition; }
 
+    // Regenmelder der Card: gilt für alle Elemente, die den aktuellen Wetterzustand zeigen
+    const condRaw = condition;
+    const rainDet = U.detector(hass, sensors.rain_detector);
+    if (rainDet) {
+      const pr = cur.precipitation, ps = pr && pr.src === 'sensor' && hass.states[pr.e];
+      condition = U.rainCond(condition, rainDet.v, cur.temperature ? U.toC(cur.temperature.v, cur.temperature.u) : null,
+        ps ? U.rainRate(pr.v, pr.u, ps.attributes.device_class) : null);
+    }
+
     derivePop();
 
     // Heute min/max
@@ -973,7 +1007,7 @@ const FWC_MODEL = (() => {
     }
 
     return {
-      now, lang, units: un, loc, condition, pollen, isDay: sun && U.isNum(sun.el) ? sun.el > 0 : (online ? online.current.is_day : true),
+      now, lang, units: un, loc, condition, condRaw, rainDet, pollen, isDay: sun && U.isNum(sun.el) ? sun.el > 0 : (online ? online.current.is_day : true),
       cur, daily, hourly, hourlyAll, solarDay, today: { min: tmin, max: tmax, precip: sumToday, uv: todayF ? todayF.uv : null, radSum: todayF ? todayF.radSum : null, minE: minS ? minS.e : null, maxE: maxS ? maxS.e : null },
       sun, moon, warnings, warnSource, warnRegion, warnIds, warnAt, pollenAt,
       dailySrc, hourlySrc, filled, condSrc: wOk ? 'weather' : (condition ? 'online' : null), onlineAt: FWC_ONLINE.at(online),

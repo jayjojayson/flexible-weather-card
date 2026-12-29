@@ -2,6 +2,26 @@
 
 [English version](../CHANGELOG.md)
 
+## v2.8
+
+### Neu: Regenmelder (nass / trocken)
+- Neuer Standard-Sensor **Regenmelder** im Karten-Editor (`sensors.rain_detector`, ein `binary_sensor`). Er gilt für alle Elemente, die das aktuelle Wetter zeigen: *Aktuelles Wetter*, *3D Wetter*, *Wettermännchen*, *Sonnenstand*, *Titel & Datum* und den *Wetterbericht*.
+- **Nass:** Es regnet, auch wenn die Wetterdaten noch trocken melden (bis 0,5 °C schneit es). **Trocken:** kein Regen, auch wenn die Wetterdaten welchen melden; Schnee und Hagel bleiben. Ist der Melder nicht verfügbar, gelten wie bisher die Wetterdaten.
+- *Niederschlag* zeigt *Nass* / *Trocken* neben der Menge. Ohne messenden Sensor zeigt das auch *Regen in der Grafik*.
+- Bei *3D Wetter* und *Wettermännchen* lässt sich der Melder auch direkt im Element wählen. Ist im Karten-Editor keiner eingetragen, gilt er dann für die ganze Card.
+
+### 3D Wetter und Wettermännchen: eigener Regensensor
+- Neue Option **Regensensor oder Regenmelder** (`rain_entity`) bei beiden Elementen. Leer = die Sensoren aus dem Karten-Editor, wie bei der Temperatur.
+- Ein Sensor für die **Regenstärke** (mm/h) lässt es jetzt in der Szene regnen, sobald er Regen misst – das Wettermännchen spannt den Schirm auf –, auch wenn die Wetterdaten noch trocken melden. Bis 0,5 °C schneit es. Das gilt auch für den Sensor aus dem Karten-Editor.
+- Die Karte *Niederschlag* zeigt die **gemessene Menge** deines Sensors. Bisher stand dort immer die Vorhersage für heute, auch mit eigenem Sensor.
+- **Regen in der Grafik** (`show_rain`): der gemessene Wert neben Wind, Luftfeuchte und Luftdruck. Automatisch an, wenn das Element einen eigenen Regensensor hat, sonst aus.
+
+### Designer
+- Die **Datenquellen** eines Elements stehen jetzt in einer aufklappbaren Box ganz am Ende der Eigenschaften, unter *Interaktionen*, und sind zuerst zugeklappt. Die Einstellungen des Elements stehen wieder oben.
+
+### Fehlerbehebungen
+- *3D Wetter* und *Wettermännchen*: Ein Sensor für die Tagesmenge (z. B. Regen heute) wurde wie die momentane Regenstärke behandelt. Die Stärke des Regens folgte dadurch der Tagesmenge, und der Boden blieb den ganzen Tag nass. Jetzt trocknet der Boden drei Stunden nach dem letzten Regen ab.
+
 ## v2.7
 
 ### Neue Ansichten

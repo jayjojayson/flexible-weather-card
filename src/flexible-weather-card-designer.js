@@ -55,7 +55,7 @@ const FWC_F_I18N = fwcSection('fields');
         _tplSize: { state: true },
         _tplTag: { state: true },
         _yamlError: { state: true },
-        _actOpen: { state: true },
+        _folds: { state: true },
       };
     }
 
@@ -65,6 +65,7 @@ const FWC_F_I18N = fwcSection('fields');
       this._histLen = 0;
       this._sel = null;
       this._preview = null;
+      this._folds = [];
       this._width = 'm';
       this._zoom = 'fit';
       try { const z = localStorage.getItem('fwc-designer-zoom'); if (z) this._zoom = z === 'fit' ? 'fit' : Number(z) || 'fit'; } catch { /* kein Speicher */ }
@@ -112,8 +113,8 @@ const FWC_F_I18N = fwcSection('fields');
         else if (c.columns > 6) this._width = 'xl';
         this._step = c.elements.length ? 'edit' : 'templates';
       }
-      // Interaktionen: für jedes neu gewählte Element zuerst zugeklappt
-      if (this._actOpen && this._actOpen !== this._sel) this._actOpen = null;
+      // Interaktionen und Datenquellen: für jedes neu gewählte Element zuerst zugeklappt
+      if (this._folds.length && !this._folds.every(x => x.startsWith(`${this._sel}|`))) this._folds = [];
       if (this.hass && this.hass.themes && this.hass.themes.darkMode === false) this.setAttribute('data-light', '');
       else this.removeAttribute('data-light');
     }
@@ -559,7 +560,7 @@ const FWC_F_I18N = fwcSection('fields');
       switch (f.type) {
         case 'entity': return this._entityField(label, val, v => set(v || undefined), f, false, f.inherit ? f.inherit(el, this._cfg, this.hass) : null);
         case 'entities': return this._entityField(label, val, v => set(Array.isArray(v) && v.length ? v : undefined), f, true, f.inherit ? f.inherit(el, this._cfg, this.hass) : null);
-        case 'bool': return this._toggle(label, val === undefined ? f.def !== false : val, v => set(v));
+        case 'bool': return this._toggle(label, val === undefined ? (typeof f.def === 'function' ? f.def(el) : f.def !== false) : val, v => set(v));
         case 'number': return this._number(label, val ?? f.def ?? '', f.min, f.max, f.step || 1, v => set(v), f.unit);
         case 'select': {
           const opts = f.options.map(o => [o, this._o(f.key === 'metric' && el.type === 'temperature' ? 'temp_metric' : f.key, o)]);
@@ -684,13 +685,30 @@ const FWC_F_I18N = fwcSection('fields');
         </div></div>`;
     }
 
+    // Aufklappbare Box am Ende der Eigenschaften, für jedes neu gewählte Element zuerst zugeklappt
+    _fold(el, key, icon, title, extra, body) {
+      const id = `${el.id}|${key}`;
+      const open = this._folds.includes(id);
+      const toggle = () => {
+        this._folds = open ? this._folds.filter(x => x !== id) : [...this._folds, id];
+        if (!open) this.updateComplete.then(() => { const b = this.renderRoot.querySelector(`.fold[data-k="${key}"]`); if (b) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      };
+      return html`<div class="sub-box fold ${open ? 'open' : ''}" data-k=${key}>
+        <button class="sub-title" aria-expanded=${open ? 'true' : 'false'} @click=${toggle}>
+          <ha-icon .icon=${icon}></ha-icon><span>${title}</span>${extra}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>
+        </button>
+        ${open ? body() : ''}
+      </div>`;
+    }
+
     // Datenquellen des Elements: je Quelle eine Zeile mit den Werten, die sie liefert, und einem Link dorthin
-    _sourceInfo(el) {
+    _renderSources(el) {
       const card = this._card();
       if (!card || !card._model) return '';
-      const groups = FWC_SOURCES.group(FWC_SOURCES.list(el, card._model, this.hass, this._t));
-      if (!groups.length) return '';
-      return html`<div class="sub-box src-box"><div class="sub-title"><ha-icon icon="mdi:database-outline"></ha-icon>${this._t('src.title')}</div>${FWC_SOURCES.view(groups, { t: this._t, f: fwcFormatters(this.hass, this._lang) })}</div>`;
+      const rows = FWC_SOURCES.list(el, card._model, this.hass, this._t);
+      if (!rows.length) return '';
+      return this._fold(el, 'src', 'mdi:database-outline', this._t('src.title'), html`<span class="fold-ic">${FWC_SOURCES.badge(rows, this._t)}</span>`,
+        () => html`<div class="fold-in">${FWC_SOURCES.view(FWC_SOURCES.group(rows), { t: this._t, f: fwcFormatters(this.hass, this._lang) })}</div>`);
     }
 
     _renderElProps(el) {
@@ -704,7 +722,6 @@ const FWC_F_I18N = fwcSection('fields');
           <div class="chip"><ha-icon .icon=${def.icon}></ha-icon></div>
           <div><div class="ph-title">${this._t(`el.${el.type}`)}</div><div class="muted small">${this._t(`eldesc.${el.type}`)}</div></div>
         </div>
-        ${this._sourceInfo(el)}
         <div class="sub-box">
           <div class="sub-title"><ha-icon icon="mdi:arrow-expand-all"></ha-icon>${this._d('position')}</div>
           <div class="two">
@@ -734,23 +751,14 @@ const FWC_F_I18N = fwcSection('fields');
               <button class="btn small ${el.color ? '' : 'on'}" @click=${() => this._patchEl(el.id, { color: undefined })}>${this._d('auto')}</button>
             </div></div>
         </div>
-        ${this._renderActions(el, def)}`;
+        ${this._renderActions(el, def)}
+        ${this._renderSources(el)}`;
     }
 
     // Interaktionen: Klick, Doppelklick und langer Klick mit dem Aktions-Editor von Home Assistant
     _renderActions(el, def) {
-      const open = this._actOpen === el.id;
       const used = ACTIONS.filter(k => el[k]).length + (el.action_entity ? 1 : 0);
-      const toggle = () => {
-        this._actOpen = open ? null : el.id;
-        if (!open) this.updateComplete.then(() => { const b = this.renderRoot.querySelector('.fold.open'); if (b) b.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-      };
-      return html`<div class="sub-box fold ${open ? 'open' : ''}">
-        <button class="sub-title" aria-expanded=${open ? 'true' : 'false'} @click=${toggle}>
-          <ha-icon icon="mdi:gesture-tap"></ha-icon><span>${this._d('interactions')}</span>${used ? html`<b title=${this._d('act_used', { n: used })}>${used}</b>` : ''}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>
-        </button>
-        ${open ? this._renderActionFields(el, def) : ''}
-      </div>`;
+      return this._fold(el, 'act', 'mdi:gesture-tap', this._d('interactions'), used ? html`<b title=${this._d('act_used', { n: used })}>${used}</b>` : '', () => this._renderActionFields(el, def));
     }
 
     _renderActionFields(el, def) {
@@ -1040,6 +1048,9 @@ const FWC_F_I18N = fwcSection('fields');
         .fold { padding: 0; scroll-margin-top: 64px; }
         .fold > .field, .fold > .note { margin-left: 12px; margin-right: 12px; }
         .fold > .note { margin-top: 0; }
+        .fold-in { padding: 2px 12px 8px; }
+        .fold-ic { display: inline-flex; gap: 4px; }
+        .sub-title .fold-ic ha-icon { --mdc-icon-size: 14px; color: var(--fs-c); }
         button.sub-title { width: 100%; margin: 0; padding: 11px 12px; border: none; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
         button.sub-title:hover { opacity: 1; }
         button.sub-title:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: -2px; }
@@ -1088,7 +1099,6 @@ const FWC_F_I18N = fwcSection('fields');
         .chip { width: 46px; height: 46px; border-radius: 12px; background: color-mix(in srgb, var(--ed-accent) 14%, var(--ed-bg)); color: var(--ed-accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .chip ha-icon { --mdc-icon-size: 24px; }
         .ph-title { font-weight: 600; font-size: 15px; }
-        .src-box { margin-top: 12px; padding-bottom: 6px; }
         .fs-legend { margin: 8px 0 10px; }
         .layers { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
         .layer { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }

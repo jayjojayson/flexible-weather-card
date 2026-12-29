@@ -736,6 +736,11 @@ const FWC_EL = (() => {
     fn.sensorKey = key;
     return fn;
   };
+  // Regensensor (Menge oder Stärke) oder Regenmelder (binary_sensor: nass / trocken) für 3D-Wetter und Wettermännchen
+  const isDetector = id => /^binary_sensor\./.test(id || '');
+  const rainInherit = (el, cfg) => { const s = (cfg && cfg.sensors) || {}; return s.precipitation || s.rain_detector || ''; };
+  rainInherit.sensorKey = 'precipitation';
+  const RAIN_FIELD = () => F.entity('rain_entity', 'f.rain_entity', { domain: ['sensor', 'input_number', 'binary_sensor'], device_class: ['precipitation', 'precipitation_intensity', 'moisture'], inherit: rainInherit });
   // Eigene Sensoren der Elemente kartenweit nutzen: hat z. B. das Luftfeuchte-Element einen eigenen Sensor und die Karte
   // keinen, verwenden alle anderen Elemente (3D Wetter, Aktuelles Wetter, Verlauf …) denselben Sensor.
   // Reihenfolge je Wert: Sensor der Karte > Sensor eines Elements > HA-Wetterintegration > Open-Meteo.
@@ -747,6 +752,8 @@ const FWC_EL = (() => {
       d.fields.forEach((f) => {
         const inh = f.inherit;
         if (!inh || !inh.sensorKey || !el[f.key]) return;
+        // Ein Regenmelder liefert keinen Messwert, sondern gilt kartenweit als Regenmelder
+        if (isDetector(el[f.key])) { if (!out.rain_detector) out.rain_detector = el[f.key]; return; }
         const k = typeof inh.sensorKey === 'function' ? inh.sensorKey(el) : inh.sensorKey;
         if (k && !out[k]) out[k] = el[f.key];
       });
@@ -1405,6 +1412,36 @@ const FWC_EL = (() => {
   };
 
   // gemeinsame Darstellung für 3D-Wetter (Insel) und Wettermännchen (Figur)
+  // Regen für 3D-Wetter und Wettermännchen: eigener Sensor des Elements, sonst der Niederschlagssensor der Card, sonst die Wetterdaten.
+  // Ein Sensor misst entweder die momentane Stärke (mm/h) oder eine Menge (z. B. Regen heute) – nur die Stärke sagt, dass es gerade regnet.
+  const w3dRainAmount = (el, m, ctx) => {
+    let c = m.cur.precipitation && U.isNum(m.cur.precipitation.v) ? m.cur.precipitation : null;
+    const own = el.rain_entity && !isDetector(el.rain_entity) && ctx.hass.states[el.rain_entity];
+    const ownV = own ? U.toNum(own.state) : null;
+    if (ownV !== null) c = { v: ownV, u: own.attributes.unit_of_measurement || '', src: 'sensor', e: el.rain_entity };
+    if (!c) return { rate: null, wet: false, sensor: null, sum: null };
+    const mm = U.precToMm(c.v, c.u || m.units.precipitation);
+    if (c.src !== 'sensor') return { rate: mm, wet: c.v > 0, sensor: null, sum: null };
+    const st = ctx.hass.states[c.e];
+    const rate = U.rainRate(c.v, c.u, st && st.attributes.device_class);
+    if (rate !== null) return { rate, wet: rate > 0, sensor: c, sum: null };
+    // Menge: Der Boden ist nass, wenn sie sich in den letzten drei Stunden geändert hat; die Stärke liefert die Vorhersage der laufenden Stunde
+    const age = st && st.last_changed ? (m.now || new Date()).getTime() - new Date(st.last_changed).getTime() : 0;
+    const h0 = (m.hourly || [])[0];
+    return { rate: h0 && U.isNum(h0.precip) ? U.precToMm(h0.precip, m.units.precipitation) : null, wet: c.v > 0 && age < 3 * 3600e3, sensor: c, sum: mm };
+  };
+
+  // Regenmelder dazunehmen: „nass“ = es regnet, „trocken“ = es regnet nicht; Menge und Stärke kommen weiter vom Niederschlagssensor der Card bzw. den Wetterdaten
+  const w3dRainOf = (el, m, ctx) => {
+    const r = w3dRainAmount(el, m, ctx);
+    // eigener Melder des Elements vor dem der Card
+    const d = (isDetector(el.rain_entity) && U.detector(ctx.hass, el.rain_entity)) || m.rainDet;
+    r.det = d ? d.v : null;
+    r.detE = d ? d.e : null;
+    if (r.det !== null) r.wet = r.det || !!(r.sensor && r.wet);
+    return r;
+  };
+
   const w3dRender = (el, m, ctx, man) => {
     const t = valOf(ctx, el, m, 'temperature');
     const tc = t ? tempC(t) : null;
@@ -1413,8 +1450,11 @@ const FWC_EL = (() => {
     const windMs = ws ? U.windToMs(ws.v, ws.u) : 0;
     const uid = `${man ? 'wm' : 'w3d'}${String(ctx.uid)}${String(el.id).replace(/[^a-z0-9]/gi, '')}`;
     const hum = m.cur.humidity;
+    const rain = w3dRainOf(el, m, ctx);
+    // Misst der eigene Sensor Regen oder ist der Regenmelder nass, regnet es in der Szene – auch wenn die Wetterdaten noch trocken melden
+    const cond = U.rainCond(m.condRaw || m.condition, rain.det !== null ? rain.det : rain.sensor && rain.sum === null && rain.rate > 0 ? true : null, tc, rain.sensor ? rain.rate : null);
     const o = {
-      cond: m.condition || 'cloudy', night: !m.isDay, anim, windMs: Math.round(windMs),
+      cond: cond || 'cloudy', night: !m.isDay, anim, windMs: Math.round(windMs),
       // Windstille, sobald die Anzeige (ganze Zahlen) 0 zeigt: Das Windrad steht, behält aber seine Richtung
       calm: !!ws && Math.round(ws.v) === 0, landscape: el.show_landscape !== false, scene: el.show_scene !== false,
       mast: el.wind_object || 'both', isle: el.isle_only === true, man: null,
@@ -1427,18 +1467,18 @@ const FWC_EL = (() => {
     o.season = ['spring', 'summer', 'autumn', 'winter'].includes(el.season) ? el.season
       : mon >= 2 && mon <= 4 ? 'spring' : mon >= 5 && mon <= 7 ? 'summer' : mon >= 8 && mon <= 10 ? 'autumn' : 'winter';
     const rainNow = ['rainy', 'pouring', 'lightning-rainy', 'snowy-rainy'].includes(o.cond);
-    const curPr = m.cur.precipitation && U.isNum(m.cur.precipitation.v) ? m.cur.precipitation.v : 0;
-    // Regenstärke aus der aktuellen Niederschlagsmenge (ohne Wert: mäßig)
-    const prMm = curPr > 0 ? U.precToMm(curPr, m.cur.precipitation.u || m.units.precipitation) : 0;
+    // Regenstärke aus dem aktuellen Niederschlag (ohne Wert: mäßig)
+    const prMm = rain.rate || 0;
+    const fallen = rain.sum !== null && rain.sum < 300 ? rain.sum : rain.det === null && m.today && U.isNum(m.today.precip) ? U.precToMm(m.today.precip, m.units.precipitation) : 0;
     o.rainLvl = !rainNow ? null : prMm <= 0 ? 1 : prMm < 1 ? 0 : prMm < 4 ? 1 : 2;
-    o.wetGround = rainNow || curPr > 0 || !!(m.today && U.isNum(m.today.precip) && m.today.precip >= 1 && hum && hum.v >= 80);
+    o.wetGround = rainNow || rain.wet || !!(fallen >= 1 && hum && hum.v >= 80);
     const sunEl = m.sun && U.isNum(m.sun.el) ? m.sun.el : null;
     const ccov = m.cur.cloud_coverage && U.isNum(m.cur.cloud_coverage.v) ? m.cur.cloud_coverage.v : null;
     o.overcast = ccov !== null && ccov >= 95;
     // Sonnenauf- / -untergang: Sonne zwischen −6° und +7° über dem Horizont
     o.dusk = sunEl !== null && sunEl > -6 && sunEl < 7 ? (sunEl < 0 ? 'low' : 'high') : null;
     o.rainbow = !o.night && sunEl !== null && sunEl > 3 && sunEl < 42
-      && ((o.cond === 'rainy' && ccov !== null && ccov < 85) || (['sunny', 'partlycloudy'].includes(o.cond) && (curPr > 0 || o.wetGround)));
+      && ((o.cond === 'rainy' && ccov !== null && ccov < 85) || (['sunny', 'partlycloudy'].includes(o.cond) && o.wetGround));
     if (man) {
       // Kleidung nach gefühlter (Standard) oder gemessener Temperatur
       const flv = m.cur.apparent_temperature;
@@ -1510,10 +1550,13 @@ const FWC_EL = (() => {
     const pr = m.cur.pressure;
     if (el.show_pressure !== false && pr) chip('mdi:gauge', ctx.t('el.pressure'), ctx.f.num(U.pressToHpa(pr.v, pr.u), 0), 'hPa', '', '#c5b3ff', eidOf(pr));
     const pop = m.cur.precipitation_probability;
-    if (el.show_precip !== false && (pop || U.isNum(m.today.precip))) {
+    // Menge: gemessener Wert des Sensors, ohne Sensor die Vorhersage für heute
+    const rs = rain.sensor;
+    const amount = rs ? `${ctx.f.num(rs.v, 1)} ${rs.u || m.units.precipitation}` : U.isNum(m.today.precip) ? `${ctx.f.num(m.today.precip, 1)} ${m.units.precipitation}` : '';
+    if (el.show_precip !== false && (pop || amount)) {
       chip('mdi:umbrella-outline', ctx.t('el.precipitation'), pop ? ctx.f.num(pop.v, 0) : '–', pop ? '%' : '',
-        U.isNum(m.today.precip) ? `${ctx.f.num(m.today.precip, 1)} ${m.units.precipitation}` : '', '#82b8ff',
-        (pop && pop.src === 'sensor' && pop.e) || (m.cur.precipitation && m.cur.precipitation.src === 'sensor' && m.cur.precipitation.e) || m.weatherId || null);
+        amount, '#82b8ff',
+        (pop && pop.src === 'sensor' && pop.e) || (rs && rs.e) || m.weatherId || null);
     }
     const uvv = m.cur.uv_index ? m.cur.uv_index.v : m.today.uv;
     if (el.show_uv !== false && U.isNum(uvv)) {
@@ -1554,7 +1597,13 @@ const FWC_EL = (() => {
       if (hum && !dup('show_humidity')) row('#7fd4ff', html`<ha-icon icon="mdi:water-percent"></ha-icon>`, ctx.f.num(hum.v, 0), '%', eidOf(hum));
       const prv = m.cur.pressure;
       if (prv && !dup('show_pressure')) row('#c5b3ff', html`<ha-icon icon="mdi:gauge"></ha-icon>`, ctx.f.num(U.pressToHpa(prv.v, prv.u), 0), 'hPa', eidOf(prv));
-      if (rows.length) tags.push(html`<div class="w3d-tag list">${rows}</div>`);
+      if (el.show_rain === undefined ? !!el.rain_entity : el.show_rain === true) {
+        const rv = rs ? rs.v : m.today.precip;
+        // Regenmelder ohne Messwert: nass / trocken statt einer Menge
+        if (!rs && rain.det !== null) row('#82b8ff', html`<ha-icon icon="${rain.det ? 'mdi:weather-rainy' : 'mdi:water-off-outline'}"></ha-icon>`, ctx.t(rain.det ? 'rain_wet' : 'rain_dry'), '', rain.detE);
+        else if (U.isNum(rv)) row('#82b8ff', html`<ha-icon icon="mdi:weather-rainy"></ha-icon>`, ctx.f.num(rv, rv < 10 ? 1 : 0), (rs && rs.u) || m.units.precipitation, (rs && rs.e) || m.weatherId || null);
+      }
+      if (rows.length) tags.push(html`<div class="w3d-tag list ${rows.length > 3 ? 'r4' : ''}">${rows}</div>`);
     }
     const mode = `${man ? 'wm' : ''} ${n === 0 ? 'solo' : ''} ${showTemp ? '' : 'notemp'} ${o.scene ? '' : 'noscene'} ${o.landscape ? '' : 'noland'} ${tags.length ? 'vals' : ''}`;
     return html`<div class="w3d ${anim ? 'anim' : ''} n${Math.min(n, 9)} ${mode}">
@@ -1564,7 +1613,7 @@ const FWC_EL = (() => {
         <div class="w3d-ui">
           ${showTemp ? html`<div class="w3d-main w3d-glass ${tapCls(eidOf(t))}" @click=${tapAttr(eidOf(t))} style="--tc:${color}">
             <div class="w3d-temp">${t ? ctx.f.num(t.v, 1) : '–'}<span>${t ? t.u : ''}</span></div>
-            ${el.show_condition !== false ? html`<div class="w3d-cond">${condText(ctx, m.condition)}</div>` : ''}
+            ${el.show_condition !== false ? html`<div class="w3d-cond">${condText(ctx, cond)}</div>` : ''}
             <div class="w3d-hl">
               ${el.show_feels_like !== false && fl ? html`<span>${ctx.t('w.feels_like')} <b>${tFmt(ctx, fl.v, 0)}</b></span>` : ''}
               ${hasHL ? html`<span class="hi"><ha-icon icon="mdi:arrow-up-thin"></ha-icon>${tFmt(ctx, m.today.max, 0)}</span><span class="lo"><ha-icon icon="mdi:arrow-down-thin"></ha-icon>${tFmt(ctx, m.today.min, 0)}</span>` : ''}
@@ -1586,9 +1635,11 @@ const FWC_EL = (() => {
     group: 'current', icon: 'mdi:cube-scan', w: 6, h: 5, minW: 3, minH: 3, titled: false, flush: true, style: 'none', accent: 'var(--primary-color)',
     fields: [
       F.entity('entity', 'f.temp_entity', { ...TEMP_SENS, inherit: fromSensors('temperature') }),
+      RAIN_FIELD(),
       F.bool('show_scene', 'f.w3d_scene', true),
       F.bool('show_landscape', 'f.w3d_landscape', true),
       F.bool('show_values', 'f.w3d_values', false),
+      { ...F.bool('show_rain', 'f.w3d_rain', el => !!el.rain_entity), visible: el => el.show_values === true },
       F.select('season', 'f.w3d_season', ['auto', 'spring', 'summer', 'autumn', 'winter'], 'auto'),
       F.select('wind_object', 'f.w3d_wind_object', ['both', 'turbine', 'windsock'], 'both'),
       F.bool('show_temp', 'f.w3d_temp', true),
@@ -1633,11 +1684,13 @@ const FWC_EL = (() => {
     group: 'current', icon: 'mdi:human-greeting', w: 6, h: 5, minW: 2, minH: 3, titled: false, flush: true, style: 'none', accent: 'var(--primary-color)',
     fields: [
       F.entity('entity', 'f.temp_entity', { ...TEMP_SENS, inherit: fromSensors('temperature') }),
+      RAIN_FIELD(),
       F.select('figure', 'f.wm_figure', ['man', 'woman', 'frog'], 'man'),
       F.select('dress_by', 'f.wm_dress', ['apparent_temperature', 'temperature'], 'apparent_temperature'),
       F.bool('show_mood', 'f.wm_mood', true),
       F.bool('show_scene', 'f.w3d_scene', true),
       F.bool('show_values', 'f.w3d_values', false),
+      { ...F.bool('show_rain', 'f.w3d_rain', el => !!el.rain_entity), visible: el => el.show_values === true },
       F.bool('show_temp', 'f.w3d_temp', true),
       { ...F.bool('show_condition', 'f.show_condition', true), visible: el => el.show_temp !== false },
       { ...F.bool('show_feels_like', 'f.show_feels_like', true), visible: el => el.show_temp !== false },
@@ -2311,7 +2364,7 @@ const FWC_EL = (() => {
             <div class="pr-val">${amount !== null ? ctx.f.num(amount, amount < 10 ? 1 : 0) : '–'}<span class="u">${amount !== null ? au : ''}</span></div>
             ${pop ? html`<div class="pr-pop"><ha-icon icon="mdi:umbrella-outline"></ha-icon>${ctx.f.num(pop.v, 0)} %</div>` : ''}
           </div>
-          <div class="pr-sub">${el.mode === 'current' ? ctx.t('w.now') : ctx.t('w.today_sum')}</div>
+          <div class="pr-sub">${el.mode === 'current' ? ctx.t('w.now') : ctx.t('w.today_sum')}${m.rainDet ? ` · ${ctx.t(m.rainDet.v ? 'rain_wet' : 'rain_dry')}` : ''}</div>
           ${el.show_bars !== false && hours.length ? html`<div class="pr-bars">${bars}</div>
             <div class="pr-axis"><span>${ctx.t('w.now')}</span><span>${ctx.t('w.next_hours', { n: hours.length })}</span></div>` : ''}
         </div>
@@ -3882,6 +3935,7 @@ const FWC_EL = (() => {
     .fe.has-vals .fe-attr { bottom: auto; top: 6px; }
     .fe:not(.stars) .fe-main, .fe:not(.stars) .fe-vals { color: var(--primary-text-color); }
     .fe:not(.stars) .fe-attr { color: var(--secondary-text-color); }
+    .w3d-tag.list.r4 { flex-wrap: wrap; justify-content: center; gap: .35em .85em; width: max-content; max-width: 96%; }
     .w3d-vr { display: flex; align-items: center; gap: .32em; white-space: nowrap; }
     .w3d-tap { pointer-events: auto; cursor: pointer; }
     .w3d-chip.w3d-tap, .w3d-main.w3d-tap { transition: filter .15s ease, box-shadow .15s ease; }

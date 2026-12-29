@@ -126,9 +126,11 @@ Was du siehst:
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
 | `entity` | *(`sensors.temperature` der Card / Wetter-Entität)* | Eigener Temperatursensor. Bleibt das Feld leer, wird automatisch der Sensor aus dem Card-Editor verwendet |
+| `rain_entity` | *(`sensors.precipitation` der Card)* | Eigener Regensensor oder Regenmelder. Ein Sensor für die **Regenstärke** (mm/h) lässt es in der Szene regnen, sobald er Regen misst, auch wenn die Wetterdaten noch trocken melden. Ein Sensor für die **Menge** (z. B. Regen heute in mm) liefert die angezeigte Menge und nassen Boden bis drei Stunden nach dem letzten Regen. Ein **Regenmelder** (`binary_sensor`, nass / trocken) entscheidet, ob es in der Szene regnet; Menge und Stärke kommen dann weiter vom Niederschlagssensor der Card oder aus den Wetterdaten. Leer = die Sensoren aus dem Karten-Editor |
 | `show_scene` | `true` | Wetterszene (Himmel, Wolken, Sonne / Mond) im Hintergrund |
 | `show_landscape` | `true` | Insel mit Bäumen, See und Windrad (aus = nur Himmel, Wolken und Wetter) |
 | `show_values` | `false` | **Werte in der Grafik:** Die Temperatur steht frei oben links (nur wenn das Temperaturfeld aus ist), *Wind* (Pfeil in Windrichtung), *Luftfeuchte* und *Luftdruck* in einer freien Zeile unter der Insel – ohne Linien und Kästen, die Insel behält ihre Größe und Sonne / Mond bleiben frei. Werte, die schon als Karte zu sehen sind, werden nicht wiederholt. Ideal, wenn du nur die Insel nutzt (Temperaturfeld und alle Karten aus) |
+| `show_rain` | `false` | Regen in der Zeile mit den Werten (braucht `show_values`). Automatisch an, wenn du eine `rain_entity` einträgst |
 | `wind_object` | `both` | Windrad und / oder Windsack auf der Insel: `both`, `turbine`, `windsock` |
 | `season` | `auto` | Jahreszeit der Bäume: `auto` (nach Datum), `spring`, `summer`, `autumn`, `winter` |
 | `show_temp` | `true` | Großes Temperaturfeld (aus = nur die Wertekarten) |
@@ -139,7 +141,7 @@ Was du siehst:
 | `show_wind` | `true` | Karte *Wind* – Pfeil in Windrichtung, nach Stärke eingefärbt, Geschwindigkeit, Böen und Richtung |
 | `show_humidity` | `true` | Karte *Luftfeuchte* |
 | `show_pressure` | `true` | Karte *Luftdruck* (immer in hPa) |
-| `show_precip` | `true` | Karte *Niederschlag* – Wahrscheinlichkeit und Menge von heute |
+| `show_precip` | `true` | Karte *Niederschlag* – Wahrscheinlichkeit und Menge (gemessen von deinem Sensor, sonst die Vorhersage für heute) |
 | `show_uv` | `true` | Karte *UV-Index* mit Einstufung |
 | `show_sun` | `true` | Karte *Sonnenauf- / -untergang* |
 | `show_visibility` | `false` | Karte *Sichtweite* |
@@ -192,11 +194,13 @@ Was die Figur trägt:
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
 | `entity` | *(`sensors.temperature` der Card / Wetter-Entität)* | Eigener Temperatursensor. Bleibt das Feld leer, wird automatisch der Sensor aus dem Card-Editor verwendet |
+| `rain_entity` | *(`sensors.precipitation` der Card)* | Eigener Regensensor oder Regenmelder. Ein Sensor für die **Regenstärke** (mm/h) lässt es in der Szene regnen, sobald er Regen misst, auch wenn die Wetterdaten noch trocken melden. Ein Sensor für die **Menge** (z. B. Regen heute in mm) liefert die angezeigte Menge und nassen Boden bis drei Stunden nach dem letzten Regen. Ein **Regenmelder** (`binary_sensor`, nass / trocken) entscheidet, ob es in der Szene regnet; Menge und Stärke kommen dann weiter vom Niederschlagssensor der Card oder aus den Wetterdaten. Leer = die Sensoren aus dem Karten-Editor |
 | `figure` | `man` | Figur: `man` (Mann), `woman` (Frau) oder `frog` (Wetterfrosch) |
 | `show_mood` | `true` | Gesichtsausdruck passend zum Wetter (lachend, freundlich, traurig, skeptisch). Aus = immer ein fröhliches Gesicht |
 | `dress_by` | `apparent_temperature` | Die Kleidung richtet sich nach der gefühlten (`apparent_temperature`) oder der gemessenen Temperatur (`temperature`) |
 | `show_scene` | `true` | Wetterszene (Himmel, Wolken, Sonne / Mond) im Hintergrund |
 | `show_values` | `false` | **Werte in der Grafik:** Temperatur oben links (nur wenn das Temperaturfeld aus ist) sowie *Wind*, *Luftfeuchte* und *Luftdruck* in einer freien Zeile unter der Figur |
+| `show_rain` | `false` | Regen in der Zeile mit den Werten (braucht `show_values`). Automatisch an, wenn du eine `rain_entity` einträgst |
 | `show_temp` | `true` | Großes Temperaturfeld (aus = nur die Wertekarten) |
 | `show_condition` | `true` | Wetterzustand als Text anzeigen |
 | `show_feels_like` | `true` | Gefühlte Temperatur anzeigen |

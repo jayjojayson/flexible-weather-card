@@ -22,6 +22,12 @@ Wenn dir die Card gefällt, freue ich mich über einen Stern ⭐. 🤗
 
 **📖 Dokumentation:** [**Online-Dokumentation**](https://jayjojayson.github.io/flexible-weather-card/de.html) ([English](https://jayjojayson.github.io/flexible-weather-card/)) · [Elemente](elements.de.md) · [Farbskalen](color-scales.md) (englisch) · [Changelog](CHANGELOG.de.md) · [Installation](#installation) · [Layout-Designer](#der-layout-designer) · [Konfiguration](#konfiguration) · [Fehlerbehebung](#fehlerbehebung) · [Übersetzungen](#übersetzungen)
 
+### ✨ Neu in v2.8
+- **Regensensor für 3D Wetter und Wettermännchen** – den eigenen Sensor direkt im Element wählen; misst ein Sensor für die Regenstärke Regen, regnet es sofort auch in der Szene
+- **Regenmelder (nass / trocken)** – im Karten-Editor eintragen, und die ganze Card weiß, ob es gerade regnet
+- **Regen in der Grafik** – der gemessene Regen neben Wind, Luftfeuchte und Luftdruck
+- **Aufgeräumter Designer** – die Datenquellen stehen jetzt in einer aufklappbaren Box ganz am Ende der Eigenschaften
+
 ### ✨ Neu in v2.7
 - **16 neue Ansichten** – fast jedes Element hat jetzt ein zweites Aussehen, im Designer über zwei Knöpfe (*Darstellung*) wählbar: *Titel & Datum* als Uhr, *Temperatur*, *Pollenflug* und *Messwert* als Ringe, *Min / Max* als Tageskurve, *Niederschlag* als Regenverlauf („Regen ab 18:00“), *UV-Index* als Sonne mit zwölf Strahlen, *Solarstrahlung* als Solarmodul, *Sonnenstand* als Horizont, *Sonnenauf- & -untergang* als Tagesuhr, *Mond* als Mondwoche, der *Verlauf* als Säulen, *Warnungen* und *Wetterbericht* als Karten, das *Regenradar* als runder Radarschirm und die *Entität* als Taste
 - **66 Vorlagen** – sortiert nach Größe (klein, mittel, groß, Dashboards) und Thema, mit Live-Vorschau
@@ -156,7 +162,7 @@ Füge die Card einem Dashboard hinzu und öffne den Card-Editor. Ganz oben finde
 2. **Elemente ziehen** – aus der Palette links auf das Raster, oder antippen, um sie unten anzuhängen.
 3. **Verschieben** durch Ziehen. Legst du ein Element auf ein anderes gleicher Größe, tauschen beide die Plätze; sonst rutschen die Elemente darunter nach unten.
 4. **Größe ändern** mit dem Griff in der unteren rechten Ecke des ausgewählten Elements.
-5. **Eigenschaften bearbeiten** rechts: Position & Größe, Datenquelle, Optionen des Elements, Beschriftung, Stil und Akzentfarbe. **Duplizieren** und **Löschen** sitzen oben rechts und bleiben beim Scrollen sichtbar. Ganz unten legt die aufklappbare Box **Interaktionen** fest, was bei Klick, Doppelklick und langem Klick passiert.
+5. **Eigenschaften bearbeiten** rechts: Position & Größe, Optionen des Elements, Beschriftung, Stil und Akzentfarbe. **Duplizieren** und **Löschen** sitzen oben rechts und bleiben beim Scrollen sichtbar. Ganz unten legt die aufklappbare Box **Interaktionen** fest, was bei Klick, Doppelklick und langem Klick passiert, und die Box **Datenquellen** zeigt, woher die Werte kommen.
 6. Ohne Auswahl zeigt die rechte Seite die **Card-Einstellungen**: Spalten, Zeilenhöhe, Abstand, Innenabstand, Kachelstil, Hintergrund, Schriftgröße, Animationen und die Liste aller Elemente.
 
 Die Vorschaubreite lässt sich zwischen 360 / 480 / 640 / 900 / 1280 / 1600 px umschalten, um zu prüfen, wie die Card auf dem Handy oder auf einem großen Bildschirm aussieht. Die Card merkt sich die gewählte Breite (`design_width`), und der Designer öffnet beim nächsten Mal damit. Große Vorschauen lassen sich in der Kopfzeile **zoomen** (− / + / *Einpassen*) oder mit **Strg + Mausrad** (Strg + / − / 0), so siehst du die ganze Card ohne Scrollen.
@@ -202,6 +208,7 @@ Die Card holt jeden Wert aus der ersten Quelle, die ihn hat:
 | Sonnenstand, Sonnenauf- / -untergang | `sun.sun` (oder `sun_entity`), sonst aus deinem HA-Standort berechnet |
 | Mondphase, Beleuchtung, Mondauf- / -untergang | `sensor.moon_phase` (oder `moon_entity`) für die Phase, der Rest wird berechnet |
 | Wetterwarnungen | `warning_entities`, sonst werden Sensoren von DWD Weather Warnings automatisch erkannt; Binärsensoren von Meteoalarm werden unterstützt. Ohne Entität: DWD-Warnungen online über Bright Sky (nur Deutschland) |
+| Regen jetzt (ja / nein) | `sensors.rain_detector` oder der Regenmelder eines Elements, sonst die Wetter-Entität. *Nass*: Es regnet überall, wo das aktuelle Wetter gezeigt wird (bis 0,5 °C Schnee). *Trocken*: kein Regen, auch wenn die Wetterdaten welchen melden; Schnee und Hagel bleiben. Ist der Melder nicht verfügbar, gelten die Wetterdaten |
 | Solarstrahlung | `sensors.solar_radiation` oder Sensor des Elements, sonst Open-Meteo (aktueller Wert, Tageskurve, Tagessumme) |
 | Tief / Hoch heute | `sensors.temperature_min` / `sensors.temperature_max`, sonst die Entitäten eines `minmax`-Elements, sonst die Vorhersage – genutzt von *Aktuelles Wetter* und *Min / Max heute* |
 | Pollenflug | Deine Pollensensoren (z. B. DWD Pollenflug, Index 0–3) oder online über die Luftqualitäts-API von Open-Meteo (CAMS, nur Europa) |
@@ -222,7 +229,7 @@ Die Card zeigt für jeden Wert, woher er gerade kommt: von einem **eigenen Senso
 - **Klick auf ein Element:** Kommt der wichtigste Wert von einer Entität, öffnen sich wie gewohnt deren Details. Kommt er von einem Online-Dienst, öffnet sich das Fenster *Datenquellen* mit einem Link zum Dienst.
 - **Zeile unten in der Karte** (`show_attribution`): *Aus*, *Nur online* (Standard) oder *Alle*. Ein Klick auf die Zeile listet alle Quellen der Karte auf – mit den Werten, die sie liefern, dem Stand der Daten und einem Link zur Entität bzw. zur Webseite.
 - **Quellen-Symbol in den Kacheln** (`show_sources: true`): ein kleines Symbol je Art der Quelle – Haus = eigener Sensor, Wetter = Wetter-Entität, Wolke = Online-Dienst. Ein Klick öffnet die Quellen dieses Elements. Standardmäßig aus.
-- **Layout-Designer:** Wähle ein Element, und der rechte Bereich listet seine Quellen mit Links auf.
+- **Layout-Designer:** Wähle ein Element und öffne ganz am Ende des rechten Bereichs die Box *Datenquellen*. Sie listet die Quellen mit Links auf.
 
 Beide Einstellungen findest du im Karten-Editor unter den Datenquellen und in den Karten-Einstellungen des Designers.
 
@@ -337,7 +344,7 @@ Die Card lässt sich komplett über den visuellen Editor und den Layout-Designer
 | `type` | `string` | | `custom:flexible-weather-card` |
 | `weather_entity` | `string` | | Wetter-Entität, z. B. `weather.home` |
 | `online_fallback` | `boolean` | `true` | Fehlende Werte von Open-Meteo laden |
-| `sensors` | `map` | | Eigene Sensoren für `temperature`, `temperature_min`, `temperature_max`, `apparent_temperature`, `dew_point`, `humidity`, `pressure`, `wind_speed`, `wind_gust`, `wind_bearing`, `visibility`, `uv_index`, `cloud_coverage`, `precipitation`, `precipitation_probability`, `solar_radiation` |
+| `sensors` | `map` | | Eigene Sensoren für `temperature`, `temperature_min`, `temperature_max`, `apparent_temperature`, `dew_point`, `humidity`, `pressure`, `wind_speed`, `wind_gust`, `wind_bearing`, `visibility`, `uv_index`, `cloud_coverage`, `precipitation`, `precipitation_probability`, `solar_radiation`, dazu `rain_detector` (Regenmelder nass / trocken, ein `binary_sensor`) |
 | `sun_entity` | `string` | `sun.sun` | Sonnen-Entität |
 | `moon_entity` | `string` | `sensor.moon_phase` | Mondphasen-Sensor |
 | `warning_entities` | `list` | automatisch | Warn-Sensoren (DWD Weather Warnings, Meteoalarm) |

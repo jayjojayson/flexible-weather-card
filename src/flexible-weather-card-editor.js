@@ -13,7 +13,7 @@ const FWC_SENSOR_CLASSES = {
   // Min/Max oft als Systemvariable/Template ohne device_class
   temperature: 'temperature', temperature_min: null, temperature_max: null, apparent_temperature: 'temperature', dew_point: 'temperature', humidity: 'humidity',
   pressure: ['pressure', 'atmospheric_pressure'], wind_speed: 'wind_speed', wind_gust: 'wind_speed', wind_bearing: null, visibility: 'distance',
-  uv_index: null, cloud_coverage: null, precipitation: ['precipitation', 'precipitation_intensity'], precipitation_probability: null,
+  uv_index: null, cloud_coverage: null, precipitation: ['precipitation', 'precipitation_intensity'], rain_detector: 'moisture', precipitation_probability: null,
   solar_radiation: 'irradiance',
 };
 
@@ -70,8 +70,9 @@ class FlexibleWeatherCardEditor extends LitElement {
     const sensors = Object.keys(FWC_SENSOR_CLASSES).map((k) => {
       const dc = FWC_SENSOR_CLASSES[k];
       // passende Sensoren auch ohne device_class (über Einheit/Name), z. B. Homematic-Regenzähler oder CCU-Systemvariablen
-      const inc = FWC_U.sensorChoices(this.hass, dc, ['sensor', 'input_number'], this._config && this._config.sensors && this._config.sensors[k]);
-      return { name: k, selector: { entity: { filter: { domain: ['sensor', 'input_number'] }, ...(inc ? { include_entities: inc } : {}) } } };
+      const domain = k === 'rain_detector' ? ['binary_sensor'] : ['sensor', 'input_number'];
+      const inc = FWC_U.sensorChoices(this.hass, dc, domain, this._config && this._config.sensors && this._config.sensors[k]);
+      return { name: k, selector: { entity: { filter: { domain }, ...(inc ? { include_entities: inc } : {}) } } };
     });
     return [
       { name: 'weather_entity', selector: { entity: { filter: { domain: 'weather' } } } },

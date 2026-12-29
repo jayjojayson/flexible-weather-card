@@ -58,8 +58,10 @@ const FWC_SOURCES = (() => {
 
     // Eigene Sensoren des Elements haben Vorrang vor den Werten der Card
     const own = {};
+    let detector = null;
     (def.fields || []).forEach((f) => {
       if (f.type !== 'entity' || !f.inherit || !f.inherit.sensorKey || !el[f.key]) return;
+      if (el[f.key].startsWith('binary_sensor.')) { detector = el[f.key]; return; } // Regenmelder: Messwerte kommen weiter von der Card
       own[typeof f.inherit.sensorKey === 'function' ? f.inherit.sensorKey(el) : f.inherit.sensorKey] = el[f.key];
     });
     const popSrc = () => ((m.hourly || []).some(f => f.pop !== null) ? m.hourlySrc : m.dailySrc);
@@ -127,6 +129,8 @@ const FWC_SOURCES = (() => {
     if (el.type === 'precipitation' && (el.mode === 'current' || own.precipitation || (m.cur.precipitation && m.cur.precipitation.src === 'sensor'))) main = 'precipitation';
     if (main) field(main, null, true);
     if (need.condition) from(m.condSrc, t('src.condition'));
+    const det = (detector && FWC_U.detector(hass, detector) && detector) || (m.rainDet && (need.condition || el.type === 'precipitation') && m.rainDet.e);
+    if (det) entity(det, t('src.rain_det'));
     fields.filter(f => f !== main).forEach(f => field(f));
     if (need.daily) daily();
     if (need.hourly) hourly();

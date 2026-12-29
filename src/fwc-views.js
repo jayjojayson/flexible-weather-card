@@ -212,7 +212,7 @@ const FWC_VIEWS = (H) => {
     return html`<div class="nrl">
       <div class="nrl-top">
         <div class="nrl-l"><div class="pr-val">${amount !== null ? ctx.f.num(amount, amount < 10 ? 1 : 0) : '–'}<span class="u">${amount !== null ? au : ''}</span></div>
-          <div class="nrl-sub">${el.mode === 'current' ? ctx.t('w.now') : ctx.t('w.today_sum')}</div></div>
+          <div class="nrl-sub">${el.mode === 'current' ? ctx.t('w.now') : ctx.t('w.today_sum')}${m.rainDet ? ` · ${ctx.t(m.rainDet.v ? 'rain_wet' : 'rain_dry')}` : ''}</div></div>
         <div class="nrl-r">${hours.length ? html`<div class="nrl-txt">${txt}</div>` : ''}
           ${pop ? html`<div class="nrl-pop"><ha-icon icon="mdi:umbrella-outline"></ha-icon>${ctx.f.num(pop.v, 0)} %</div>` : ''}</div>
       </div>
@@ -553,7 +553,7 @@ const FWC_VIEWS = (H) => {
     .nrl { display: flex; flex-direction: column; height: 100%; container-type: size; }
     .nrl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; flex-shrink: 0; }
     .nrl .pr-val { font-size: calc(clamp(18px, 26cqh, 32px) * var(--fwc-scale, 1)); }
-    .nrl-sub { font-size: calc(11.5px * var(--fwc-scale, 1)); color: var(--secondary-text-color); }
+    .nrl-sub { white-space: nowrap; font-size: calc(11.5px * var(--fwc-scale, 1)); color: var(--secondary-text-color); }
     .nrl-r { min-width: 0; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
     .nrl-txt { font-weight: 600; font-size: calc(clamp(12px, 14cqh, 15px) * var(--fwc-scale, 1)); line-height: 1.25; color: color-mix(in srgb, #42a5f5 72%, var(--primary-text-color)); }
     .nrl-pop { display: inline-flex; align-items: center; gap: 3px; font-size: calc(12px * var(--fwc-scale, 1)); color: var(--secondary-text-color); white-space: nowrap; }

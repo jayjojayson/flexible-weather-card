@@ -2,6 +2,26 @@
 
 [Deutsche Version](docs/CHANGELOG.de.md)
 
+## v2.8
+
+### New: rain detector (wet / dry)
+- New standard sensor **Rain detector** in the card editor (`sensors.rain_detector`, a `binary_sensor`). It applies to all elements that show the current weather: *Current weather*, *3D weather*, *Weather buddy*, *Sun position*, *Title & date* and the *Weather report*.
+- **Wet:** it rains, even if the weather data still says dry (snow at 0.5 °C or below). **Dry:** no rain, even if the weather data reports some; snow and hail stay. If the detector is unavailable, the weather data applies as before.
+- *Precipitation* shows *Wet* / *Dry* next to the amount. Without a measuring sensor, *Rain in the graphic* shows it too.
+- In *3D weather* and *Weather buddy* the detector can also be chosen directly in the element. Without a detector in the card editor it then applies to the whole card.
+
+### 3D weather and Weather buddy: own rain sensor
+- New option **Rain sensor or rain detector** (`rain_entity`) for both elements. Empty = the sensors from the card editor, as with the temperature.
+- A sensor for the **rain rate** (mm/h) now makes it rain in the scene as soon as it measures rain – the Weather buddy opens the umbrella – even if the weather data still says dry. At 0.5 °C or below it snows. This also works with the sensor from the card editor.
+- The card *Precipitation* shows the **measured amount** of your sensor. Before, it always showed the forecast for today, even with an own sensor.
+- **Rain in the graphic** (`show_rain`): the measured value next to wind, humidity and air pressure. On automatically if the element has its own rain sensor, otherwise off.
+
+### Designer
+- The **data sources** of an element are now in a fold-out box at the very end of the properties, below *Interactions*, and closed at first. The settings of the element are at the top again.
+
+### Fixes
+- *3D weather* and *Weather buddy*: a sensor for the daily amount (e.g. rain today) was treated like the current rain rate. The strength of the rain therefore followed the daily amount, and the ground stayed wet all day. Now the ground dries three hours after the last rain.
+
 ## v2.7
 
 ### New displays

@@ -22,6 +22,12 @@ If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
 **📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/) ([Deutsch](https://jayjojayson.github.io/flexible-weather-card/de.html)) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) ([Deutsch](docs/CHANGELOG.de.md)) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting) · [Translations](#translations)
 
+### ✨ New in v2.8
+- **Rain sensor for 3D weather and Weather buddy** – choose your own sensor directly in the element; a rain rate sensor makes it rain in the scene as soon as it measures rain
+- **Rain detector (wet / dry)** – set it in the card editor and the whole card knows whether it is raining right now
+- **Rain in the graphic** – show the measured rain next to wind, humidity and air pressure
+- **Tidier designer** – the data sources are now in a fold-out box at the very end of the properties
+
 ### ✨ New in v2.7
 - **16 new displays** – almost every element now has a second look, selected with two buttons (*Display*) in the designer: *Title & date* as a clock, *Temperature*, *Pollen* and *Single value* as rings, *Min / max* as a day curve, *Precipitation* as a rain timeline (“Rain from 6 PM”), *UV index* as a sun with twelve rays, *Solar radiation* as a solar panel, *Sun position* as a horizon, *Sunrise & sunset* as a 24-hour clock, *Moon* as a moon week, the *Trend* as pillars, *Warnings* and *Weather report* as cards, the *Rain radar* as a round radar screen and *Any entity* as a button
 - **66 templates** – sorted by size (small, medium, large, dashboards) and topic, with live preview
@@ -156,7 +162,7 @@ Add the card to a dashboard and open the card editor. At the top you will find t
 2. **Drag elements** from the palette on the left onto the grid – or tap them to append them at the bottom.
 3. **Move** elements by dragging them. If you drop an element on another element of the same size, the two swap places; otherwise the elements below move down.
 4. **Resize** with the handle in the bottom-right corner of the selected element.
-5. **Edit properties** on the right: position & size, data source, element options, label, style and accent color. **Duplicate** and **delete** are at the top right and stay visible while scrolling. At the bottom, the fold-out box **Interactions** defines what happens on tap, double tap and hold.
+5. **Edit properties** on the right: position & size, data source, element options, label, style and accent color. **Duplicate** and **delete** are at the top right and stay visible while scrolling. At the bottom, the fold-out box **Interactions** defines what happens on tap, double tap and hold, and the box **Data sources** shows where the values come from.
 6. Without a selection, the right pane shows the **card settings**: columns, row height, gap, padding, tile style, background, font size, animations and the list of all elements.
 
 The preview width can be switched between 360 / 480 / 640 / 900 / 1280 / 1600 px to check how the card looks on a phone or on a large screen. The card remembers the chosen width (`design_width`) and the designer opens with it next time. Large previews can be **zoomed** in the header (− / + / *Fit*) or with **Ctrl + mouse wheel** (Ctrl + / − / 0), so you see the whole card without scrolling.
@@ -202,6 +208,7 @@ The card collects every value from the first source that has it:
 | Sun position, sunrise / sunset | `sun.sun` (or `sun_entity`), otherwise calculated from your HA location |
 | Moon phase, illumination, moonrise / moonset | `sensor.moon_phase` (or `moon_entity`) for the phase, the rest is calculated |
 | Weather warnings | `warning_entities`, otherwise DWD Weather Warnings sensors are detected automatically; Meteoalarm binary sensors are supported. Without an entity: DWD warnings online via Bright Sky (Germany only) |
+| Rain now (yes / no) | `sensors.rain_detector` or the rain detector of an element, otherwise the weather entity. *Wet*: it rains everywhere the current weather is shown (snow at 0.5 °C or below). *Dry*: no rain, even if the weather data reports some; snow and hail stay. If the detector is unavailable, the weather data applies |
 | Solar radiation | `sensors.solar_radiation` or element sensor, otherwise Open-Meteo (current value, day curve, day total) |
 | Low / high today | `sensors.temperature_min` / `sensors.temperature_max`, otherwise the entities of a `minmax` element, otherwise the forecast – used by *Current weather* and *Min / max today* |
 | Pollen | Your pollen sensors (e.g. DWD Pollenflug, index 0–3) or online via the Open-Meteo air quality API (CAMS, Europe only) |
@@ -222,7 +229,7 @@ The card shows for every value where it currently comes from: an **own sensor**,
 - **Tap an element:** if its main value comes from an entity, the details open as usual. If it comes from an online service, the window *Data sources* opens with a link to the service.
 - **Line at the bottom of the card** (`show_attribution`): *Off*, *Online only* (default) or *All*. A tap on the line lists all sources of the card – with the values they deliver, the time of the data and a link to the entity or the website.
 - **Source icon in the tiles** (`show_sources: true`): a small icon per kind of source – house = own sensor, weather = weather entity, cloud = online service. A tap opens the sources of this element. Off by default.
-- **Layout designer:** select an element, and the right pane lists its sources with links.
+- **Layout designer:** select an element and open the box *Data sources* at the very end of the right pane. It lists the sources with links.
 
 You find both settings in the card editor below the data sources and in the card settings of the designer.
 
@@ -337,7 +344,7 @@ The card is fully configurable via the visual editor and the layout designer. Yo
 | `type` | `string` | | `custom:flexible-weather-card` |
 | `weather_entity` | `string` | | Weather entity, e.g. `weather.home` |
 | `online_fallback` | `boolean` | `true` | Load missing values from Open-Meteo |
-| `sensors` | `map` | | Own sensors for `temperature`, `temperature_min`, `temperature_max`, `apparent_temperature`, `dew_point`, `humidity`, `pressure`, `wind_speed`, `wind_gust`, `wind_bearing`, `visibility`, `uv_index`, `cloud_coverage`, `precipitation`, `precipitation_probability`, `solar_radiation` |
+| `sensors` | `map` | | Own sensors for `temperature`, `temperature_min`, `temperature_max`, `apparent_temperature`, `dew_point`, `humidity`, `pressure`, `wind_speed`, `wind_gust`, `wind_bearing`, `visibility`, `uv_index`, `cloud_coverage`, `precipitation`, `precipitation_probability`, `solar_radiation`, plus `rain_detector` (rain detector wet / dry, a `binary_sensor`) |
 | `sun_entity` | `string` | `sun.sun` | Sun entity |
 | `moon_entity` | `string` | `sensor.moon_phase` | Moon phase sensor |
 | `warning_entities` | `list` | automatic | Warning sensors (DWD Weather Warnings, Meteoalarm) |
