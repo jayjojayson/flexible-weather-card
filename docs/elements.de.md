@@ -286,7 +286,9 @@ Zeigt die aktiven Wetterwarnungen. Ein farbiges Abzeichen in der Überschrift ze
 
 **Karten** (`view: cards`): jede Warnung als Karte in ihrer Warnfarbe mit großem Symbol, vier Feldern für die Warnstufe und einem Balken, der zeigt, wie viel des Warnzeitraums schon vorbei ist. Ein Klick öffnet wie bisher den ganzen Text.
 
-**Standardgröße:** 6×2 · **Daten:** Entitäten von DWD Weather Warnings oder Meteoalarm (werden automatisch erkannt). Ohne Entität werden die DWD-Warnungen online über Bright Sky geladen (nur Deutschland).
+**Betroffene Gebiete und Link:** Liefert die Quelle sie mit, zeigt eine Warnung ihre Region, die betroffenen Gebiete, einen Knopf *Mehr Informationen* und den Absender. Die Card liest die Attribute `region`, `affected_areas` und `more_info_url` (auch `web`, `url` …). Für **NINA** wählst du die Binärsensoren (*Warnung 1*, *Warnung 2* …) als Warn-Entitäten: Seit Home Assistant 2026.11 enthalten sie diese Angaben nicht mehr als Attribute. Die Card holt sie deshalb aus den zugehörigen NINA-Sensoren und lädt den vollen Text mit der Aktion `nina.get_details`.
+
+**Standardgröße:** 6×2 · **Daten:** DWD Weather Warnings (wird automatisch erkannt), NINA, Meteoalarm oder eigene Binärsensoren. Ohne Entität werden die DWD-Warnungen online über Bright Sky geladen (nur Deutschland).
 
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
@@ -297,6 +299,8 @@ Zeigt die aktiven Wetterwarnungen. Ein farbiges Abzeichen in der Überschrift ze
 | `expanded` | `false` | Die vollständige Beschreibung jeder Warnung anzeigen |
 | `hide_when_empty` | `false` | Element ausblenden, solange es keine Warnung gibt |
 | `show_region` | `true` | Namen der Region anzeigen |
+| `show_areas` | `true` | Betroffene Gebiete anzeigen: in der zugeklappten Warnung die ersten, in der aufgeklappten alle |
+| `show_link` | `true` | Link mit mehr Informationen in der aufgeklappten Warnung anzeigen |
 
 Ein Klick auf eine Warnung öffnet ihren vollständigen Text. Passt der Text nicht, wächst das Element, bis alles zu lesen ist: Die Elemente darunter rutschen nach unten, Elemente daneben behalten ihre Größe; ein weiterer Klick schließt sie wieder. So kann das Element flach bleiben – z. B. 6×1 oder 6×2 für die Zeile *Keine Wetterwarnungen* – und zeigt lange Warnungen trotzdem vollständig.
 
@@ -306,7 +310,7 @@ Ein Klick auf eine Warnung öffnet ihren vollständigen Text. Passt der Text nic
 
 Die Temperatur als großer Wert mit optionalem **Thermometer**.
 
-**Ring** (`view: ring`): derselbe Ring wie bei Luftfeuchte und Luftdruck, als Farbskala von −20 bis 40 °C. Der Bereich zwischen Tiefst- und Höchstwert von heute leuchtet kräftig, der Zeiger zeigt die aktuelle Temperatur; daneben eine kurze Einstufung von *Frostig* bis *Heiß*.
+**Ring** (`view: ring`): derselbe Ring wie bei Luftfeuchte und Luftdruck, als Farbskala von −20 bis 40 °C (einstellbar). Der Bereich zwischen Tiefst- und Höchstwert von heute leuchtet kräftig, der Zeiger zeigt die aktuelle Temperatur; daneben eine kurze Einstufung von *Frostig* bis *Heiß*.
 
 **Standardgröße:** 2×2
 
@@ -317,7 +321,8 @@ Die Temperatur als großer Wert mit optionalem **Thermometer**.
 | `metric` | `temperature` | `temperature` / `apparent_temperature` (gefühlt) / `dew_point` (Taupunkt) |
 | `show_feels_like` | `true` | Gefühlte Temperatur darunter anzeigen |
 | `temp_colors` | `true` | Wert nach seiner Temperatur einfärben |
-| `show_thermometer` | `true` | Thermometer anzeigen. Füllstand **und** Farbe folgen der Temperatur (Skala −15 … 40 °C) |
+| `show_thermometer` | `true` | Thermometer anzeigen. Füllstand **und** Farbe folgen der Temperatur (Skala −15 … 40 °C, einstellbar) |
+| `scale_min`, `scale_max` | *(automatisch)* | Unteres und oberes Ende der Temperaturskala für Thermometer und Ring, in der Einheit des Werts. Leer = `temp_min` / `temp_max` der Card. Ohne jede Angabe wächst die Skala von selbst mit, wenn ein Wert darüber oder darunter liegt, z. B. ein Boiler mit 50 °C |
 | `decimals` | `1` | Nachkommastellen (0–2) |
 | `show_scene` | `false` | Füllt den Hintergrund mit der animierten **Wetterszene** (wie in *Aktuelles Wetter*). Die Anordnung der Werte bleibt gleich |
 | `show_label` | `true` | Ring: Einstufung anzeigen (*Frostig* … *Heiß*) |
@@ -432,17 +437,27 @@ Die Regenmenge als **Regenmesser** mit Wellen, die Regenwahrscheinlichkeit und k
 
 **Regenverlauf** (`view: rainline`): sagt auf einen Blick, wann es regnet – *Regen ab 18:00*, *Regen bis 15:00* oder *Kein Regen in den nächsten 12 Std.* Darunter der Regen der nächsten Stunden als Wasserlinie; genau dort, wo es regnet, fallen Tropfen, bei Schnee Flocken.
 
+**Auswertung** (`view: stats`): Regen heute, diese Woche, diesen Monat und dieses Jahr nebeneinander. Das Wasser im Messrohr zeigt den laufenden Zeitraum, die Marke den vorigen (gestern, Vorwoche, Vormonat, Vorjahr). Ein Klick auf ein Feld zeigt darunter die Balken der letzten 14 Tage, 8 Wochen oder 12 Monate mit ihrem Durchschnitt oder das laufende Jahr Monat für Monat neben dem Vorjahr.
+
+Ein Sensor für die Menge reicht, z. B. Regen heute: Fehlende Zeiträume, den Vergleich und die Balken berechnet die Card aus der Langzeitstatistik von Home Assistant. Dafür braucht der Sensor eine `state_class`. Ohne Statistik zeigen die Felder die Werte deiner Sensoren. Die Balken erscheinen ab etwa 4 Zeilen Höhe (halbe Breite: 5); empfohlene Größe 6×4.
+
 **Standardgröße:** 3×2
 
 | Option | Standard | Beschreibung |
 | --- | --- | --- |
-| `view` | `gauge` | `gauge` (Regenmesser) oder `rainline` (Verlauf der nächsten Stunden) |
+| `view` | `gauge` | `gauge` (Regenmesser), `rainline` (Verlauf der nächsten Stunden) oder `stats` (Auswertung) |
+| `view_switch` | `false` | Umschalter oben rechts im Element zwischen Regenmesser (oder Regenverlauf) und Auswertung. Nach dem Neuladen der Seite ist wieder die mit `view` eingestellte Darstellung zu sehen |
+| `switch_view` | `gauge` | Mit `view: stats` und `view_switch`: die zweite Darstellung, `gauge` oder `rainline` |
 | `entity` | *(automatisch)* | Eigener Niederschlagssensor (z. B. Regenmesser). Leer = der Niederschlagssensor aus dem Karten-Editor. Am besten passt ein Sensor mit der Menge von heute – ein Gesamtzähler zeigt seinen Gesamtwert |
 | `mode` | `today` | `today` = Summe von heute · `current` = aktuelle Intensität |
 | `hours` | `12` | Anzahl der Stunden im Balkendiagramm (3–24) |
 | `show_bars` | `true` | Stundenbalken anzeigen (Deckkraft = Regenwahrscheinlichkeit) |
 | `show_gauge` | `true` | Regenmesser anzeigen |
 | `animated` | `true` | Regenverlauf: Tropfen fallen lassen (aus = Standbild) |
+| `day_entity`, `week_entity`, `month_entity`, `year_entity` | *(automatisch)* | Auswertung: eigene Sensoren für die Menge eines Zeitraums. Leer = `rain_day`, `rain_week`, `rain_month`, `rain_year` der Card, sonst berechnet |
+| `period` | `month` | Auswertung: zuerst gezeigte Balken – `day`, `week`, `month` oder `year` |
+| `show_compare` | `true` | Auswertung: mit dem vorigen Zeitraum vergleichen und den Durchschnitt zeigen |
+| `show_chart` | `true` | Auswertung: Balken anzeigen |
 
 ---
 

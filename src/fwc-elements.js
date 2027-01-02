@@ -768,9 +768,14 @@ const FWC_EL = (() => {
   const HUM_STOPS = [[0, '#ffb74d'], [30, '#ffd54f'], [40, '#81c784'], [60, '#4fc3f7'], [80, '#1e88e5'], [100, '#3949ab']];
   // Zweite Ansichten (fwc-views.js). VIEW legt die Auswahl an: die bisherige Ansicht steht immer an erster Stelle und ist der Standard
   const V = FWC_VIEWS({ raw, iconSvg, valOf, tempC, tFmt, pick, moonShape, remember, HUM_STOPS });
-  const VIEW = (std, alt) => F.select('view', 'f.view', [std, alt], std);
+  const VIEW = (std, ...alt) => F.select('view', 'f.view', [std, ...alt], std);
+  const SCALE = { key: 'scale', type: 'range', label: 'f.temp_scale', min: -100, max: 1000, keys: ['scale_min', 'scale_max'], card: ['temp_min', 'temp_max'] };
   const only = (view, field) => ({ ...field, visible: el => el.view === view && (!field.visible || field.visible(el)) });
   const without = (view, field) => ({ ...field, visible: el => el.view !== view && (!field.visible || field.visible(el)) });
+
+  // Regensensor für einen Zeitraum (Tag, Woche, Monat, Jahr)
+  const RAIN_SUM = p => F.entity(`${p}_entity`, `f.rain_${p}`, { domain: ['sensor', 'input_number'], device_class: 'precipitation',
+    inherit: (el, cfg, hass) => { const s = (cfg && cfg.sensors) || {}; return p === 'day' && hass ? FWC_MODEL.rainSensors(hass, s, {}).day : s[`rain_${p}`] || ''; } });
 
   /* --- Titel & Datum ------------------------------------------------------------------------- */
   TYPES.header = {
@@ -1716,6 +1721,18 @@ const FWC_EL = (() => {
     render: (el, m, ctx) => w3dRender(el, m, ctx, true),
   };
 
+  // Bereich der Temperaturskala in °C: Element > Card (temp_min / temp_max) > Standard. Ohne eigene Angabe wächst die Skala
+  // in Zehnerschritten mit, wenn der Wert darüber oder darunter liegt (z. B. Boiler mit 50 °C)
+  const tempRange = (el, ctx, t, lo0, hi0) => {
+    const cfg = ctx.config || {}, c = tempC(t);
+    const own = (a, b) => { const v = U.toNum(pick(el[a], cfg[b])); return v === null ? null : U.toC(v, t.u); };
+    let lo = own('scale_min', 'temp_min'), hi = own('scale_max', 'temp_max');
+    if (lo !== null && hi !== null && hi <= lo) { lo = null; hi = null; }
+    if (lo === null) lo = Math.min(lo0, hi !== null && hi <= lo0 ? hi - 50 : lo0, c < lo0 ? Math.floor(c / 10) * 10 : lo0);
+    if (hi === null) hi = Math.max(hi0, lo >= hi0 ? lo + 50 : hi0, c > hi0 ? Math.ceil((c + 2) / 10) * 10 : hi0);
+    return [lo, hi];
+  };
+
   /* --- Temperatur ---------------------------------------------------------------------------- */
   TYPES.temperature = {
     group: 'measure', icon: 'mdi:thermometer', w: 2, h: 2, minW: 1, minH: 1, accent: 'var(--orange-color, #ff9800)',
@@ -1728,6 +1745,7 @@ const FWC_EL = (() => {
       only('ring', F.bool('show_label', 'f.show_label', true)),
       F.bool('show_minmax', 'f.show_minmax', true),
       without('ring', F.bool('show_thermometer', 'f.show_thermometer', true)),
+      { ...SCALE, visible: el => el.view === 'ring' || el.show_thermometer !== false },
       F.num('decimals', 'f.decimals', 1, 0, 2),
       F.bool('show_scene', 'f.show_scene', false),
     ],
@@ -1739,12 +1757,12 @@ const FWC_EL = (() => {
     render(el, m, ctx) {
       const t = valOf(ctx, el, m, el.metric || 'temperature');
       if (!t) return noData(ctx, 'mdi:thermometer-off');
-      if (el.view === 'ring') return html`<div class="tring ${el.show_scene === true ? 'scene' : ''}">${V.temperature(el, m, ctx, t)}</div>`;
+      if (el.view === 'ring') return html`<div class="tring ${el.show_scene === true ? 'scene' : ''}">${V.temperature(el, m, ctx, t, tempRange(el, ctx, t, -20, 40))}</div>`;
       const c = tempC(t);
       const color = el.temp_colors !== false ? U.tempColor(c) : 'var(--primary-text-color)';
       const fl = m.cur.apparent_temperature;
-      // Thermometer: Füllstand (-15 … 40 °C) und Farbe folgen der Temperatur, die Säule zeigt den Farbverlauf bis zum aktuellen Wert
-      const TMIN = -15, TMAX = 40, Y0 = 60, Y1 = 6;
+      // Thermometer: Füllstand und Farbe folgen der Temperatur, die Säule zeigt den Farbverlauf bis zum aktuellen Wert
+      const [TMIN, TMAX] = tempRange(el, ctx, t, -15, 40), Y0 = 60, Y1 = 6;
       const fill = U.clamp((c - TMIN) / (TMAX - TMIN), 0.03, 1);
       const yTop = Y0 - (Y0 - Y1) * fill;
       const tcol = el.temp_colors !== false ? U.tempColor(c) : 'var(--primary-text-color)';
@@ -1755,10 +1773,13 @@ const FWC_EL = (() => {
         tstops += `<stop offset="${((i / 11) * 100).toFixed(1)}%" stop-color="${el.temp_colors !== false ? U.tempColor(v) : 'currentColor'}"/>`;
       }
       let ticks = '';
-      for (let v = -10; v <= 40; v += 10) {
-        const y = Y0 - (Y0 - Y1) * ((v - TMIN) / (TMAX - TMIN));
-        ticks += `<line x1="21.5" x2="${v % 20 === 0 ? 25.5 : 24}" y1="${n1(y)}" y2="${n1(y)}"/>`;
-        if (v === 0 || v === 20 || v === 40) ticks += `<text x="27" y="${n1(y + 2)}" class="th-l">${v}</text>`;
+      // Teilstriche in der angezeigten Einheit, höchstens acht; jeder zweite ist beschriftet (möglichst auch das obere Ende)
+      const du = v => U.fromC(v, t.u), d0 = du(TMIN), d1 = du(TMAX);
+      const step = [1, 2, 5, 10, 25, 50, 100, 250, 500].find(s => (d1 - d0) / s <= 8) || 1000;
+      for (let v = Math.ceil(d0 / step) * step; v <= d1 + 1e-6; v += step) {
+        const y = Y0 - (Y0 - Y1) * ((v - d0) / (d1 - d0)), big = Math.abs(d1 / step - Math.round(d1 / step)) < 1e-6 ? Math.round((d1 - v) / step) % 2 === 0 : v % (2 * step) === 0;
+        ticks += `<line x1="21.5" x2="${big ? 25.5 : 24}" y1="${n1(y)}" y2="${n1(y)}"/>`;
+        if (big) ticks += `<text x="27" y="${n1(y + 2)}" class="th-l"${Math.abs(v) >= 100 ? ' style="font-size:5px"' : ''}>${v}</text>`;
       }
       const thermo = `<svg viewBox="0 0 36 80" class="thermo" aria-hidden="true">
         <defs><linearGradient id="${tgid}" x1="0" y1="${Y1}" x2="0" y2="${Y0}" gradientUnits="userSpaceOnUse">${tstops}</linearGradient></defs>
@@ -2305,25 +2326,44 @@ const FWC_EL = (() => {
   };
 
   /* --- Niederschlag -------------------------------------------------------------------------- */
+  // Ansichten, die ein Niederschlags-Element zeigen kann: die eingestellte und mit Umschalter auch die zweite
+  const rainViews = (el) => {
+    const v = el.view || 'gauge';
+    return el.view_switch !== true ? [v] : v === 'stats' ? [el.switch_view || 'gauge', v] : [v, 'stats'];
+  };
+  const rainUse = (views, field) => ({ ...field, visible: el => rainViews(el).some(v => views.includes(v)) });
+
   TYPES.precipitation = {
     group: 'measure', icon: 'mdi:weather-pouring', w: 3, h: 2, minW: 2, minH: 2, accent: 'var(--blue-color, #2196f3)',
     fields: [
-      VIEW('gauge', 'rainline'),
-      F.entity('entity', 'f.precip_entity', { domain: ['sensor', 'input_number'], device_class: ['precipitation', 'precipitation_intensity'], inherit: fromSensors('precipitation') }),
-      F.select('mode', 'f.precip_mode', ['today', 'current'], 'today'),
-      F.num('hours', 'f.hours', 12, 3, 24),
-      F.bool('show_bars', 'f.show_bars', true),
-      without('rainline', F.bool('show_gauge', 'f.show_gauge', true)),
-      only('rainline', F.bool('animated', 'f.animation', true)),
+      VIEW('gauge', 'rainline', 'stats'),
+      // Umschalter in der Card: zwischen Regenmesser bzw. Regenverlauf und der Auswertung
+      F.bool('view_switch', 'f.view_switch', false),
+      { ...F.select('switch_view', 'f.switch_view', ['gauge', 'rainline'], 'gauge'), visible: el => el.view === 'stats' && el.view_switch === true },
+      rainUse(['gauge', 'rainline'], F.entity('entity', 'f.precip_entity', { domain: ['sensor', 'input_number'], device_class: ['precipitation', 'precipitation_intensity'], inherit: fromSensors('precipitation') })),
+      rainUse(['gauge', 'rainline'], F.select('mode', 'f.precip_mode', ['today', 'current'], 'today')),
+      rainUse(['gauge', 'rainline'], F.num('hours', 'f.hours', 12, 3, 24)),
+      rainUse(['gauge', 'rainline'], F.bool('show_bars', 'f.show_bars', true)),
+      rainUse(['gauge'], F.bool('show_gauge', 'f.show_gauge', true)),
+      // Auswertung: je Zeitraum ein Sensor, leer = der Sensor aus dem Karten-Editor bzw. aus der HA-Statistik berechnet
+      rainUse(['stats'], RAIN_SUM('day')), rainUse(['stats'], RAIN_SUM('week')), rainUse(['stats'], RAIN_SUM('month')), rainUse(['stats'], RAIN_SUM('year')),
+      rainUse(['stats'], { key: '_rain_hint', type: 'hint', label: 'f.rain_stats_hint' }),
+      rainUse(['stats'], F.select('period', 'f.rain_period', ['day', 'week', 'month', 'year'], 'month')),
+      rainUse(['stats'], F.bool('show_compare', 'f.show_compare', true)),
+      rainUse(['stats'], F.bool('show_chart', 'f.show_chart', true)),
+      rainUse(['rainline'], F.bool('animated', 'f.animation', true)),
     ],
     tone: () => '#42a5f5',
-    needs: (el) => ({ daily: true, hourly: true, fields: { precipitation_probability: 1, ...(el.mode === 'current' ? { precipitation: 1 } : {}) } }),
-    entity: (el, m) => el.entity || (m.cur.precipitation && m.cur.precipitation.src === 'sensor' ? m.cur.precipitation.e : null) || m.weatherId,
+    views: rainViews,
+    needs: (el) => (rainViews(el).every(v => v === 'stats') ? { fields: {} } : { daily: true, hourly: true, fields: { precipitation_probability: 1, ...(el.mode === 'current' ? { precipitation: 1 } : {}) } }),
+    entity: (el, m) => (el.view === 'stats' ? el.day_entity || el.month_entity : el.entity) || (m.cur.precipitation && m.cur.precipitation.src === 'sensor' ? m.cur.precipitation.e : null) || m.weatherId,
     render(el, m, ctx) {
+      if (el.view === 'stats') return V.rainStats(el, m, ctx, FWC_MODEL.rainStats(ctx.hass, m.sensors, el, m, ctx.notify));
       const unit = m.units.precipitation;
       let amount = null, au = unit;
       // eigener Sensor des Elements, sonst der Niederschlagssensor aus der Grundkonfiguration (sensors.precipitation)
-      const ent = el.entity || ((ctx.config && ctx.config.sensors) || {}).precipitation;
+      const cs = (ctx.config && ctx.config.sensors) || {};
+      const ent = el.entity || (el.mode !== 'current' && cs.rain_day) || cs.precipitation;
       if (ent && ctx.hass.states[ent] && U.toNum(ctx.hass.states[ent].state) !== null) {
         const s = ctx.hass.states[ent];
         amount = U.toNum(s.state); au = s.attributes.unit_of_measurement || unit;
@@ -2906,6 +2946,8 @@ const FWC_EL = (() => {
 
   /* --- Wetterwarnungen ----------------------------------------------------------------------- */
   const WARN_COLORS = ['#66bb6a', '#fdd835', '#fb8c00', '#e53935', '#8e24aa'];
+  // Gibt es zu einer Warnung mehr zu lesen (Text, Gebiete, Link)?
+  const warnMore = (el, w) => !!(w.description || w.instruction || w.sender || (el.show_areas !== false && (w.areas || []).length) || (el.show_link !== false && w.url));
   const warnIcon = (w) => {
     const s = `${w.event || ''} ${w.headline || ''}`.toUpperCase();
     if (/GEWITTER|THUNDER|BLITZ/.test(s)) return 'mdi:weather-lightning';
@@ -2913,7 +2955,8 @@ const FWC_EL = (() => {
     if (/SCHNEE|SNOW|SCHNEEVERWEH/.test(s)) return 'mdi:weather-snowy-heavy';
     if (/GLÄTTE|GLATTEIS|ICE|ICY|GLAZE/.test(s)) return 'mdi:snowflake-alert';
     if (/FROST/.test(s)) return 'mdi:snowflake-thermometer';
-    if (/REGEN|RAIN|DAUERREGEN|FLOOD|HOCHWASSER/.test(s)) return 'mdi:weather-pouring';
+    if (/FLOOD|HOCHWASSER|ÜBERSCHWEMM|STURMFLUT/.test(s)) return 'mdi:home-flood';
+    if (/REGEN|RAIN|DAUERREGEN/.test(s)) return 'mdi:weather-pouring';
     if (/HITZE|HEAT/.test(s)) return 'mdi:thermometer-high';
     if (/NEBEL|FOG/.test(s)) return 'mdi:weather-fog';
     if (/UV/.test(s)) return 'mdi:sun-wireless';
@@ -2931,13 +2974,15 @@ const FWC_EL = (() => {
       F.bool('expanded', 'f.warn_expanded', false),
       F.bool('hide_when_empty', 'f.hide_when_empty', false),
       F.bool('show_region', 'f.show_region', true),
+      F.bool('show_areas', 'f.show_areas', true),
+      F.bool('show_link', 'f.show_link', true),
     ],
     needs: (el) => ({ warnings: { entities: el.entities || [], online: el.online !== false } }),
     entity: el => (el.entities && el.entities[0]) || null,
     isEmpty: (el, m) => el.hide_when_empty === true && Array.isArray(m.warnings) && m.warnings.length === 0,
     // aufgeklappte Warnung: die Box wächst nach unten über die Elemente darunter, bis der Text ganz zu lesen ist
     grow: (el, m, ctx) => !ctx.design && Array.isArray(m.warnings) && m.warnings.slice(0, U.clamp(pick(el.max, 3), 1, 20))
-      .some((w, i) => { const key = `${el.id}|${i}|${w.headline}`; return (w.description || w.instruction) && (el.expanded === true ? !ctx.expanded.has(key) : ctx.expanded.has(key)); }),
+      .some((w, i) => { const key = `${el.id}|${i}|${w.headline}`; return warnMore(el, w) && (el.expanded === true ? !ctx.expanded.has(key) : ctx.expanded.has(key)); }),
     headExtra: (el, m) => html`${el.show_region !== false && m.warnRegion && m.warnings && m.warnings.length ? html`<span class="wn-region">${m.warnRegion}</span>` : ''}${m.warnings && m.warnings.length ? html`<span class="badge" style="background:${WARN_COLORS[Math.min(4, Math.max(...m.warnings.map(w => w.level)))]}">${m.warnings.length}</span>` : ''}`,
     render(el, m, ctx) {
       if (m.warnings === null) {
@@ -2961,16 +3006,26 @@ const FWC_EL = (() => {
         const key = `${el.id}|${i}|${w.headline}`;
         const open = el.expanded === true ? !ctx.expanded.has(key) : ctx.expanded.has(key);
         const color = w.color || WARN_COLORS[U.clamp(w.level, 1, 4)];
+        const areas = el.show_areas !== false ? w.areas || [] : [];
+        // Region nur nennen, wenn sie nicht schon in der Kopfzeile steht
+        const region = el.show_region !== false && w.region && w.region !== m.warnRegion ? w.region : '';
+        const place = [region, areas.slice(0, 3).join(', ') + (areas.length > 3 ? ` +${areas.length - 3}` : '')].filter(Boolean).join(' · ');
+        const more = warnMore(el, w);
         return html`<div class="wn-it ${open ? 'open' : ''}" style="--wc:${color}" @click=${(e) => { e.stopPropagation(); ctx.toggleExpand(key); }}>
           <ha-icon class="wn-ic" .icon=${warnIcon(w)}></ha-icon>
           <div class="wn-txt">
             <div class="wn-h">${w.headline || w.event}${w.advance ? html` <small class="wn-adv">${ctx.t('w.advance')}</small>` : ''}</div>
-            <div class="wn-t">${span(w)}${w.level ? html` · ${ctx.t('warn_level')[U.clamp(w.level, 0, 4)]}` : ''}</div>
+            <div class="wn-t">${[span(w), w.level ? ctx.t('warn_level')[U.clamp(w.level, 0, 4)] : ''].filter(Boolean).join(' · ')}</div>
             ${cards ? V.warnExtras(w, m, U.clamp(w.level, 0, 4)) : ''}
+            ${place && !(open && areas.length) ? html`<div class="wn-a"><ha-icon icon="mdi:map-marker-outline"></ha-icon><span>${place}</span></div>` : ''}
             ${open && w.description ? html`<div class="wn-d">${w.description}</div>` : ''}
             ${open && w.instruction ? html`<div class="wn-d wn-i"><b>${ctx.t('w.instructions')}:</b> ${w.instruction}</div>` : ''}
+            ${open && areas.length ? html`<div class="wn-d wn-ar"><b><ha-icon icon="mdi:map-marker-outline"></ha-icon>${ctx.t('w.areas')}${region ? html` <small>${region}</small>` : ''}</b>${areas.slice(0, 40).join(', ')}${areas.length > 40 ? ` ${ctx.t('w.areas_more', { n: areas.length - 40 })}` : ''}</div>` : ''}
+            ${open && ((w.url && el.show_link !== false) || w.sender) ? html`<div class="wn-f">
+              ${w.url && el.show_link !== false ? html`<a class="wn-l" href=${w.url} target="_blank" rel="noopener noreferrer" title=${w.url} @click=${e => e.stopPropagation()}><ha-icon icon="mdi:open-in-new"></ha-icon>${ctx.t('w.more_info')}</a>` : ''}
+              ${w.sender ? html`<span>${w.sender}</span>` : ''}</div>` : ''}
           </div>
-          ${w.description ? html`<ha-icon class="wn-chev" icon="mdi:chevron-down"></ha-icon>` : ''}
+          ${more ? html`<ha-icon class="wn-chev" icon="mdi:chevron-down"></ha-icon>` : ''}
         </div>`;
       })}</div>`;
     },
@@ -3014,7 +3069,7 @@ const FWC_EL = (() => {
         }
         const isT = ['temperature', 'apparent_temperature', 'dew_point'].includes(metric);
         const color = el.temp_colors && v && isT ? U.tempColor(U.toC(v.v, v.u)) : '';
-        if (el.view === 'ring') return V.valueRing(metric, v, it.icon || METRIC_ICONS[metric] || 'mdi:information-outline', name, txt, u);
+        if (el.view === 'ring') return V.valueRing(metric, v, it.icon || METRIC_ICONS[metric] || 'mdi:information-outline', name, txt, u, v && isT ? tempRange(el, ctx, v, -20, 40) : null);
         return html`<div class="tile-row">
           <span class="tile-ic"><ha-icon .icon=${it.icon || METRIC_ICONS[metric] || 'mdi:information-outline'}></ha-icon></span>
           <span class="tile-txt"><span class="tile-name">${name}</span><span class="tile-val" style="${color ? `color:${color}` : ''}">${txt}${u ? html`<span class="u">${u}</span>` : ''}</span></span>
@@ -3675,7 +3730,23 @@ const FWC_EL = (() => {
 
   const showTitle = (el, def) => (def.titled === false ? false : (el.show_title !== undefined ? el.show_title !== false : def.titleDefault !== false));
 
-  const render = (el, m, ctx) => {
+  // Umschalter in der Card: das Element mit der Ansicht, die gerade zu sehen ist
+  const live = (el, ui) => {
+    const def = TYPES[el.type], vs = def && def.views && el.view_switch === true ? def.views(el) : null;
+    if (!vs || !ui || !ui.get(`${el.id}|view`)) return el;
+    return { ...el, view: vs.find(v => v !== (el.view || vs[0])) };
+  };
+  const VIEW_ICON = { gauge: 'mdi:water-outline', rainline: 'mdi:chart-bell-curve-cumulative', stats: 'mdi:chart-bar' };
+  const viewSwitch = (el0, el, def, ctx) => {
+    const vs = def.views && el0.view_switch === true ? def.views(el0) : [];
+    if (vs.length < 2) return '';
+    const own = el0.view || vs[0], now = el.view || vs[0];
+    return html`<span class="fwc-vsw" role="group">${vs.map(v => html`<button class="${v === now ? 'on' : ''}" aria-pressed=${v === now ? 'true' : 'false'} title=${ctx.t(`rain_view.${v}`)} aria-label=${ctx.t(`rain_view.${v}`)}
+      @click=${(e) => { e.stopPropagation(); if (ctx.ui) ctx.ui.set(`${el0.id}|view`, v !== own); }}><ha-icon .icon=${VIEW_ICON[v]}></ha-icon></button>`)}</span>`;
+  };
+
+  const render = (el0, m, ctx) => {
+    const el = live(el0, ctx.ui);
     const def = TYPES[el.type];
     if (!def) {
       return html`<div class="fwc-el style-tile" data-fwc-id=${el.id}><div class="fwc-empty warn"><ha-icon icon="mdi:help-circle-outline"></ha-icon><span>${el.type}</span></div></div>`;
@@ -3698,14 +3769,16 @@ const FWC_EL = (() => {
     const bg = (def.background ? safe(() => def.background(el, m, ctx)) : '') || (tone ? V.glow(tone) : '');
     // Symbol für die Herkunft der Werte (show_sources), Klick öffnet die Datenquellen des Elements
     const srcs = ctx.sources ? safe(() => ctx.sources(el)) : '';
-    const src = srcs ? html`<button class="fwc-srcb ${titled ? '' : 'free'}" title=${ctx.t('src.title')} aria-label=${ctx.t('src.title')} @click=${(e) => { e.stopPropagation(); ctx.openSources(el.id); }}>${srcs}</button>` : '';
+    // Ohne Überschrift bekommt der Umschalter eine eigene schmale Zeile, damit er weder Werte noch das Quellen-Symbol verdeckt
+    const sw = viewSwitch(el0, el, def, ctx);
+    const src = srcs ? html`<button class="fwc-srcb ${titled || sw ? '' : 'free'}" title=${ctx.t('src.title')} aria-label=${ctx.t('src.title')} @click=${(e) => { e.stopPropagation(); ctx.openSources(el.id); }}>${srcs}</button>` : '';
     const grow = def.grow ? safe(() => def.grow(el, m, ctx), false) : false;
     return html`<div class="fwc-el t-${el.type} style-${style} ${def.flush ? 'flush' : ''} ${titled ? 'titled' : ''} ${click ? 'clickable' : ''} ${grow ? 'grow' : ''}"
         data-fwc-id=${el.id} style="--fwc-accent:${accent}${U.isNum(Number(el.radius)) && el.radius !== '' && el.radius !== undefined ? `;--fwc-radius:${Number(el.radius)}px` : ''}" @click=${(e) => ctx.onTap && ctx.onTap(e, el, def)}>
       ${bg}
-      ${titled ? html`<div class="fwc-head"><ha-icon .icon=${def.icon}></ha-icon><span class="fwc-title">${label}</span>${def.headExtra ? safe(() => def.headExtra(el, m, ctx)) : ''}${src}</div>` : ''}
+      ${titled ? html`<div class="fwc-head"><ha-icon .icon=${def.icon}></ha-icon><span class="fwc-title">${label}</span>${def.headExtra ? safe(() => def.headExtra(el, m, ctx)) : ''}${sw}${src}</div>` : sw ? html`<div class="fwc-head bare">${sw}${src}</div>` : ''}
       <div class="fwc-body">${body}</div>
-      ${titled ? '' : src}
+      ${titled || sw ? '' : src}
     </div>`;
   };
 
@@ -3775,6 +3848,17 @@ const FWC_EL = (() => {
     .fwc-head ha-icon { --mdc-icon-size: 16px; color: var(--fwc-accent); flex-shrink: 0; }
     .fwc-title { overflow: hidden; text-overflow: ellipsis; flex: 1; }
     /* Quellen-Symbol: im Kopf der Kachel, sonst oben rechts */
+    .fwc-head.bare { justify-content: flex-end; }
+    .fwc-vsw { display: inline-flex; flex-shrink: 0; margin: -4px 0; padding: 2px; gap: 1px; border-radius: 7px; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+    .fwc-head:has(.fwc-vsw) { margin-bottom: 7px; }
+    @container (max-width: 160px) { .fwc-head:has(.fwc-vsw) > ha-icon { display: none; } }
+    .fwc-vsw:last-child { margin-right: -3px; }
+    .fwc-vsw button { all: unset; position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 20px; border-radius: 5px; cursor: pointer; }
+    .fwc-vsw button::after { content: ''; position: absolute; inset: -9px -1px; } /* größere Fläche zum Antippen */
+    .fwc-vsw button:hover { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+    .fwc-vsw button.on { background: color-mix(in srgb, var(--fwc-accent) 28%, transparent); }
+    .fwc-vsw button:focus-visible { outline: 2px solid var(--fwc-accent); }
+    .fwc-head .fwc-vsw ha-icon { --mdc-icon-size: 15px; color: var(--secondary-text-color); } .fwc-head .fwc-vsw .on ha-icon { color: var(--fwc-accent); }
     .fwc-srcb { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin: -4px -4px -4px 0; padding: 4px; border: none; border-radius: 8px; background: none; cursor: pointer; opacity: .8; }
     .fwc-srcb:hover { opacity: 1; background: color-mix(in srgb, var(--primary-text-color) 10%, transparent); }
     .fwc-srcb:focus-visible { outline: 2px solid var(--fwc-accent); }
@@ -4735,6 +4819,16 @@ const FWC_EL = (() => {
     .wn-t { font-size: calc(12px * var(--fwc-scale, 1)); color: var(--secondary-text-color); margin-top: 1px; }
     .wn-d { font-size: calc(12.5px * var(--fwc-scale, 1)); line-height: 1.4; margin-top: 6px; white-space: pre-line; }
     .wn-i { color: var(--secondary-text-color); }
+    .wn-a { display: flex; align-items: center; gap: 3px; margin-top: 2px; font-size: calc(12px * var(--fwc-scale, 1)); color: var(--secondary-text-color); min-width: 0; }
+    .wn-a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wn-a ha-icon, .wn-ar b ha-icon { --mdc-icon-size: 14px; flex-shrink: 0; color: color-mix(in srgb, var(--wc) 70%, var(--primary-text-color)); }
+    .wn-ar { white-space: normal; padding-top: 7px; border-top: 1px solid color-mix(in srgb, var(--wc) 35%, transparent); }
+    .wn-ar b { display: flex; align-items: center; gap: 3px; margin-bottom: 1px; } .wn-ar b small { font-weight: 400; color: var(--secondary-text-color); }
+    .wn-f { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 9px; font-size: calc(12px * var(--fwc-scale, 1)); color: var(--secondary-text-color); }
+    .wn-l { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 6px; text-decoration: none; font-weight: 500; color: var(--primary-text-color);
+      border: 1px solid color-mix(in srgb, var(--wc) 65%, transparent); background: color-mix(in srgb, var(--wc) 16%, transparent); }
+    .wn-l:hover { background: color-mix(in srgb, var(--wc) 30%, transparent); } .wn-l:focus-visible { outline: 2px solid var(--wc); outline-offset: 2px; }
+    .wn-l ha-icon { --mdc-icon-size: 14px; }
     .wn-chev { --mdc-icon-size: 18px; color: var(--secondary-text-color); transition: transform .2s; flex-shrink: 0; }
     .wn-it.open .wn-chev { transform: rotate(180deg); }
     .wn-region { font-size: calc(11px * var(--fwc-scale, 1)); font-weight: 400; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
@@ -4743,7 +4837,7 @@ const FWC_EL = (() => {
     .wn-ok b { font-weight: 500; display: block; }
     .wn-ok small { color: var(--secondary-text-color); font-size: calc(12px * var(--fwc-scale, 1)); }
     .grow .wn { height: auto; overflow: visible; }
-    @container (max-height: 60px) { .wn-it { padding: 4px 8px; } .wn-t { display: none; } }
+    @container (max-height: 60px) { .wn-it { padding: 4px 8px; } .wn-t, .wn-a { display: none; } }
 
     /* --- Solarstrahlung ---------------------------------------------------------------------- */
     .sol { display: flex; flex-direction: column; height: 100%; gap: 4px; }
@@ -4846,6 +4940,6 @@ const FWC_EL = (() => {
   `;
 
   return {
-    TYPES, ORDER, GROUPS, DEFS, render, needs, create, styles: [styles, V.styles], showTitle, elementSensors, inGermany,
+    TYPES, ORDER, GROUPS, DEFS, render, needs, create, styles: [styles, V.styles], showTitle, elementSensors, live, inGermany,
   };
 })();

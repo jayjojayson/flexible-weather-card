@@ -88,12 +88,12 @@ const FWC_VIEWS = (H) => {
   };
 
   /* --- Temperatur: Ring ------------------------------------------------------------------------ */
-  const T_LO = -20, T_HI = 40;
-  const temperature = (el, m, ctx, t) => {
+  const temperature = (el, m, ctx, t, range) => {
+    const [T0, T1] = range;
     const c = tempC(t), metric = el.metric || 'temperature';
     const colors = el.temp_colors !== false;
     const color = colors ? U.tempColor(c) : 'var(--fwc-accent)';
-    const frac = x => U.clamp((x - T_LO) / (T_HI - T_LO), 0, 1);
+    const frac = x => U.clamp((x - T0) / (T1 - T0), 0, 1);
     // Tagesbereich (Tiefst- bis Höchstwert) kräftig, der Rest der Skala nur angedeutet
     const day = el.show_minmax !== false && metric === 'temperature' && U.isNum(m.today.min) && U.isNum(m.today.max);
     const lo = day ? Math.min(U.toC(m.today.min, m.units.temperature), c) : null;
@@ -102,13 +102,13 @@ const FWC_VIEWS = (H) => {
     const seg = (from, to, op) => {
       let s = '';
       for (let a = from; a < to - 0.1; a += 5) {
-        const b = Math.min(to, a + 5), v = T_LO + (((a + b) / 2 + 135) / 270) * (T_HI - T_LO);
+        const b = Math.min(to, a + 5), v = T0 + (((a + b) / 2 + 135) / 270) * (T1 - T0);
         s += `<path d="${arc(a, Math.min(to, b + 0.4), 40)}" stroke="${colors ? U.tempColor(v) : 'var(--fwc-accent)'}"/>`;
       }
       return `<g fill="none" stroke-width="9" opacity="${op}">${s}</g>`;
     };
     const cap = (deg) => {
-      const p = polar(deg, 40), v = T_LO + ((deg + 135) / 270) * (T_HI - T_LO);
+      const p = polar(deg, 40), v = T0 + ((deg + 135) / 270) * (T1 - T0);
       return `<circle cx="${n1(p[0])}" cy="${n1(p[1])}" r="4.5" fill="${colors ? U.tempColor(v) : 'var(--fwc-accent)'}"/>`;
     };
     const val = ctx.f.num(t.v, pick(el.decimals, 1));
@@ -220,6 +220,60 @@ const FWC_VIEWS = (H) => {
     </div>`;
   };
 
+  /* --- Niederschlag: Auswertung -------------------------------------------------------------------- */
+  // Vier Messrohre (Tag, Woche, Monat, Jahr): Das Wasser zeigt den laufenden Zeitraum, die Marke den vorigen. Ein Klick wählt
+  // den Zeitraum für die Balken darunter.
+  const RAIN_REF = { day: 10, week: 30, month: 70, year: 700 };
+  const rainStats = (el, m, ctx, r) => {
+    if (!r) return html`<div class="fwc-empty"><ha-icon icon="mdi:water-plus-outline"></ha-icon><span>${ctx.t('w.rain_no_sensor')}</span></div>`;
+    const P = ['day', 'week', 'month', 'year'].filter(p => r.periods[p]);
+    if (!P.length) return html`<div class="fwc-empty"><ha-icon icon="mdi:water-off-outline"></ha-icon><span>${ctx.t('w.no_data')}</span></div>`;
+    const key = `${el.id}|rain`;
+    const want = (ctx.ui && ctx.ui.get(key)) || el.period || 'month';
+    const sel = P.includes(want) ? want : P[P.length - 1];
+    const u = m.units.precipitation, cmp = el.show_compare !== false, inch = /^in/i.test(u);
+    const num = (v) => { const x = r.toUnit(v); return ctx.f.num(x, inch ? 2 : x < 100 ? 1 : 0); };
+    const pickP = (e, p) => { e.stopPropagation(); if (ctx.ui) ctx.ui.set(key, p); };
+    const chartOn = el.show_chart !== false && !!r.stats;
+    const tiles = P.map((p) => {
+      const { v, prev, since } = r.periods[p];
+      const top = Math.max(v, prev || 0, prev === null ? RAIN_REF[p] : RAIN_REF[p] / 10) * 1.08;
+      const note = since ? html`<em>${ctx.t('w.since', { d: ctx.f.dayMonth(since) })}</em>` : cmp && prev !== null ? html`<em>${ctx.t(`rain_prev.${p}`)}</em><span>${num(prev)}</span>` : '';
+      return html`<button class="nrb-t ${p === sel ? 'on' : ''}" aria-pressed=${p === sel ? 'true' : 'false'} @click=${e => (chartOn ? pickP(e, p) : ctx.moreInfo && ctx.moreInfo(e, el, r.periods[p].e || r.ids.day || r.stats))}>
+        <span class="nrb-x"><span class="nrb-n">${ctx.t(`rain_period.${p}`)}</span><b>${num(v)}<small>${u}</small></b></span>
+        <span class="nrb-tube"><i style="height:${n1(v > 0 ? Math.max(5, (v / top) * 100) : 0)}%"></i>${cmp && prev !== null ? html`<u style="bottom:${n1((prev / top) * 100)}%"></u>` : ''}</span>
+        ${note ? html`<span class="nrb-p">${note}</span>` : ''}
+      </button>`;
+    });
+
+    // Balken: die letzten 14 Tage, 8 Wochen oder 12 Monate; beim Jahr Monat für Monat neben dem Vorjahr
+    let chart = '';
+    if (chartOn) {
+      const year = sel === 'year';
+      const y0 = new Date(m.now.getFullYear(), 0, 1);
+      const count = { day: 14, week: 8, month: 12, year: 12 }[sel];
+      const rows = Array.from({ length: count }, (_, i) => {
+        if (!year) return { ...r.bucket(sel, i - count + 1), cur: i === count - 1 };
+        const off = i - m.now.getMonth();
+        return { ...r.bucket('month', off), from: new Date(y0.getFullYear(), i, 1), v: off > 0 ? null : r.bucket('month', off).v, old: r.bucket('month', off - 12).v, cur: !off };
+      });
+      const max = Math.max(...rows.map(x => Math.max(x.v || 0, (cmp && x.old) || 0)), 0.1);
+      const full = rows.filter(x => x.v !== null && !x.cur && !x.part);
+      const avg = cmp && !year && full.length >= 3 ? full.reduce((a, x) => a + x.v, 0) / full.length : null;
+      const best = rows.reduce((a, x) => ((x.v || 0) > ((a && a.v) || 0) ? x : a), null);
+      const name = d => (sel === 'day' ? ctx.f.dayMonth(d) : sel === 'week' ? `${ctx.f.dayMonth(d)} – ${ctx.f.dayMonth(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 6))}` : ctx.f.monthLong(d));
+      const lbl = d => (sel === 'day' ? ctx.f.weekday(d).slice(0, 2) : sel === 'week' ? ctx.f.dayMonth(d) : ctx.f.month(d).slice(0, 3));
+      const bar = (v, c) => (v === null ? (year ? html`<i class="gap"></i>` : '') : html`<i class="${c}" style="height:${n1(v > 0 ? Math.max(2, (v / max) * 100) : 0)}%"></i>`);
+      chart = html`<div class="nrb-c ${year ? 'two' : ''} c${count}">
+        <div class="nrb-h"><span>${year ? html`<u></u>${y0.getFullYear()}${cmp ? html`<u class="old"></u>${y0.getFullYear() - 1}` : ''}` : ctx.t(`rain_range.${sel}`)}</span>${best ? html`<span class="nrb-best"><ha-icon icon="mdi:arrow-up-thin"></ha-icon>${num(best.v)} ${u} · ${name(best.from)}</span>` : ''}</div>
+        <div class="nrb-plot">${avg !== null ? html`<div class="nrb-avg" style="bottom:${n1((avg / max) * 100)}%"><span>Ø ${num(avg)}</span></div>` : ''}
+          ${rows.map(x => html`<span class="nrb-b ${x.cur ? 'now' : ''} ${x.v === null && !year ? 'na' : ''}" title="${name(x.from)}: ${x.v === null ? '–' : `${num(x.v)} ${u}`}${year && x.old !== null ? ` (${y0.getFullYear() - 1}: ${num(x.old)} ${u})` : ''}">${year && cmp ? bar(x.old, 'old') : ''}${bar(x.v, '')}</span>`)}</div>
+        <div class="nrb-ax">${rows.map(x => html`<span class="${x.cur ? 'now' : ''}">${lbl(x.from)}</span>`)}</div>
+      </div>`;
+    }
+    return html`<div class="nrst n${P.length} ${chart ? 'ch' : ''} ${ctx.anim ? 'anim' : ''}"><div class="nrb-g">${tiles}</div>${chart}</div>`;
+  };
+
   /* --- UV-Index: Sonne ------------------------------------------------------------------------- */
   // Jeder der zwölf Strahlen steht für eine UV-Stufe; die Strahlen bis zum Tageshöchstwert sind angedeutet
   const uvSun = (el, m, ctx, v, ci) => {
@@ -300,9 +354,9 @@ const FWC_VIEWS = (H) => {
   /* --- Messwert: Ring -------------------------------------------------------------------------- */
   // Anteil und Farbe je Messwert – dieselben Farben wie in den großen Elementen
   const VIS_STOPS = [[0, '#e5484d'], [0.35, '#ffa94d'], [0.6, '#f5c542'], [0.8, '#7bc96f'], [1, '#4c9eff']];
-  const metricRing = (metric, val) => {
+  const metricRing = (metric, val, range) => {
     const { v, u } = val;
-    if (['temperature', 'apparent_temperature', 'dew_point'].includes(metric)) { const c = U.toC(v, u); return [(c - T_LO) / (T_HI - T_LO), U.tempColor(c)]; }
+    if (['temperature', 'apparent_temperature', 'dew_point'].includes(metric)) { const c = U.toC(v, u); return [(c - range[0]) / (range[1] - range[0]), U.tempColor(c)]; }
     switch (metric) {
       case 'humidity': return [v / 100, U.scale(HUM_STOPS, v)];
       case 'pressure': { const p = U.pressToHpa(v, u); return [(p - 960) / 100, U.scale([[980, '#5c6bc0'], [1000, '#29b6f6'], [1013, '#66bb6a'], [1028, '#ffca28'], [1040, '#ffa726']], p)]; }
@@ -317,13 +371,13 @@ const FWC_VIEWS = (H) => {
       default: return [null, 'var(--fwc-accent)'];
     }
   };
-  const valueRing = (metric, val, icon, name, txt, unit) => {
+  const valueRing = (metric, val, icon, name, txt, unit, range) => {
     let g = '', color = 'var(--fwc-accent)';
     if (val && metric === 'wind_bearing') {
       // Windrichtung: Pfeil auf dem Kreis zeigt, woher der Wind kommt
       g = `<g transform="rotate(${n1(val.v)} 50 50)"><path d="M50 22 L40 3 L50 8 L60 3 Z" fill="var(--fwc-accent)"/></g>`;
     } else if (val) {
-      const [f, c] = metricRing(metric, val);
+      const [f, c] = metricRing(metric, val, range);
       color = c;
       if (f !== null) g = `<path d="${arc(-135, Math.max(-134, ringDeg(f)), 43)}" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/>`;
     }
@@ -550,6 +604,46 @@ const FWC_VIEWS = (H) => {
     }
 
     /* Regenverlauf */
+    .nrst { --rb: #42a5f5; display: flex; flex-direction: column; gap: 10px; height: 100%; container-type: size; }
+    .nrb-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; flex: 1 1 0; min-height: 0; }
+    .nrst.n3 .nrb-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nrst.n2 .nrb-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nrst.n1 .nrb-g { grid-template-columns: minmax(0, 1fr); }
+    .nrb-t { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 9px; grid-template-rows: minmax(0, 1fr) auto; gap: 3px 5px; align-content: center; min-width: 0; min-height: 0; padding: 7px 9px 6px; border-radius: 7px; cursor: pointer; overflow: hidden;
+      background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); border: 1px solid transparent; transition: background .2s, border-color .2s; }
+    .nrb-t:hover { background: color-mix(in srgb, var(--rb) 11%, transparent); } .nrb-t:focus-visible { outline: 2px solid var(--rb); outline-offset: -2px; }
+    .nrst.ch .nrb-t.on { background: color-mix(in srgb, var(--rb) 15%, transparent); border-color: color-mix(in srgb, var(--rb) 55%, transparent); }
+    .nrb-x { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+    .nrb-p { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; } .nrb-p em { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .nrb-p span { flex-shrink: 0; color: var(--primary-text-color); }
+    .nrb-n, .nrb-p { font-size: calc(11px * var(--fwc-scale, 1)); line-height: 1.25; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nrb-x b { font-size: calc(clamp(15px, min(5cqw, 17cqh), 25px) * var(--fwc-scale, 1)); font-weight: 600; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .nrb-p { font-size: calc(clamp(9.5px, 2.5cqw, 11.5px) * var(--fwc-scale, 1)); }
+    .nrb-x b small { font-size: max(.5em, 9px); font-weight: 500; margin-left: .2em; color: var(--secondary-text-color); }
+    .nrb-tube { position: relative; max-height: 90px; align-self: stretch; margin-top: auto; height: 100%; border-radius: 5px; background: color-mix(in srgb, var(--primary-text-color) 11%, transparent); }
+    .nrb-tube i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 5px; background: linear-gradient(to bottom, #6cc4ff, #1e88e5); }
+    .nrst.anim .nrb-tube i { transition: height .8s cubic-bezier(.2, .8, .3, 1); }
+    .nrb-tube u { position: absolute; left: -3px; right: -3px; height: 2px; margin-bottom: -1px; border-radius: 1px; background: var(--primary-text-color); box-shadow: 0 0 0 1px var(--fwc-tile-solid, var(--card-background-color)); }
+    .nrb-c { flex: 1.35 1 0; min-height: 0; display: flex; flex-direction: column; }
+    .nrb-h { display: flex; justify-content: space-between; gap: 8px; font-size: calc(11.5px * var(--fwc-scale, 1)); line-height: 1.3; color: var(--secondary-text-color); white-space: nowrap; margin-bottom: 7px; }
+    .nrb-h u { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; background: #42a5f5; } .nrb-h u.old { margin-left: 10px; background: color-mix(in srgb, var(--primary-text-color) 28%, transparent); }
+    .nrb-b i.gap { background: none !important; }
+    .nrb-h > span:first-child { font-weight: 500; color: var(--primary-text-color); } .nrb-best { display: inline-flex; align-items: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .nrb-best ha-icon { --mdc-icon-size: 1.2em; color: var(--rb); }
+    .nrb-plot { position: relative; flex: 1; min-height: 20px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid var(--divider-color); }
+    .nrb-b { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+    .nrb-b i { flex: 1 1 0; max-width: 26px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--rb) 50%, transparent); }
+    .nrb-b.now i:not(.old) { background: linear-gradient(to bottom, #6cc4ff, #1e88e5); } .nrb-c.two .nrb-b i:not(.old) { background: linear-gradient(to bottom, #6cc4ff, #1e88e5); }
+    .nrb-b i.old { background: color-mix(in srgb, var(--primary-text-color) 20%, transparent); }
+    .nrb-b.na::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: var(--divider-color); }
+    .nrb-avg { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed color-mix(in srgb, var(--primary-text-color) 45%, transparent); z-index: 1; pointer-events: none; }
+    .nrb-avg span { position: absolute; left: 0; bottom: 1px; font-size: calc(10px * var(--fwc-scale, 1)); line-height: 1.2; padding: 0 4px; border-radius: 3px; color: var(--primary-text-color); background: color-mix(in srgb, var(--fwc-tile-solid, var(--card-background-color)) 78%, transparent); font-variant-numeric: tabular-nums; }
+    .nrb-ax { display: flex; gap: 4px; margin-top: 3px; font-size: calc(10.5px * var(--fwc-scale, 1)); line-height: 1.2; color: var(--secondary-text-color); }
+    .nrb-ax span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; } .nrb-ax .now { font-weight: 600; color: var(--primary-text-color); }
+    @container (max-width: 330px) { .nrst:not(.n1) .nrb-g, .nrst.n3 .nrb-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nrb-g { flex: 1.5 1 0; } .nrb-x b { font-size: calc(clamp(14px, min(8cqw, 11cqh), 22px) * var(--fwc-scale, 1)); } .nrb-p { font-size: calc(10.5px * var(--fwc-scale, 1)); }
+      .nrb-plot, .nrb-ax { gap: 2px; } .nrb-c.c14 .nrb-ax span:nth-child(odd), .nrb-c.c12 .nrb-ax span:nth-child(even) { visibility: hidden; } .nrb-c.c12 .nrb-ax span, .nrb-c.c14 .nrb-ax span { overflow: visible; } .nrb-best { display: none; } }
+    @container (max-width: 330px) and (max-height: 235px) { .nrb-c { display: none; } .nrst.ch .nrb-t.on { background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); border-color: transparent; } }
+    /* sehr klein: vier schlichte Zeilen statt Kacheln */
+    @container (max-width: 330px) and (max-height: 105px) { .nrst:not(.n1) .nrb-g, .nrst.n3 .nrb-g { grid-template-columns: minmax(0, 1fr); gap: 2px; } .nrb-p, .nrb-tube { display: none; } .nrb-t { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 0 6px; border-radius: 4px; }
+      .nrb-x { flex-direction: row; align-items: center; justify-content: space-between; } .nrb-x b { font-size: calc(13px * var(--fwc-scale, 1)); } }
+    @container (min-width: 331px) and (max-height: 145px) { .nrb-c { display: none; } .nrst.ch .nrb-t.on { background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); border-color: transparent; } }
+    @container (max-height: 62px) { .nrb-p { display: none; } .nrb-t { padding: 3px 7px; } }
     .nrl { display: flex; flex-direction: column; height: 100%; container-type: size; }
     .nrl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0; flex-shrink: 0; }
     .nrl .pr-val { font-size: calc(clamp(18px, 26cqh, 32px) * var(--fwc-scale, 1)); }
@@ -724,6 +818,6 @@ const FWC_VIEWS = (H) => {
 
   return {
     glow, ringFill, header, temperature, minmaxCurve, rainLine, uvSun, solarPanel, pollenRings, valueRing, metricRing, sensorButton, sunHorizon, sunDial, moonWeek,
-    chartPillars, warnExtras, reportTab, radarScope, styles,
+    rainStats, chartPillars, warnExtras, reportTab, radarScope, styles,
   };
 };

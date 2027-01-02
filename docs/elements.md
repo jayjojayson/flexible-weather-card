@@ -288,7 +288,9 @@ Shows the active weather warnings. A colored badge in the heading shows how many
 
 **Cards** (`view: cards`): every warning as a card in its warning color with a large icon, four fields for the warning level and a bar that shows how much of the warning period has passed. A click opens the full text as before.
 
-**Default size:** 6×2 · **Data:** DWD Weather Warnings or Meteoalarm entities (detected automatically). Without an entity the DWD warnings are loaded online via Bright Sky (Germany only).
+**Affected areas and link:** if the source provides them, a warning shows its region, the affected areas, a button *More information* and the sender. The card reads the attributes `region`, `affected_areas` and `more_info_url` (also `web`, `url` …). For **NINA**, select the binary sensors (*Warning 1*, *Warning 2* …) as warning entities: since Home Assistant 2026.11 they no longer carry these details as attributes, so the card takes them from the NINA sensors that belong to them and loads the full text with the action `nina.get_details`.
+
+**Default size:** 6×2 · **Data:** DWD Weather Warnings (detected automatically), NINA, Meteoalarm or your own binary sensors. Without an entity the DWD warnings are loaded online via Bright Sky (Germany only).
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -299,6 +301,8 @@ Shows the active weather warnings. A colored badge in the heading shows how many
 | `expanded` | `false` | Show the full description of each warning |
 | `hide_when_empty` | `false` | Hide the element while there is no warning |
 | `show_region` | `true` | Show the region name |
+| `show_areas` | `true` | Show the affected areas: the first ones in the closed warning, all of them in the opened one |
+| `show_link` | `true` | Show the link with more information in the opened warning |
 
 Click a warning to open its full text. If the text doesn't fit, the element grows until everything can be read: the elements below it move down, elements next to it keep their size; click again to close it. So the element can stay flat – e.g. 6×1 or 6×2 for the line *No weather warnings* – and still shows long warnings completely.
 
@@ -308,7 +312,7 @@ Click a warning to open its full text. If the text doesn't fit, the element grow
 
 The temperature as a large value with an optional **thermometer**.
 
-**Ring** (`view: ring`): the same ring as humidity and air pressure, as a color scale from −20 to 40 °C. The range between today's low and high is shown in full color, the pointer marks the current temperature; next to it a short rating from *Frosty* to *Hot*.
+**Ring** (`view: ring`): the same ring as humidity and air pressure, as a color scale from −20 to 40 °C (adjustable). The range between today's low and high is shown in full color, the pointer marks the current temperature; next to it a short rating from *Frosty* to *Hot*.
 
 **Default size:** 2×2
 
@@ -319,7 +323,8 @@ The temperature as a large value with an optional **thermometer**.
 | `metric` | `temperature` | `temperature` / `apparent_temperature` (feels like) / `dew_point` |
 | `show_feels_like` | `true` | Show the feels-like temperature below |
 | `temp_colors` | `true` | Color the value by its temperature |
-| `show_thermometer` | `true` | Show the thermometer. Its fill level **and** color follow the temperature (scale −15 … 40 °C) |
+| `show_thermometer` | `true` | Show the thermometer. Its fill level **and** color follow the temperature (scale −15 … 40 °C, adjustable) |
+| `scale_min`, `scale_max` | *(automatic)* | Lower and upper end of the temperature scale for thermometer and ring, in the unit of the value. Empty = `temp_min` / `temp_max` of the card. Without any setting the scale grows by itself if a value is above or below it, e.g. a boiler at 50 °C |
 | `decimals` | `1` | Decimal places (0–2) |
 | `show_scene` | `false` | Fills the background with the animated **weather scene** (like in *Current weather*). The layout of the values stays the same |
 | `show_label` | `true` | Ring: show the rating (*Frosty* … *Hot*) |
@@ -434,17 +439,27 @@ Rain amount as a **rain gauge** with waves, the rain probability and little bars
 
 **Rain timeline** (`view: rainline`): says at a glance when it rains – *Rain from 6 PM*, *Rain until 3 PM* or *No rain for the next 12 h*. Below, the rain of the next hours as a water line; drops fall exactly where it rains, snowflakes where it snows.
 
+**Statistics** (`view: stats`): rain today, this week, this month and this year side by side. The water in each gauge shows the current period, the mark shows the previous one (yesterday, last week, last month, last year). Tap a field and the bars below show the last 14 days, 8 weeks or 12 months with their average, or this year month by month next to last year.
+
+One sensor for the amount is enough, e.g. rain today: the card calculates missing periods, the comparison and the bars from the long-term statistics of Home Assistant. For this the sensor needs a `state_class`. Without statistics, the fields show the values of your sensors. The bars appear from a height of about 4 rows (half width: 5); recommended size 6×4.
+
 **Default size:** 3×2
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `view` | `gauge` | `gauge` (rain gauge) or `rainline` (course of the next hours) |
+| `view` | `gauge` | `gauge` (rain gauge), `rainline` (course of the next hours) or `stats` (statistics) |
+| `view_switch` | `false` | Button at the top right of the element to switch between rain gauge (or timeline) and statistics. After reloading the page, the display set with `view` is shown again |
+| `switch_view` | `gauge` | With `view: stats` and `view_switch`: the other display, `gauge` or `rainline` |
 | `entity` | *(automatic)* | Own precipitation sensor (e.g. rain gauge). If empty, the precipitation sensor from the card editor is used. A sensor for today's amount fits best – a total counter shows its total |
 | `mode` | `today` | `today` = sum of today · `current` = current intensity |
 | `hours` | `12` | Number of hours in the bar chart (3–24) |
 | `show_bars` | `true` | Show the hourly bars (opacity = rain probability) |
 | `show_gauge` | `true` | Show the rain gauge |
 | `animated` | `true` | Rain timeline: let the drops fall (off = still image) |
+| `day_entity`, `week_entity`, `month_entity`, `year_entity` | *(automatic)* | Statistics: own sensors for the amount of a period. Empty = `rain_day`, `rain_week`, `rain_month`, `rain_year` of the card, otherwise calculated |
+| `period` | `month` | Statistics: bars shown first – `day`, `week`, `month` or `year` |
+| `show_compare` | `true` | Statistics: compare with the previous period and show the average |
+| `show_chart` | `true` | Statistics: show the bars |
 
 ---
 

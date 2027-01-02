@@ -10,7 +10,7 @@ const LitElement = customElements.get("ha-lit-element") || Object.getPrototypeOf
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
-const CARD_VERSION = "v_2.8";
+const CARD_VERSION = "v_2.9";
 
 const fireEvent = (node, type, detail, options = {}) => {
   const ev = new Event(type, {
@@ -286,6 +286,9 @@ const fwcFormatters = (hass, lang) => {
   const fWeekday = dtf({ weekday: 'short' });
   const fWeekdayLong = dtf({ weekday: 'long' });
   const fDate = dtf({ weekday: 'long', day: 'numeric', month: 'long' });
+  const fDayMonth = dtf({ day: 'numeric', month: 'numeric' });
+  const fMonth = dtf({ month: 'short' });
+  const fMonthLong = dtf({ month: 'long' });
   const wrap = (f) => (d) => {
     const x = FWC_U.toDate(d);
     return x ? f.format(x) : '–';
@@ -300,6 +303,9 @@ const fwcFormatters = (hass, lang) => {
     weekday: wrap(fWeekday),
     weekdayLong: wrap(fWeekdayLong),
     date: wrap(fDate),
+    dayMonth: wrap(fDayMonth),
+    month: wrap(fMonth),
+    monthLong: wrap(fMonthLong),
     duration: (ms) => {
       if (!FWC_U.isNum(ms)) return '–';
       const m = Math.round(ms / 60000);
@@ -590,7 +596,7 @@ const FWC_ONLINE = (() => {
   // Zeitpunkt des Abrufs zu gelieferten Daten
   const at = data => { const e = data && [...cache.values()].find(x => x.data === data); return e ? new Date(e.t) : null; };
 
-  return { openMeteo, brightSky, pollen, rainviewer, at };
+  return { get, openMeteo, brightSky, pollen, rainviewer, at };
 })();
 
 /* ------------------------------------------------------------------------------------------------
@@ -697,8 +703,67 @@ const FWC_MODEL = (() => {
     radSum: U.toNum(f.radiation_sum),
   })).filter(f => f.t);
 
-  // Warnungen aus HA-Entitäten (DWD Weather Warnings, Meteoalarm, generisch)
-  const warningsFromEntities = (hass, ids) => {
+  /* --- Warnungen aus HA-Entitäten (DWD Weather Warnings, NINA, Meteoalarm, eigene Sensoren) --- */
+  // NINA legt die Angaben einer Warnung seit HA 2026.11 nur noch in eigenen Sensoren ab (Überschrift, Gebiete, Link …).
+  // Sie gehören zum selben Gerät (Region) und tragen dieselbe Nummer wie der Melder.
+  let ninaIdx = { src: null, map: null };
+  const slotNo = (hass, eid) => {
+    const s = hass.states[eid];
+    return (/(\d+)$/.exec(eid) || /(\d+)$/.exec((s && s.attributes.friendly_name) || '') || [])[1] || '';
+  };
+  const ninaParts = (hass, eid) => {
+    const reg = hass.entities;
+    const own = reg && reg[eid];
+    if (!own || own.platform !== 'nina') return null;
+    if (ninaIdx.src !== reg) {
+      const map = {};
+      Object.keys(reg).forEach((id) => {
+        const e = reg[id];
+        if (e.platform !== 'nina' || !id.startsWith('sensor.') || !e.translation_key) return;
+        const k = `${e.device_id}|${slotNo(hass, id)}`;
+        (map[k] = map[k] || {})[e.translation_key] = id;
+      });
+      ninaIdx = { src: reg, map };
+    }
+    return ninaIdx.map[`${own.device_id}|${slotNo(hass, eid)}`] || {};
+  };
+  // Voller Warntext, alle Gebiete und der Link über die Aktion nina.get_details
+  const ninaDetails = (hass, eid, notify) => {
+    if (!hass.callWS || !(hass.services && hass.services.nina && hass.services.nina.get_details)) return null;
+    const s = hass.states[eid];
+    return FWC_ONLINE.get(`nina|${eid}|${(s.attributes || {}).id || ''}`, 10 * 60000, async () => {
+      const r = await hass.callWS({ type: 'call_service', domain: 'nina', service: 'get_details', target: { entity_id: eid }, return_response: true });
+      return (r && r.response && r.response[eid]) || {};
+    }, notify);
+  };
+  // Zusätzliche Entitäten, deren Änderungen die Warnungen betreffen
+  const warningParts = (hass, ids) => ids.flatMap(id => Object.values(ninaParts(hass, id) || {}));
+
+  const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  const plain = v => String(v || '').replace(/<br\s*\/?>|<\/(p|li|div)>/gi, '\n').replace(/<li[^>]*>/gi, '• ').replace(/<[^>]+>/g, '')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(Number(n), 0x10ffff))).replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (_, k) => ENT[k]).replace(/\n{3,}/g, '\n\n').trim();
+  // Nur echte Webadressen verlinken; NINA liefert sie teils ohne https://
+  const webUrl = (v) => {
+    const x = String(v || '').trim().split(/\s/)[0];
+    if (!x) return null;
+    const full = /^https?:\/\//i.test(x) ? x : /^[\w-]+(\.[\w-]+)+([/?#:]|$)/.test(x) ? `https://${x}` : '';
+    try { return full ? new URL(full).href : null; } catch { return null; }
+  };
+  const areaList = (v) => {
+    const l = Array.isArray(v) ? v : String(v || '').replace(/(\.\.\.|…)\s*$/, '').split(/\s*[,;|\n]\s*/);
+    return [...new Set(l.map(x => plain(x)).filter(Boolean))];
+  };
+  const usable = s => s && !['unknown', 'unavailable', 'none', ''].includes(String(s.state).toLowerCase());
+  // Warnstufe 1–4 (gelb, orange, rot, violett): Meteoalarm nennt die Farbe, NINA und andere den Schweregrad
+  const warnLevel = (awareness, severity) => {
+    const al = String(awareness || '').toLowerCase();
+    if (/red|rot/.test(al)) return 3;
+    if (/orange/.test(al)) return 2;
+    if (/yellow|gelb/.test(al)) return 1;
+    return { extreme: 4, severe: 3, moderate: 2, minor: 1, unknown: 1 }[String(severity || '').toLowerCase()] || 2;
+  };
+
+  const warningsFromEntities = (hass, ids, cfg = {}, notify) => {
     const out = [];
     ids.forEach((eid) => {
       const s = hass.states[eid];
@@ -715,34 +780,51 @@ const FWC_MODEL = (() => {
             event: a[`${p}name`] || '', headline: a[`${p}headline`] || a[`${p}name`] || '',
             description: a[`${p}description`] || '', instruction: a[`${p}instruction`] || '',
             start: a[`${p}start`] || null, end: a[`${p}end`] || null, code: a[`${p}type`], advance, e: eid,
-            region: a.region_name || null,
+            region: a.region_name || null, areas: [], url: null, sender: '',
           });
         }
         return;
       }
-      // Meteoalarm & ähnliche: binary_sensor mit headline/event/awareness_level
-      if (s.state === 'on' && (a.headline || a.event || a.awareness_level)) {
-        let level = 2;
-        const al = String(a.awareness_level || '');
-        if (/red|3;/i.test(al)) level = 3;
-        else if (/orange|2;/i.test(al)) level = 2;
-        else if (/yellow|1;/i.test(al)) level = 1;
-        const sev = String(a.severity || '').toLowerCase();
-        if (sev === 'extreme') level = 4; else if (sev === 'severe') level = Math.max(level, 3);
-        out.push({
-          level, event: a.event || a.awareness_type || '', headline: a.headline || a.event || '',
-          description: a.description || '', instruction: a.instruction || '', start: a.onset || a.effective || null,
-          end: a.expires || null, e: eid,
-        });
-      }
+      // Melder je Warnung: NINA, Meteoalarm, eigene Vorlagen-Sensoren
+      const nina = ninaParts(hass, eid);
+      const binary = eid.startsWith('binary_sensor.');
+      if (s.state !== 'on' || !(binary || a.headline || a.event || a.awareness_level)) return;
+      const d = (nina && ninaDetails(hass, eid, notify)) || {};
+      // erster vorhandener Wert: Einzelheiten von NINA, Attribute, zugehörige Sensoren
+      const val = (...keys) => {
+        for (const src of [d, a]) for (const k of keys) if (src[k] !== undefined && src[k] !== null && src[k] !== '') return src[k];
+        for (const k of keys) { const x = nina && nina[k] && hass.states[nina[k]]; if (usable(x)) return x.state; }
+        return '';
+      };
+      const dev = nina && hass.devices && hass.devices[hass.entities[eid].device_id];
+      out.push({
+        level: warnLevel(a.awareness_level, val('severity')), event: val('event') || a.awareness_type || '',
+        headline: plain(val('headline', 'event', 'title')) || a.friendly_name || eid,
+        description: plain(val('description')), instruction: plain(val('instruction', 'recommended_actions')),
+        start: val('onset', 'effective', 'start') || null, end: val('expires', 'end') || null, e: eid,
+        region: val('region', 'region_name') || (dev && (dev.name_by_user || dev.name)) || null,
+        areas: areaList(val('affected_areas', 'affected_area', 'areas', 'area', 'area_desc', 'areaDesc')),
+        url: webUrl(val('more_info_url', 'web', 'url', 'link', 'info_url')), sender: plain(val('sender', 'senderName', 'sender_name')), own: true,
+      });
     });
+    // Eigene Sensoren für Region, Gebiete und Link (Card-Editor): nur, wenn eindeutig ist, zu welcher Warnung sie gehören
+    const extra = (key, lacks, put) => {
+      const st = cfg[key] && hass.states[cfg[key]];
+      const open = out.filter(w => w.own && lacks(w));
+      if (usable(st) && open.length === 1) put(open[0], st.state);
+    };
+    extra('warning_region_entity', w => !w.region, (w, v) => { w.region = v; });
+    extra('warning_areas_entity', w => !w.areas.length, (w, v) => { w.areas = areaList(v); });
+    extra('warning_url_entity', w => !w.url, (w, v) => { w.url = webUrl(v); });
     // Doppelte (aktuell + Vorab) zusammenführen
-    const seen = new Set();
+    const seen = new Map();
     return out.filter((w) => {
       const k = `${w.headline}|${w.start}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
+      const first = seen.get(k);
+      if (!first) { seen.set(k, w); return true; }
+      // dieselbe NINA-Warnung für mehrere Regionen: einmal zeigen und alle Regionen nennen
+      if (w.own && w.region && first.region && !first.region.split(' · ').includes(w.region)) first.region += ` · ${w.region}`;
+      return false;
     }).sort((x, y) => (y.level - x.level) || (String(x.start || '').localeCompare(String(y.start || ''))));
   };
 
@@ -767,6 +849,94 @@ const FWC_MODEL = (() => {
     });
     autoWarn = { n: keys.length, t: now, ids };
     return ids;
+  };
+
+  /* --- Regen-Auswertung: Tag, Woche, Monat, Jahr ------------------------------------------------ */
+  // Die Werte kommen aus den eigenen Sensoren. Fehlt einer, rechnet die Card ihn aus der Langzeitstatistik von Home Assistant aus –
+  // von dort kommen auch die Vergleichswerte und die Balken.
+  const RAIN_PERIODS = ['day', 'week', 'month', 'year'];
+  const dayKey = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  const weekStart = (d, hass) => {
+    let first = WEEKDAYS.indexOf((hass.locale || {}).first_weekday);
+    if (first < 0) {
+      first = 1;
+      try { const l = new Intl.Locale((hass.locale || {}).language || hass.language || 'de'); const w = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; if (w && w.firstDay) first = w.firstDay % 7; } catch { /* Montag */ }
+    }
+    return addDays(d, -((d.getDay() - first + 7) % 7));
+  };
+  const periodStart = (p, d, hass) => (p === 'day' ? addDays(d, 0) : p === 'week' ? weekStart(d, hass) : p === 'month' ? new Date(d.getFullYear(), d.getMonth(), 1) : new Date(d.getFullYear(), 0, 1));
+  // n Zeiträume weiter (n < 0: zurück), d = Beginn eines Zeitraums
+  const periodAdd = (p, d, n) => (p === 'day' ? addDays(d, n) : p === 'week' ? addDays(d, 7 * n) : p === 'month' ? new Date(d.getFullYear(), d.getMonth() + n, 1) : new Date(d.getFullYear() + n, 0, 1));
+
+  const rainSensors = (hass, sensors, el) => {
+    const s = sensors || {}, out = {};
+    const amount = (id) => { const x = id && hass.states[id]; return x && U.rainRate(1, x.attributes.unit_of_measurement, x.attributes.device_class) === null ? id : ''; };
+    out.day = el.day_entity || s.rain_day || amount(s.precipitation) || '';
+    ['week', 'month', 'year'].forEach((p) => { out[p] = el[`${p}_entity`] || s[`rain_${p}`] || ''; });
+    return out;
+  };
+
+  const rainStats = (hass, sensors, el, m, notify) => {
+    const ids = rainSensors(hass, sensors, el);
+    const list = RAIN_PERIODS.map(p => ids[p]).filter(Boolean);
+    if (!list.length) return null;
+    const now = m.now, today = addDays(now, 0);
+    const unitOf = id => ((hass.states[id] || {}).attributes || {}).unit_of_measurement || m.units.precipitation;
+    const live = (id) => { const v = id && hass.states[id] ? U.toNum(hass.states[id].state) : null; return v === null ? null : U.precToMm(v, unitOf(id)); };
+
+    // Tageswerte seit Beginn des Vorjahres
+    const raw = hass.callWS ? FWC_ONLINE.get(`rain-statistics|${list.join(',')}|${dayKey(now)}`, 20 * 60000, () => hass.callWS({
+      type: 'recorder/statistics_during_period', start_time: new Date(now.getFullYear() - 1, 0, 1).toISOString(), statistic_ids: [...new Set(list)], period: 'day', types: ['change', 'state', 'max'],
+    }), notify) : null;
+    const src = raw && list.find(id => (raw[id] || []).some(r => U.isNum(r.change) || (id === ids.day && U.isNum(r.max))));
+    const days = new Map();
+    let first = null, before = null, counter = false;
+    if (src) {
+      const rows = raw[src], u = unitOf(src);
+      rows.forEach((r) => {
+        const d = new Date(Number(new Date(r.start)) + 12 * 3600e3);
+        const v = U.isNum(r.change) ? r.change : src === ids.day ? r.max : null;
+        if (!U.isNum(v)) return;
+        days.set(dayKey(d), Math.max(0, U.precToMm(v, u)));
+        if (!first) first = addDays(d, 0);
+        if (addDays(d, 0) < today) before = U.isNum(r.state) ? U.precToMm(r.state, u) : null;
+      });
+      // Gesamtzähler: Stand fällt nie zurück – dann ist „heute“ der Zuwachs seit gestern
+      const st = rows.map(r => r.state).filter(U.isNum);
+      counter = st.filter(v => v > 0).length >= 3 && !st.some((v, i) => i && v < st[i - 1] - 0.001);
+    }
+    let dayV = live(ids.day);
+    if (dayV !== null && src === ids.day && counter && before !== null) dayV = Math.max(0, dayV - before);
+    if (dayV === null && src) {
+      const v = live(src);
+      dayV = v !== null && before !== null && v >= before ? v - before : days.has(dayKey(now)) ? days.get(dayKey(now)) : null;
+    }
+    if (dayV !== null && src) days.set(dayKey(now), dayV);
+
+    // Summe eines Zeitraums aus den Tageswerten; ohne Aufzeichnung im ganzen Zeitraum null
+    const sum = (from, to) => {
+      if (!first || to <= first) return null;
+      let v = 0;
+      for (let d = from > first ? from : first; d < to && d <= today; d = addDays(d, 1)) v += days.get(dayKey(d)) || 0;
+      return v;
+    };
+    const bucket = (p, n) => {
+      const from = periodAdd(p, periodStart(p, now, hass), n), to = periodAdd(p, from, 1);
+      // angebrochen: Die Aufzeichnung beginnt erst mitten im Zeitraum
+      return { from, v: sum(from, to), part: !!first && first > from && first < to };
+    };
+    const periods = {};
+    RAIN_PERIODS.forEach((p) => {
+      const own = p === 'day' ? dayV : live(ids[p]);
+      const cur = bucket(p, 0), prev = bucket(p, -1);
+      const v = own !== null ? own : cur.v;
+      if (v === null) return;
+      periods[p] = { v, e: ids[p] && own !== null ? ids[p] : null, calc: own === null, since: own === null && cur.part ? first : null, prev: prev.part ? null : prev.v };
+    });
+    const mm = v => (v === null ? null : /^in/i.test(m.units.precipitation) ? v / 25.4 : v);
+    return { ids, periods, bucket, stats: src || null, loading: !raw && !!hass.callWS, first, toUnit: mm };
   };
 
   /**
@@ -966,7 +1136,7 @@ const FWC_MODEL = (() => {
       const ids = (needs.warnings.entities && needs.warnings.entities.length) ? needs.warnings.entities
         : ((cfg.warning_entities && cfg.warning_entities.length) ? cfg.warning_entities : autoWarningEntities(hass));
       if (ids.length) {
-        warnings = warningsFromEntities(hass, ids);
+        warnings = warningsFromEntities(hass, ids, cfg, ext.notify);
         warnSource = 'ha';
         warnIds = ids;
         const r = ids.map(i => hass.states[i]).find(s => s && s.attributes.region_name);
@@ -1007,7 +1177,7 @@ const FWC_MODEL = (() => {
     }
 
     return {
-      now, lang, units: un, loc, condition, condRaw, rainDet, pollen, isDay: sun && U.isNum(sun.el) ? sun.el > 0 : (online ? online.current.is_day : true),
+      now, lang, sensors, units: un, loc, condition, condRaw, rainDet, pollen, isDay: sun && U.isNum(sun.el) ? sun.el > 0 : (online ? online.current.is_day : true),
       cur, daily, hourly, hourlyAll, solarDay, today: { min: tmin, max: tmax, precip: sumToday, uv: todayF ? todayF.uv : null, radSum: todayF ? todayF.radSum : null, minE: minS ? minS.e : null, maxE: maxS ? maxS.e : null },
       sun, moon, warnings, warnSource, warnRegion, warnIds, warnAt, pollenAt,
       dailySrc, hourlySrc, filled, condSrc: wOk ? 'weather' : (condition ? 'online' : null), onlineAt: FWC_ONLINE.at(online),
@@ -1016,7 +1186,7 @@ const FWC_MODEL = (() => {
     };
   };
 
-  return { build, autoWarningEntities };
+  return { build, autoWarningEntities, warningParts, rainSensors, rainStats };
 })();
 
 /* ------------------------------------------------------------------------------------------------

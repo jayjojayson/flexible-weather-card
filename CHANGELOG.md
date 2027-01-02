@@ -2,6 +2,31 @@
 
 [Deutsche Version](docs/CHANGELOG.de.md)
 
+## v2.9
+
+### New: rain statistics
+- *Precipitation* has a third display **Statistics** (`view: stats`): rain today, this week, this month and this year side by side. Each gauge shows the current period as water and the previous one as a mark.
+- Tap a field to see the bars of the last 14 days, 8 weeks or 12 months with their average, or this year month by month next to last year.
+- **Switch in the card** (`view_switch`): a button at the top right changes between rain gauge or rain timeline and the statistics. It sits next to the data source symbols and covers nothing.
+- New standard sensors **Rain today / this week / this month / this year** in the card editor (`sensors.rain_day`, `rain_week`, `rain_month`, `rain_year`), also directly in the element.
+- One sensor for the amount is enough: missing periods, comparison and bars are calculated from the long-term statistics of Home Assistant.
+
+### Weather warnings
+- Warnings now show **region, affected areas, sender and a link** with more information (`show_areas`, `show_link`). The attributes `region`, `affected_areas`, `more_info_url` and `web` are used.
+- **NINA:** since Home Assistant 2026.11 the binary sensors no longer carry the details as attributes, so the card did not show these warnings any more. It now takes them from the NINA sensors and the action `nina.get_details`.
+- Own section **Weather warnings** in the card editor, with optional sensors for region, areas and link.
+
+### Temperature scale
+- **Minimum and maximum** for thermometer and ring: for the whole card (`temp_min`, `temp_max`) or per element (`scale_min`, `scale_max`).
+- Without a setting the scale grows by itself if a value is above or below it, e.g. 50 °C.
+
+### Card editor
+- Sensors are sorted by topic. The matching fields follow once the main sensor of a topic is set; *Show all sensor fields* opens everything at once.
+
+### Fixes
+- Meteoalarm: yellow warnings were shown in orange and orange ones in red.
+- Thermometer: with °F the scale was labeled in °C.
+
 ## v2.8
 
 ### New: rain detector (wet / dry)

@@ -22,6 +22,12 @@ If you like the Card, I would appreciate a Star rating ⭐ from you. 🤗
 
 **📖 Documentation:** [**Online documentation**](https://jayjojayson.github.io/flexible-weather-card/) ([Deutsch](https://jayjojayson.github.io/flexible-weather-card/de.html)) · [Elements](docs/elements.md) · [Color scales](docs/color-scales.md) · [Changelog](CHANGELOG.md) ([Deutsch](docs/CHANGELOG.de.md)) · [Installation](#installation) · [Layout designer](#the-layout-designer) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting) · [Translations](#translations)
 
+### ✨ New in v2.9
+- **Rain statistics** – the *Precipitation* element shows rain today, this week, month and year, compared with the previous period and with bars to browse. With a button at the top right you switch between rain gauge and statistics
+- **Warnings with areas and link** – region, affected areas, sender and a button to the official page; NINA works again with Home Assistant 2026.11 and later
+- **Own temperature scale** – set minimum and maximum for thermometer and ring, for the whole card or per element
+- **Tidy card editor** – sensors sorted by topic, more fields follow when you need them
+
 ### ✨ New in v2.8
 - **Rain sensor for 3D weather and Weather buddy** – choose your own sensor directly in the element; a rain rate sensor makes it rain in the scene as soon as it measures rain
 - **Rain detector (wet / dry)** – set it in the card editor and the whole card knows whether it is raining right now
@@ -207,7 +213,7 @@ The card collects every value from the first source that has it:
 | --- | --- |
 | Sun position, sunrise / sunset | `sun.sun` (or `sun_entity`), otherwise calculated from your HA location |
 | Moon phase, illumination, moonrise / moonset | `sensor.moon_phase` (or `moon_entity`) for the phase, the rest is calculated |
-| Weather warnings | `warning_entities`, otherwise DWD Weather Warnings sensors are detected automatically; Meteoalarm binary sensors are supported. Without an entity: DWD warnings online via Bright Sky (Germany only) |
+| Weather warnings | `warning_entities`, otherwise DWD Weather Warnings sensors are detected automatically; NINA and Meteoalarm binary sensors are supported. Without an entity: DWD warnings online via Bright Sky (Germany only) |
 | Rain now (yes / no) | `sensors.rain_detector` or the rain detector of an element, otherwise the weather entity. *Wet*: it rains everywhere the current weather is shown (snow at 0.5 °C or below). *Dry*: no rain, even if the weather data reports some; snow and hail stay. If the detector is unavailable, the weather data applies |
 | Solar radiation | `sensors.solar_radiation` or element sensor, otherwise Open-Meteo (current value, day curve, day total) |
 | Low / high today | `sensors.temperature_min` / `sensors.temperature_max`, otherwise the entities of a `minmax` element, otherwise the forecast – used by *Current weather* and *Min / max today* |
@@ -217,6 +223,8 @@ The card collects every value from the first source that has it:
 | Rain radar | DWD radar (GeoServer, Germany) or RainViewer (worldwide, max. zoom 7, last 2 hours). Base map: Esri Canvas light/dark (no key, place names as separate layer above the radar), alternatively OpenStreetMap or CARTO with your own free API key (`map_key`, [request here](https://carto.com/basemaps/apikey/)) |
 
 Entities you set in the card editor (own sensors, sun, moon, warnings) are shown in the designer as the element's entity with the hint *“From the card settings”*, as long as the element has no entity of its own.
+
+**Tidy card editor:** the sensors are sorted by topic. First you only see the main sensor of each topic; once it is set, the matching fields follow, e.g. week, month and year after the rain sensor. Fields that are already filled always stay visible, and *Show all sensor fields* opens everything at once.
 
 **Sensor selection:** the sensor fields of the card editor and the designer offer matching sensors – by device class (`device_class`), but also sensors without a device class, recognised by their unit (mm, hPa, km/h, °C …) and for precipitation also by their name (rain, Regen, Niederschlag …), e.g. Homematic IP rain counters, CCU system variables, template, MQTT or ESPHome sensors. If nothing fits, all sensors can be selected.
 
@@ -344,10 +352,11 @@ The card is fully configurable via the visual editor and the layout designer. Yo
 | `type` | `string` | | `custom:flexible-weather-card` |
 | `weather_entity` | `string` | | Weather entity, e.g. `weather.home` |
 | `online_fallback` | `boolean` | `true` | Load missing values from Open-Meteo |
-| `sensors` | `map` | | Own sensors for `temperature`, `temperature_min`, `temperature_max`, `apparent_temperature`, `dew_point`, `humidity`, `pressure`, `wind_speed`, `wind_gust`, `wind_bearing`, `visibility`, `uv_index`, `cloud_coverage`, `precipitation`, `precipitation_probability`, `solar_radiation`, plus `rain_detector` (rain detector wet / dry, a `binary_sensor`) |
+| `sensors` | `map` | | Own sensors for `temperature`, `temperature_min`, `temperature_max`, `apparent_temperature`, `dew_point`, `humidity`, `pressure`, `wind_speed`, `wind_gust`, `wind_bearing`, `visibility`, `uv_index`, `cloud_coverage`, `precipitation`, `precipitation_probability`, `solar_radiation`, `rain_day`, `rain_week`, `rain_month`, `rain_year` (rain amounts for the statistics), plus `rain_detector` (rain detector wet / dry, a `binary_sensor`) |
 | `sun_entity` | `string` | `sun.sun` | Sun entity |
 | `moon_entity` | `string` | `sensor.moon_phase` | Moon phase sensor |
-| `warning_entities` | `list` | automatic | Warning sensors (DWD Weather Warnings, Meteoalarm) |
+| `warning_entities` | `list` | automatic | Warning sensors (DWD Weather Warnings, NINA, Meteoalarm, own binary sensors) |
+| `warning_region_entity`, `warning_areas_entity`, `warning_url_entity` | `string` |  | Own sensors for region, affected areas and link, if your warning sensor does not provide them. Used only if exactly one active warning lacks the detail |
 | `warnings_online` | `boolean` | `true` | DWD warnings via Bright Sky if there is no warning entity |
 | `location` | `map` | HA location | `latitude` / `longitude` for online data and calculations |
 | `language` | `string` | HA language | `de`, `en`, `fr` … – every language in [`src/translations/`](src/translations/) |
@@ -359,6 +368,7 @@ The card is fully configurable via the visual editor and the layout designer. Yo
 | `card_style` | `string` | | `transparent` removes the card background (e.g. inside other cards) |
 | `font_scale` | `number` | `1` | Scales all fonts (0.8 – 1.3) |
 | `element_radius` | `number` | theme | Corner radius of all elements in px (an element's own `radius` wins) |
+| `temp_min`, `temp_max` | `number` | automatic | Temperature scale for all thermometers and rings (an element's own `scale_min` / `scale_max` wins) |
 | `tile_glow` | `boolean` | `true` | Soft glow in the color of the value behind the measurement tiles (temperature, humidity, wind, …). `false` = plain tiles as before |
 | `animations` | `boolean` | `true` | Animated icons and effects |
 | `respect_reduced_motion` | `boolean` | `true` | Turn animations off automatically if the device has *reduce motion* enabled |

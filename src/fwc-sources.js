@@ -106,6 +106,14 @@ const FWC_SOURCES = (() => {
         }
         return rows;
       }
+      case 'precipitation': {
+        if (el.view !== 'stats') break;
+        const ids = FWC_MODEL.rainSensors(hass, m.sensors, el);
+        ['day', 'week', 'month', 'year'].forEach((p) => { if (ids[p]) entity(ids[p], t(`rain_period.${p}`)); });
+        if (rows.length) rows.push({ kind: 'calc', key: 'ha-statistics', label: t('src.ha_stats_l'), name: t('src.ha_stats'), sub: t('src.ha_stats_d') });
+        else none(label);
+        return rows;
+      }
       case 'report': if (el.entity) { entity(el.entity, label); return rows; } break;
       case 'value':
         FWC_EL.TYPES.value.items(el).forEach((x, i) => field(x.metric, x.entity, !i));

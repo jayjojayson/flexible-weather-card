@@ -256,7 +256,7 @@
 
 <section class="hero" id="top">
   <div>
-    <span class="pill">Home Assistant · Lovelace-Card · v2.8</span>
+    <span class="pill">Home Assistant · Lovelace-Card · v2.9</span>
     <h1>Flexible Weather Card</h1>
     <p>Eine frei gestaltbare Wetter-Card für Home Assistant. Zieh die Wetterelemente, die du möchtest, auf ein Raster, ändere ihre Größe und stell jedes Element so ein, wie es dir gefällt – im visuellen Layout-Designer, ganz ohne YAML.</p>
     <div class="btns">
@@ -386,7 +386,7 @@
 <td><code>sensors</code></td>
 <td><code>map</code></td>
 <td></td>
-<td>Eigene Sensoren für <code>temperature</code>, <code>temperature_min</code>, <code>temperature_max</code>, <code>apparent_temperature</code>, <code>dew_point</code>, <code>humidity</code>, <code>pressure</code>, <code>wind_speed</code>, <code>wind_gust</code>, <code>wind_bearing</code>, <code>visibility</code>, <code>uv_index</code>, <code>cloud_coverage</code>, <code>precipitation</code>, <code>precipitation_probability</code>, <code>solar_radiation</code>, dazu <code>rain_detector</code> (Regenmelder nass / trocken, ein <code>binary_sensor</code>)</td>
+<td>Eigene Sensoren für <code>temperature</code>, <code>temperature_min</code>, <code>temperature_max</code>, <code>apparent_temperature</code>, <code>dew_point</code>, <code>humidity</code>, <code>pressure</code>, <code>wind_speed</code>, <code>wind_gust</code>, <code>wind_bearing</code>, <code>visibility</code>, <code>uv_index</code>, <code>cloud_coverage</code>, <code>precipitation</code>, <code>precipitation_probability</code>, <code>solar_radiation</code>, <code>rain_day</code>, <code>rain_week</code>, <code>rain_month</code>, <code>rain_year</code> (Regenmengen für die Auswertung), dazu <code>rain_detector</code> (Regenmelder nass / trocken, ein <code>binary_sensor</code>)</td>
 </tr>
 <tr>
 <td><code>sun_entity</code></td>
@@ -404,7 +404,13 @@
 <td><code>warning_entities</code></td>
 <td><code>list</code></td>
 <td>automatisch</td>
-<td>Warn-Sensoren (DWD Weather Warnings, Meteoalarm)</td>
+<td>Warn-Sensoren (DWD Weather Warnings, NINA, Meteoalarm, eigene Binärsensoren)</td>
+</tr>
+<tr>
+<td><code>warning_region_entity</code>, <code>warning_areas_entity</code>, <code>warning_url_entity</code></td>
+<td><code>string</code></td>
+<td></td>
+<td>Eigene Sensoren für Region, betroffene Gebiete und Link, falls dein Warnsensor sie nicht liefert. Sie gelten nur, wenn genau einer aktiven Warnung diese Angabe fehlt</td>
 </tr>
 <tr>
 <td><code>warnings_online</code></td>
@@ -471,6 +477,12 @@
 <td><code>number</code></td>
 <td>Theme</td>
 <td>Eckenradius aller Elemente in px (der eigene <code>radius</code> eines Elements hat Vorrang)</td>
+</tr>
+<tr>
+<td><code>temp_min</code>, <code>temp_max</code></td>
+<td><code>number</code></td>
+<td>automatisch</td>
+<td>Temperaturskala für alle Thermometer und Ringe (eigene Werte <code>scale_min</code> / <code>scale_max</code> eines Elements haben Vorrang)</td>
 </tr>
 <tr>
 <td><code>tile_glow</code></td>
@@ -643,7 +655,7 @@
 </tr>
 <tr>
 <td>Wetterwarnungen</td>
-<td><code>warning_entities</code>, sonst werden Sensoren von DWD Weather Warnings automatisch erkannt; Binärsensoren von Meteoalarm werden unterstützt. Ohne Entität: DWD-Warnungen online über Bright Sky (nur Deutschland)</td>
+<td><code>warning_entities</code>, sonst werden Sensoren von DWD Weather Warnings automatisch erkannt; Binärsensoren von NINA und Meteoalarm werden unterstützt. Ohne Entität: DWD-Warnungen online über Bright Sky (nur Deutschland)</td>
 </tr>
 <tr>
 <td>Regen jetzt (ja / nein)</td>
@@ -942,7 +954,7 @@
     </aside>
   </div>
 </section>
-<section class="el" id="el-warnings" data-name="wetterwarnungen warnings" data-opts="view entities online max expanded hide_when_empty show_region">
+<section class="el" id="el-warnings" data-name="wetterwarnungen warnings" data-opts="view entities online max expanded hide_when_empty show_region show_areas show_link">
   <header class="el-head">
     <h3>Wetterwarnungen</h3>
     <code class="type">type: warnings</code>
@@ -950,21 +962,22 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure class="wide"><img class="v-dk" src="img/de/warnings.png" alt="Wetterwarnungen – Zwei aktive DWD-Warnungen" loading="lazy"><img class="v-lt" src="img/de/light/warnings.png" alt="Wetterwarnungen – Zwei aktive DWD-Warnungen" loading="lazy"><figcaption>Zwei aktive DWD-Warnungen</figcaption></figure><figure class="wide"><img class="v-dk" src="img/de/warnings-cards.png" alt="Wetterwarnungen – Karten (view: cards)" loading="lazy"><img class="v-lt" src="img/de/light/warnings-cards.png" alt="Wetterwarnungen – Karten (view: cards)" loading="lazy"><figcaption>Karten (<code>view: cards</code>)</figcaption></figure></div>
+      <div class="shots"><figure class="wide"><img class="v-dk" src="img/de/warnings.png" alt="Wetterwarnungen – Zwei aktive DWD-Warnungen" loading="lazy"><img class="v-lt" src="img/de/light/warnings.png" alt="Wetterwarnungen – Zwei aktive DWD-Warnungen" loading="lazy"><figcaption>Zwei aktive DWD-Warnungen</figcaption></figure><figure class="wide"><img class="v-dk" src="img/de/warnings-cards.png" alt="Wetterwarnungen – Karten (view: cards)" loading="lazy"><img class="v-lt" src="img/de/light/warnings-cards.png" alt="Wetterwarnungen – Karten (view: cards)" loading="lazy"><figcaption>Karten (<code>view: cards</code>)</figcaption></figure><figure class="wide"><img class="v-dk" src="img/de/warnings-areas.png" alt="Wetterwarnungen – Betroffene Gebiete und Link" loading="lazy"><img class="v-lt" src="img/de/light/warnings-areas.png" alt="Wetterwarnungen – Betroffene Gebiete und Link" loading="lazy"><figcaption>Betroffene Gebiete und Link</figcaption></figure></div>
       <p>Zeigt die aktiven Wetterwarnungen. Ein farbiges Abzeichen in der Überschrift zeigt, wie viele Warnungen aktiv sind (Farbe = höchste Warnstufe).</p>
       <p><strong>Karten</strong> (<code>view: cards</code>): jede Warnung als Karte in ihrer Warnfarbe mit großem Symbol, vier Feldern für die Warnstufe und einem Balken, der zeigt, wie viel des Warnzeitraums schon vorbei ist. Ein Klick öffnet wie bisher den ganzen Text.</p>
-<p class="data"><span class="lbl">Daten</span> Entitäten von DWD Weather Warnings oder Meteoalarm (werden automatisch erkannt). Ohne Entität werden die DWD-Warnungen online über Bright Sky geladen (nur Deutschland).</p>
+      <p><strong>Betroffene Gebiete und Link:</strong> Liefert die Quelle sie mit, zeigt eine Warnung ihre Region, die betroffenen Gebiete, einen Knopf <em>Mehr Informationen</em> und den Absender. Die Card liest die Attribute <code>region</code>, <code>affected_areas</code> und <code>more_info_url</code> (auch <code>web</code>, <code>url</code> …). Für <strong>NINA</strong> wählst du die Binärsensoren (<em>Warnung 1</em>, <em>Warnung 2</em> …) als Warn-Entitäten: Seit Home Assistant 2026.11 enthalten sie diese Angaben nicht mehr als Attribute. Die Card holt sie deshalb aus den zugehörigen NINA-Sensoren und lädt den vollen Text mit der Aktion <code>nina.get_details</code>.</p>
+<p class="data"><span class="lbl">Daten</span> DWD Weather Warnings (wird automatisch erkannt), NINA, Meteoalarm oder eigene Binärsensoren. Ohne Entität werden die DWD-Warnungen online über Bright Sky geladen (nur Deutschland).</p>
 
 <p>Ein Klick auf eine Warnung öffnet ihren vollständigen Text. Passt der Text nicht, wächst das Element, bis alles zu lesen ist: Die Elemente darunter rutschen nach unten, Elemente daneben behalten ihre Größe; ein weiterer Klick schließt sie wieder. So kann das Element flach bleiben – z. B. 6×1 oder 6×2 für die Zeile <em>Keine Wetterwarnungen</em> – und zeigt lange Warnungen trotzdem vollständig.</p>
     </div>
     <aside class="el-opts">
       <h4>Einstellungen</h4>
-      <div class="opt"><div class="on"><code>view</code><span class="def"><code>list</code></span></div><div class="od"><code>list</code> (kompakte Liste) oder <code>cards</code> (Karten mit Warnstufe und Zeitbalken)</div></div><div class="opt"><div class="on"><code>entities</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Warn-Sensoren / Binärsensoren</div></div><div class="opt"><div class="on"><code>online</code><span class="def"><code>true</code></span></div><div class="od">DWD-Warnungen online laden, wenn es keine Entität gibt</div></div><div class="opt"><div class="on"><code>max</code><span class="def"><code>3</code></span></div><div class="od">Höchstzahl angezeigter Warnungen</div></div><div class="opt"><div class="on"><code>expanded</code><span class="def"><code>false</code></span></div><div class="od">Die vollständige Beschreibung jeder Warnung anzeigen</div></div><div class="opt"><div class="on"><code>hide_when_empty</code><span class="def"><code>false</code></span></div><div class="od">Element ausblenden, solange es keine Warnung gibt</div></div><div class="opt"><div class="on"><code>show_region</code><span class="def"><code>true</code></span></div><div class="od">Namen der Region anzeigen</div></div>
+      <div class="opt"><div class="on"><code>view</code><span class="def"><code>list</code></span></div><div class="od"><code>list</code> (kompakte Liste) oder <code>cards</code> (Karten mit Warnstufe und Zeitbalken)</div></div><div class="opt"><div class="on"><code>entities</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Warn-Sensoren / Binärsensoren</div></div><div class="opt"><div class="on"><code>online</code><span class="def"><code>true</code></span></div><div class="od">DWD-Warnungen online laden, wenn es keine Entität gibt</div></div><div class="opt"><div class="on"><code>max</code><span class="def"><code>3</code></span></div><div class="od">Höchstzahl angezeigter Warnungen</div></div><div class="opt"><div class="on"><code>expanded</code><span class="def"><code>false</code></span></div><div class="od">Die vollständige Beschreibung jeder Warnung anzeigen</div></div><div class="opt"><div class="on"><code>hide_when_empty</code><span class="def"><code>false</code></span></div><div class="od">Element ausblenden, solange es keine Warnung gibt</div></div><div class="opt"><div class="on"><code>show_region</code><span class="def"><code>true</code></span></div><div class="od">Namen der Region anzeigen</div></div><div class="opt"><div class="on"><code>show_areas</code><span class="def"><code>true</code></span></div><div class="od">Betroffene Gebiete anzeigen: in der zugeklappten Warnung die ersten, in der aufgeklappten alle</div></div><div class="opt"><div class="on"><code>show_link</code><span class="def"><code>true</code></span></div><div class="od">Link mit mehr Informationen in der aufgeklappten Warnung anzeigen</div></div>
       <p class="common"><a href="#common">+ Optionen aller Elemente</a> (Position, Größe, Beschriftung, Stil, Farbe, Interaktionen)</p>
     </aside>
   </div>
 </section><h2 class="grp">Messwerte</h2>
-<section class="el" id="el-temperature" data-name="temperatur temperature" data-opts="view entity metric show_feels_like temp_colors show_thermometer decimals show_scene show_label show_minmax">
+<section class="el" id="el-temperature" data-name="temperatur temperature" data-opts="view entity metric show_feels_like temp_colors show_thermometer scale_min scale_max decimals show_scene show_label show_minmax">
   <header class="el-head">
     <h3>Temperatur</h3>
     <code class="type">type: temperature</code>
@@ -972,13 +985,13 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/de/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><img class="v-lt" src="img/de/light/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><figcaption>Mit Thermometer</figcaption></figure><figure><img class="v-dk" src="img/de/temperature-scene.png" alt="Temperatur – Wetterszene als Hintergrund (show_scene: true)" loading="lazy"><img class="v-lt" src="img/de/light/temperature-scene.png" alt="Temperatur – Wetterszene als Hintergrund (show_scene: true)" loading="lazy"><figcaption>Wetterszene als Hintergrund (<code>show_scene: true</code>)</figcaption></figure><figure><img class="v-dk" src="img/de/temperature-ring.png" alt="Temperatur – Ring (view: ring)" loading="lazy"><img class="v-lt" src="img/de/light/temperature-ring.png" alt="Temperatur – Ring (view: ring)" loading="lazy"><figcaption>Ring (<code>view: ring</code>)</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><img class="v-lt" src="img/de/light/temperature.png" alt="Temperatur – Mit Thermometer" loading="lazy"><figcaption>Mit Thermometer</figcaption></figure><figure><img class="v-dk" src="img/de/temperature-scene.png" alt="Temperatur – Wetterszene als Hintergrund (show_scene: true)" loading="lazy"><img class="v-lt" src="img/de/light/temperature-scene.png" alt="Temperatur – Wetterszene als Hintergrund (show_scene: true)" loading="lazy"><figcaption>Wetterszene als Hintergrund (<code>show_scene: true</code>)</figcaption></figure><figure><img class="v-dk" src="img/de/temperature-ring.png" alt="Temperatur – Ring (view: ring)" loading="lazy"><img class="v-lt" src="img/de/light/temperature-ring.png" alt="Temperatur – Ring (view: ring)" loading="lazy"><figcaption>Ring (<code>view: ring</code>)</figcaption></figure><figure><img class="v-dk" src="img/de/temperature-scale.png" alt="Temperatur – Mit eigener Skala" loading="lazy"><img class="v-lt" src="img/de/light/temperature-scale.png" alt="Temperatur – Mit eigener Skala" loading="lazy"><figcaption>Mit eigener Skala</figcaption></figure></div>
       <p>Die Temperatur als großer Wert mit optionalem <strong>Thermometer</strong>.</p>
-      <p><strong>Ring</strong> (<code>view: ring</code>): derselbe Ring wie bei Luftfeuchte und Luftdruck, als Farbskala von −20 bis 40 °C. Der Bereich zwischen Tiefst- und Höchstwert von heute leuchtet kräftig, der Zeiger zeigt die aktuelle Temperatur; daneben eine kurze Einstufung von <em>Frostig</em> bis <em>Heiß</em>.</p>
+      <p><strong>Ring</strong> (<code>view: ring</code>): derselbe Ring wie bei Luftfeuchte und Luftdruck, als Farbskala von −20 bis 40 °C (einstellbar). Der Bereich zwischen Tiefst- und Höchstwert von heute leuchtet kräftig, der Zeiger zeigt die aktuelle Temperatur; daneben eine kurze Einstufung von <em>Frostig</em> bis <em>Heiß</em>.</p>
     </div>
     <aside class="el-opts">
       <h4>Einstellungen</h4>
-      <div class="opt"><div class="on"><code>view</code><span class="def"><code>thermometer</code></span></div><div class="od"><code>thermometer</code> (großer Wert mit Thermometer) oder <code>ring</code> (Farbskala als Ring)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(Wetter-Entität / <code>sensors.temperature</code>)</em></span></div><div class="od">Eigener Sensor</div></div><div class="opt"><div class="on"><code>metric</code><span class="def"><code>temperature</code></span></div><div class="od"><code>temperature</code> / <code>apparent_temperature</code> (gefühlt) / <code>dew_point</code> (Taupunkt)</div></div><div class="opt"><div class="on"><code>show_feels_like</code><span class="def"><code>true</code></span></div><div class="od">Gefühlte Temperatur darunter anzeigen</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>true</code></span></div><div class="od">Wert nach seiner Temperatur einfärben</div></div><div class="opt"><div class="on"><code>show_thermometer</code><span class="def"><code>true</code></span></div><div class="od">Thermometer anzeigen. Füllstand <strong>und</strong> Farbe folgen der Temperatur (Skala −15 … 40 °C)</div></div><div class="opt"><div class="on"><code>decimals</code><span class="def"><code>1</code></span></div><div class="od">Nachkommastellen (0–2)</div></div><div class="opt"><div class="on"><code>show_scene</code><span class="def"><code>false</code></span></div><div class="od">Füllt den Hintergrund mit der animierten <strong>Wetterszene</strong> (wie in <em>Aktuelles Wetter</em>). Die Anordnung der Werte bleibt gleich</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Ring: Einstufung anzeigen (<em>Frostig</em> … <em>Heiß</em>)</div></div><div class="opt"><div class="on"><code>show_minmax</code><span class="def"><code>true</code></span></div><div class="od">Höchst- und Tiefstwert von heute anzeigen (im Ring: Bereich von Tiefst- bis Höchstwert hervorheben)</div></div>
+      <div class="opt"><div class="on"><code>view</code><span class="def"><code>thermometer</code></span></div><div class="od"><code>thermometer</code> (großer Wert mit Thermometer) oder <code>ring</code> (Farbskala als Ring)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(Wetter-Entität / <code>sensors.temperature</code>)</em></span></div><div class="od">Eigener Sensor</div></div><div class="opt"><div class="on"><code>metric</code><span class="def"><code>temperature</code></span></div><div class="od"><code>temperature</code> / <code>apparent_temperature</code> (gefühlt) / <code>dew_point</code> (Taupunkt)</div></div><div class="opt"><div class="on"><code>show_feels_like</code><span class="def"><code>true</code></span></div><div class="od">Gefühlte Temperatur darunter anzeigen</div></div><div class="opt"><div class="on"><code>temp_colors</code><span class="def"><code>true</code></span></div><div class="od">Wert nach seiner Temperatur einfärben</div></div><div class="opt"><div class="on"><code>show_thermometer</code><span class="def"><code>true</code></span></div><div class="od">Thermometer anzeigen. Füllstand <strong>und</strong> Farbe folgen der Temperatur (Skala −15 … 40 °C, einstellbar)</div></div><div class="opt"><div class="on"><code>scale_min</code>, <code>scale_max</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Unteres und oberes Ende der Temperaturskala für Thermometer und Ring, in der Einheit des Werts. Leer = <code>temp_min</code> / <code>temp_max</code> der Card. Ohne jede Angabe wächst die Skala von selbst mit, wenn ein Wert darüber oder darunter liegt, z. B. ein Boiler mit 50 °C</div></div><div class="opt"><div class="on"><code>decimals</code><span class="def"><code>1</code></span></div><div class="od">Nachkommastellen (0–2)</div></div><div class="opt"><div class="on"><code>show_scene</code><span class="def"><code>false</code></span></div><div class="od">Füllt den Hintergrund mit der animierten <strong>Wetterszene</strong> (wie in <em>Aktuelles Wetter</em>). Die Anordnung der Werte bleibt gleich</div></div><div class="opt"><div class="on"><code>show_label</code><span class="def"><code>true</code></span></div><div class="od">Ring: Einstufung anzeigen (<em>Frostig</em> … <em>Heiß</em>)</div></div><div class="opt"><div class="on"><code>show_minmax</code><span class="def"><code>true</code></span></div><div class="od">Höchst- und Tiefstwert von heute anzeigen (im Ring: Bereich von Tiefst- bis Höchstwert hervorheben)</div></div>
       <p class="common"><a href="#common">+ Optionen aller Elemente</a> (Position, Größe, Beschriftung, Stil, Farbe, Interaktionen)</p>
     </aside>
   </div>
@@ -1085,7 +1098,7 @@
     </aside>
   </div>
 </section>
-<section class="el" id="el-precipitation" data-name="niederschlag precipitation" data-opts="view entity mode hours show_bars show_gauge animated">
+<section class="el" id="el-precipitation" data-name="niederschlag precipitation" data-opts="view view_switch switch_view entity mode hours show_bars show_gauge animated day_entity week_entity month_entity year_entity period show_compare show_chart">
   <header class="el-head">
     <h3>Niederschlag</h3>
     <code class="type">type: precipitation</code>
@@ -1093,13 +1106,15 @@
   </header>
   <div class="el-grid">
     <div class="el-main md">
-      <div class="shots"><figure><img class="v-dk" src="img/de/precipitation.png" alt="Niederschlag – Regenmesser und Stundenbalken" loading="lazy"><img class="v-lt" src="img/de/light/precipitation.png" alt="Niederschlag – Regenmesser und Stundenbalken" loading="lazy"><figcaption>Regenmesser und Stundenbalken</figcaption></figure><figure class="wide"><img class="v-dk" src="img/de/precipitation-rainline.png" alt="Niederschlag – Regenverlauf (view: rainline)" loading="lazy"><img class="v-lt" src="img/de/light/precipitation-rainline.png" alt="Niederschlag – Regenverlauf (view: rainline)" loading="lazy"><figcaption>Regenverlauf (<code>view: rainline</code>)</figcaption></figure></div>
+      <div class="shots"><figure><img class="v-dk" src="img/de/precipitation.png" alt="Niederschlag – Regenmesser und Stundenbalken" loading="lazy"><img class="v-lt" src="img/de/light/precipitation.png" alt="Niederschlag – Regenmesser und Stundenbalken" loading="lazy"><figcaption>Regenmesser und Stundenbalken</figcaption></figure><figure class="wide"><img class="v-dk" src="img/de/precipitation-rainline.png" alt="Niederschlag – Regenverlauf (view: rainline)" loading="lazy"><img class="v-lt" src="img/de/light/precipitation-rainline.png" alt="Niederschlag – Regenverlauf (view: rainline)" loading="lazy"><figcaption>Regenverlauf (<code>view: rainline</code>)</figcaption></figure><figure class="wide"><img class="v-dk" src="img/de/precipitation-stats.png" alt="Niederschlag – Auswertung (view: stats)" loading="lazy"><img class="v-lt" src="img/de/light/precipitation-stats.png" alt="Niederschlag – Auswertung (view: stats)" loading="lazy"><figcaption>Auswertung (<code>view: stats</code>)</figcaption></figure><figure class="wide"><img class="v-dk" src="img/de/precipitation-stats-year.png" alt="Niederschlag – Auswertung: dieses Jahr und Vorjahr" loading="lazy"><img class="v-lt" src="img/de/light/precipitation-stats-year.png" alt="Niederschlag – Auswertung: dieses Jahr und Vorjahr" loading="lazy"><figcaption>Auswertung: dieses Jahr und Vorjahr</figcaption></figure></div>
       <p>Die Regenmenge als <strong>Regenmesser</strong> mit Wellen, die Regenwahrscheinlichkeit und kleine Balken für die nächsten Stunden.</p>
       <p><strong>Regenverlauf</strong> (<code>view: rainline</code>): sagt auf einen Blick, wann es regnet – <em>Regen ab 18:00</em>, <em>Regen bis 15:00</em> oder <em>Kein Regen in den nächsten 12 Std.</em> Darunter der Regen der nächsten Stunden als Wasserlinie; genau dort, wo es regnet, fallen Tropfen, bei Schnee Flocken.</p>
+      <p><strong>Auswertung</strong> (<code>view: stats</code>): Regen heute, diese Woche, diesen Monat und dieses Jahr nebeneinander. Das Wasser im Messrohr zeigt den laufenden Zeitraum, die Marke den vorigen (gestern, Vorwoche, Vormonat, Vorjahr). Ein Klick auf ein Feld zeigt darunter die Balken der letzten 14 Tage, 8 Wochen oder 12 Monate mit ihrem Durchschnitt oder das laufende Jahr Monat für Monat neben dem Vorjahr.</p>
+      <p>Ein Sensor für die Menge reicht, z. B. Regen heute: Fehlende Zeiträume, den Vergleich und die Balken berechnet die Card aus der Langzeitstatistik von Home Assistant. Dafür braucht der Sensor eine <code>state_class</code>. Ohne Statistik zeigen die Felder die Werte deiner Sensoren. Die Balken erscheinen ab etwa 4 Zeilen Höhe (halbe Breite: 5); empfohlene Größe 6×4.</p>
     </div>
     <aside class="el-opts">
       <h4>Einstellungen</h4>
-      <div class="opt"><div class="on"><code>view</code><span class="def"><code>gauge</code></span></div><div class="od"><code>gauge</code> (Regenmesser) oder <code>rainline</code> (Verlauf der nächsten Stunden)</div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Eigener Niederschlagssensor (z. B. Regenmesser). Leer = der Niederschlagssensor aus dem Karten-Editor. Am besten passt ein Sensor mit der Menge von heute – ein Gesamtzähler zeigt seinen Gesamtwert</div></div><div class="opt"><div class="on"><code>mode</code><span class="def"><code>today</code></span></div><div class="od"><code>today</code> = Summe von heute · <code>current</code> = aktuelle Intensität</div></div><div class="opt"><div class="on"><code>hours</code><span class="def"><code>12</code></span></div><div class="od">Anzahl der Stunden im Balkendiagramm (3–24)</div></div><div class="opt"><div class="on"><code>show_bars</code><span class="def"><code>true</code></span></div><div class="od">Stundenbalken anzeigen (Deckkraft = Regenwahrscheinlichkeit)</div></div><div class="opt"><div class="on"><code>show_gauge</code><span class="def"><code>true</code></span></div><div class="od">Regenmesser anzeigen</div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>true</code></span></div><div class="od">Regenverlauf: Tropfen fallen lassen (aus = Standbild)</div></div>
+      <div class="opt"><div class="on"><code>view</code><span class="def"><code>gauge</code></span></div><div class="od"><code>gauge</code> (Regenmesser), <code>rainline</code> (Verlauf der nächsten Stunden) oder <code>stats</code> (Auswertung)</div></div><div class="opt"><div class="on"><code>view_switch</code><span class="def"><code>false</code></span></div><div class="od">Umschalter oben rechts im Element zwischen Regenmesser (oder Regenverlauf) und Auswertung. Nach dem Neuladen der Seite ist wieder die mit <code>view</code> eingestellte Darstellung zu sehen</div></div><div class="opt"><div class="on"><code>switch_view</code><span class="def"><code>gauge</code></span></div><div class="od">Mit <code>view: stats</code> und <code>view_switch</code>: die zweite Darstellung, <code>gauge</code> oder <code>rainline</code></div></div><div class="opt"><div class="on"><code>entity</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Eigener Niederschlagssensor (z. B. Regenmesser). Leer = der Niederschlagssensor aus dem Karten-Editor. Am besten passt ein Sensor mit der Menge von heute – ein Gesamtzähler zeigt seinen Gesamtwert</div></div><div class="opt"><div class="on"><code>mode</code><span class="def"><code>today</code></span></div><div class="od"><code>today</code> = Summe von heute · <code>current</code> = aktuelle Intensität</div></div><div class="opt"><div class="on"><code>hours</code><span class="def"><code>12</code></span></div><div class="od">Anzahl der Stunden im Balkendiagramm (3–24)</div></div><div class="opt"><div class="on"><code>show_bars</code><span class="def"><code>true</code></span></div><div class="od">Stundenbalken anzeigen (Deckkraft = Regenwahrscheinlichkeit)</div></div><div class="opt"><div class="on"><code>show_gauge</code><span class="def"><code>true</code></span></div><div class="od">Regenmesser anzeigen</div></div><div class="opt"><div class="on"><code>animated</code><span class="def"><code>true</code></span></div><div class="od">Regenverlauf: Tropfen fallen lassen (aus = Standbild)</div></div><div class="opt"><div class="on"><code>day_entity</code>, <code>week_entity</code>, <code>month_entity</code>, <code>year_entity</code><span class="def"><em>(automatisch)</em></span></div><div class="od">Auswertung: eigene Sensoren für die Menge eines Zeitraums. Leer = <code>rain_day</code>, <code>rain_week</code>, <code>rain_month</code>, <code>rain_year</code> der Card, sonst berechnet</div></div><div class="opt"><div class="on"><code>period</code><span class="def"><code>month</code></span></div><div class="od">Auswertung: zuerst gezeigte Balken – <code>day</code>, <code>week</code>, <code>month</code> oder <code>year</code></div></div><div class="opt"><div class="on"><code>show_compare</code><span class="def"><code>true</code></span></div><div class="od">Auswertung: mit dem vorigen Zeitraum vergleichen und den Durchschnitt zeigen</div></div><div class="opt"><div class="on"><code>show_chart</code><span class="def"><code>true</code></span></div><div class="od">Auswertung: Balken anzeigen</div></div>
       <p class="common"><a href="#common">+ Optionen aller Elemente</a> (Position, Größe, Beschriftung, Stil, Farbe, Interaktionen)</p>
     </aside>
   </div>
@@ -1646,7 +1661,7 @@
 </section>
 
 <footer>
-  <span>Flexible Weather Card v2.8 · von <a href="https://github.com/jayjojayson">jayjojayson</a></span>
+  <span>Flexible Weather Card v2.9 · von <a href="https://github.com/jayjojayson">jayjojayson</a></span>
   <span><a href="https://github.com/jayjojayson/flexible-weather-card">GitHub</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/jayjojayson/flexible-weather-card/issues">Issues</a></span>
 </footer>
 </div>

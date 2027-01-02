@@ -96,6 +96,7 @@ const FWC_F_I18N = fwcSection('fields');
     }
     _o(field, value) {
       if (field === 'metric' || field === 'temp_metric') return this._t(`metric.${value}`);
+      if (field === 'period') return this._t(`rain_tab.${value}`);
       const d = FWC_F_I18N[this._lang] || FWC_F_I18N.en;
       return d.o[value] || FWC_F_I18N.en.o[value] || String(value);
     }
@@ -529,6 +530,13 @@ const FWC_F_I18N = fwcSection('fields');
         </div></div>`;
     }
 
+    _scaleField(label, lo, hi, auto, f, set, reset) {
+      const box = (k, v, t) => html`<label><small>${t}</small><input type="number" step="1" min=${f.min} max=${f.max} .value=${v === undefined || v === null ? '' : String(v)} placeholder="–"
+        @change=${(e) => { const x = e.target.value.trim(); set(k, x === '' || !Number.isFinite(Number(x)) ? undefined : Number(x)); }}></label>`;
+      return html`<div class="field"><span>${label}</span><div class="scale-row">${box(0, lo, this._d('from'))}${box(1, hi, this._d('to'))}
+        <button class="btn small ${auto ? 'on' : ''}" @click=${reset}>${this._d('auto')}</button></div></div>`;
+    }
+
     _seg(options, value, onChange, small = false) {
       return html`<div class="seg ${small ? 'small' : ''}">${options.map(([v, label]) => html`<button class="${v === value ? 'on' : ''}" @click=${() => onChange(v)}>${label}</button>`)}</div>`;
     }
@@ -561,6 +569,11 @@ const FWC_F_I18N = fwcSection('fields');
         case 'entity': return this._entityField(label, val, v => set(v || undefined), f, false, f.inherit ? f.inherit(el, this._cfg, this.hass) : null);
         case 'entities': return this._entityField(label, val, v => set(Array.isArray(v) && v.length ? v : undefined), f, true, f.inherit ? f.inherit(el, this._cfg, this.hass) : null);
         case 'bool': return this._toggle(label, val === undefined ? (typeof f.def === 'function' ? f.def(el) : f.def !== false) : val, v => set(v));
+        case 'range': {
+          // Skala von … bis …: leer = Einstellung der Card bzw. automatisch
+          const [a, b] = f.keys, auto = el[a] === undefined && el[b] === undefined, c = this._cfg || {};
+          return this._scaleField(label, el[a] ?? c[f.card[0]], el[b] ?? c[f.card[1]], auto, f, (k, v) => this._patchEl(el.id, { [f.keys[k]]: v }), () => this._patchEl(el.id, { [a]: undefined, [b]: undefined }));
+        }
         case 'number': return this._number(label, val ?? f.def ?? '', f.min, f.max, f.step || 1, v => set(v), f.unit);
         case 'select': {
           const opts = f.options.map(o => [o, this._o(f.key === 'metric' && el.type === 'temperature' ? 'temp_metric' : f.key, o)]);
@@ -644,6 +657,7 @@ const FWC_F_I18N = fwcSection('fields');
             <button class="btn small ${c.element_radius === undefined ? 'on' : ''}" @click=${() => this._patchCfg({ element_radius: undefined })}>${this._d('auto')}</button></div></div>
           <div class="field"><span>${this._d('font_scale')} <em>${Math.round((c.font_scale || 1) * 100)} %</em></span>
             <input type="range" min="0.8" max="1.3" step="0.05" .value=${String(c.font_scale || 1)} @change=${e => this._patchCfg({ font_scale: Number(e.target.value) === 1 ? undefined : Number(e.target.value) })}></div>
+          ${this._scaleField(this._f('f.temp_scale'), c.temp_min, c.temp_max, c.temp_min === undefined && c.temp_max === undefined, { min: -100, max: 1000 }, (k, v) => this._patchCfg({ [['temp_min', 'temp_max'][k]]: v }), () => this._patchCfg({ temp_min: undefined, temp_max: undefined }))}
           ${this._toggle(this._d('tile_glow'), c.tile_glow !== false, v => this._patchCfg({ tile_glow: v ? undefined : false }))}
           ${this._toggle(this._d('animations'), c.animations !== false, v => this._patchCfg({ animations: v ? undefined : false }))}
           ${this._toggle(this._d('keep_proportions'), c.keep_proportions !== false, v => this._patchCfg({ keep_proportions: v ? undefined : false }))}
@@ -1048,6 +1062,9 @@ const FWC_F_I18N = fwcSection('fields');
         .fold { padding: 0; scroll-margin-top: 64px; }
         .fold > .field, .fold > .note { margin-left: 12px; margin-right: 12px; }
         .fold > .note { margin-top: 0; }
+        .scale-row { display: flex; align-items: flex-end; gap: 8px; } .scale-row label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .scale-row small { font-size: 11px; color: var(--secondary-text-color); }
+        .scale-row input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--divider-color); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 14px; }
+        .scale-row input:focus { outline: none; border-color: var(--primary-color); } .scale-row .btn { margin-bottom: 3px; }
         .fold-in { padding: 2px 12px 8px; }
         .fold-ic { display: inline-flex; gap: 4px; }
         .sub-title .fold-ic ha-icon { --mdc-icon-size: 14px; color: var(--fs-c); }

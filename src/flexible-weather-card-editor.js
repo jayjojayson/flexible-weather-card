@@ -11,11 +11,22 @@ const FWC_E_I18N = fwcSection('editor');
 
 const FWC_SENSOR_CLASSES = {
   // Min/Max oft als Systemvariable/Template ohne device_class
-  temperature: 'temperature', temperature_min: null, temperature_max: null, apparent_temperature: 'temperature', dew_point: 'temperature', humidity: 'humidity',
-  pressure: ['pressure', 'atmospheric_pressure'], wind_speed: 'wind_speed', wind_gust: 'wind_speed', wind_bearing: null, visibility: 'distance',
-  uv_index: null, cloud_coverage: null, precipitation: ['precipitation', 'precipitation_intensity'], rain_detector: 'moisture', precipitation_probability: null,
-  solar_radiation: 'irradiance',
+  temperature: 'temperature', apparent_temperature: 'temperature', dew_point: 'temperature', temperature_min: null, temperature_max: null,
+  humidity: 'humidity', pressure: ['pressure', 'atmospheric_pressure'], wind_speed: 'wind_speed', wind_gust: 'wind_speed', wind_bearing: null,
+  precipitation: ['precipitation', 'precipitation_intensity'], rain_day: 'precipitation', rain_week: 'precipitation', rain_month: 'precipitation', rain_year: 'precipitation',
+  precipitation_probability: null, rain_detector: 'moisture', solar_radiation: 'irradiance', uv_index: null, visibility: 'distance', cloud_coverage: null,
 };
+// Sensoren nach Thema: zuerst nur der Hauptsensor, die übrigen folgen, sobald er eingetragen ist
+const FWC_SENSOR_TOPICS = [
+  ['temperature', 'apparent_temperature', 'dew_point', 'temperature_min', 'temperature_max'],
+  ['humidity'], ['pressure'],
+  ['wind_speed', 'wind_gust', 'wind_bearing'],
+  ['precipitation', 'rain_day', 'rain_week', 'rain_month', 'rain_year', 'precipitation_probability'],
+  ['rain_detector'],
+  ['solar_radiation', 'uv_index'],
+  ['visibility', 'cloud_coverage'],
+];
+const FWC_WARN_EXTRA = ['warning_region_entity', 'warning_areas_entity', 'warning_url_entity'];
 
 class FlexibleWeatherCardEditor extends LitElement {
   static get properties() {
@@ -24,6 +35,7 @@ class FlexibleWeatherCardEditor extends LitElement {
       lovelace: { attribute: false },
       _config: { state: true },
       _designerOpen: { state: true },
+      _allFields: { state: true },
     };
   }
 
@@ -67,24 +79,35 @@ class FlexibleWeatherCardEditor extends LitElement {
   }
 
   _schema() {
-    const sensors = Object.keys(FWC_SENSOR_CLASSES).map((k) => {
+    const c = this._config || {}, cs = c.sensors || {};
+    const field = (k) => {
       const dc = FWC_SENSOR_CLASSES[k];
       // passende Sensoren auch ohne device_class (über Einheit/Name), z. B. Homematic-Regenzähler oder CCU-Systemvariablen
       const domain = k === 'rain_detector' ? ['binary_sensor'] : ['sensor', 'input_number'];
-      const inc = FWC_U.sensorChoices(this.hass, dc, domain, this._config && this._config.sensors && this._config.sensors[k]);
+      const inc = FWC_U.sensorChoices(this.hass, dc, domain, cs[k]);
       return { name: k, selector: { entity: { filter: { domain }, ...(inc ? { include_entities: inc } : {}) } } };
-    });
+    };
+    const sensors = FWC_SENSOR_TOPICS.flatMap(([main, ...more]) => [field(main), ...this._followers(main, more).map(field)]);
+    sensors.push({ name: 'all_fields', selector: { boolean: {} } });
+    const warn = c.warning_entities && c.warning_entities.length;
+    const warnMore = warn || FWC_WARN_EXTRA.some(k => c[k]);
     return [
       { name: 'weather_entity', selector: { entity: { filter: { domain: 'weather' } } } },
       { name: 'online_fallback', selector: { boolean: {} } },
       { type: 'expandable', name: 'sensors', title: this._e('sensors'), icon: 'mdi:home-thermometer-outline', schema: sensors },
       {
+        type: 'expandable', name: 'warn_group', flatten: true, title: this._e('warnings'), icon: 'mdi:alert-outline',
+        schema: [
+          { name: 'warning_entities', selector: { entity: { multiple: true, filter: { domain: ['sensor', 'binary_sensor'] } } } },
+          ...(warnMore ? FWC_WARN_EXTRA.map(name => ({ name, selector: { entity: { filter: { domain: ['sensor', 'input_text'] } } } })) : []),
+          ...(warn ? [] : [{ name: 'warnings_online', selector: { boolean: {} } }]),
+        ],
+      },
+      {
         type: 'expandable', name: 'astro_group', flatten: true, title: this._e('astro'), icon: 'mdi:weather-sunset',
         schema: [
           { name: 'sun_entity', selector: { entity: { filter: { domain: 'sun' } } } },
           { name: 'moon_entity', selector: { entity: { filter: { domain: 'sensor' } } } },
-          { name: 'warning_entities', selector: { entity: { multiple: true, filter: { domain: ['sensor', 'binary_sensor'] } } } },
-          { name: 'warnings_online', selector: { boolean: {} } },
         ],
       },
       {
@@ -100,11 +123,44 @@ class FlexibleWeatherCardEditor extends LitElement {
           { name: 'language', selector: { select: { mode: 'dropdown', options: [{ value: 'auto', label: this._e('lang_auto') }, ...FWC_LANG_OPTIONS] } } },
           { name: 'element_radius', selector: { number: { min: 0, max: 40, step: 1, mode: 'box', unit_of_measurement: 'px' } } },
           { name: 'font_scale', selector: { number: { min: 0.8, max: 1.3, step: 0.05, mode: 'slider' } } },
+          { type: 'grid', name: '', schema: [
+            { name: 'temp_min', selector: { number: { min: -100, max: 1000, step: 1, mode: 'box', unit_of_measurement: this._tempUnit() } } },
+            { name: 'temp_max', selector: { number: { min: -100, max: 1000, step: 1, mode: 'box', unit_of_measurement: this._tempUnit() } } },
+          ] },
           { name: 'animations', selector: { boolean: {} } },
         ],
       },
     ];
   }
+
+  _tempUnit() { return ((this.hass && this.hass.config && this.hass.config.unit_system) || {}).temperature || '°C'; }
+
+  // Folgefelder eines Themas: sichtbar, sobald der Hauptsensor eingetragen ist. Schon belegte Felder bleiben immer sichtbar
+  _followers(main, more) {
+    const s = (this._config && this._config.sensors) || {};
+    return more.filter((k) => {
+      if (this._allFields || s[k]) return true;
+      if (!s[main]) return false;
+      // „Regen heute“ nur anbieten, wenn der Hauptsensor die momentane Stärke (mm/h) misst und keine Menge
+      if (k !== 'rain_day') return true;
+      const x = this.hass.states[s.precipitation];
+      return !!x && FWC_U.rainRate(1, x.attributes.unit_of_measurement, x.attributes.device_class) !== null;
+    });
+  }
+
+  // Kurzer Hinweis unter dem Feld: welche Felder noch folgen und wann die Zusatzsensoren der Warnungen nötig sind
+  _helper = (s) => {
+    const topic = FWC_SENSOR_TOPICS.find(t => t[0] === s.name);
+    if (topic && topic.length > 1 && !((this._config || {}).sensors || {})[s.name]) {
+      const shown = this._followers(topic[0], topic.slice(1));
+      const rest = topic.slice(1).filter(k => !shown.includes(k) && k !== 'rain_day');
+      if (rest.length) return this._e('follows', { f: rest.map(k => this._e(`sh_${k}`)).join(', ') });
+    }
+    if (s.name === 'warning_entities' && !((this._config || {}).warning_entities || []).length) return this._e('warn_follows');
+    if (s.name === FWC_WARN_EXTRA[0]) return this._e('warn_extra_d');
+    if (s.name === 'temp_min') return this._e('temp_scale_d');
+    return undefined;
+  };
 
   _label = (s) => {
     if (FWC_SENSOR_CLASSES[s.name] !== undefined) return this._e(`s_${s.name}`);
@@ -119,14 +175,20 @@ class FlexibleWeatherCardEditor extends LitElement {
       warnings_online: c.warnings_online !== false,
       animations: c.animations !== false,
       language: c.language || 'auto',
-      sensors: c.sensors || {},
+      sensors: { ...(c.sensors || {}), all_fields: !!this._allFields },
       location: c.location || {},
     };
   }
 
   _valueChanged(ev) {
     ev.stopPropagation();
-    const v = ev.detail.value || {};
+    const v = { ...(ev.detail.value || {}) };
+    if (v.sensors) {
+      // „Alle Sensorfelder“ gilt nur für die Ansicht im Editor und wird nicht gespeichert
+      const { all_fields: all, ...own } = v.sensors;
+      v.sensors = own;
+      if (!!all !== !!this._allFields) { this._allFields = !!all; return; }
+    }
     const next = this._clean({ ...this._config, ...v });
     // abgeschaltete Standard-Optionen explizit speichern
     ['online_fallback', 'warnings_online', 'animations'].forEach((k) => { if (v[k] === false) next[k] = false; });
@@ -186,7 +248,7 @@ class FlexibleWeatherCardEditor extends LitElement {
         </div>
 
         <div class="section-title"><ha-icon icon="mdi:database-outline"></ha-icon>${this._e('sources')}</div>
-        <ha-form .hass=${this.hass} .data=${this._formData()} .schema=${this._schema()} .computeLabel=${this._label} @value-changed=${this._valueChanged}></ha-form>
+        <ha-form .hass=${this.hass} .data=${this._formData()} .schema=${this._schema()} .computeLabel=${this._label} .computeHelper=${this._helper} @value-changed=${this._valueChanged}></ha-form>
         ${this._renderSourceOptions()}
         ${info ? html`<div class="info"><ha-icon icon="mdi:information-outline"></ha-icon><span>${info}</span></div>` : ''}
 

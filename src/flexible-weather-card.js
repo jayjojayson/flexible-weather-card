@@ -276,6 +276,7 @@ class FlexibleWeatherCard extends LitElement {
     const ids = new Set([c.weather_entity, c.sun_entity || 'sun.sun', c.moon_entity || 'sensor.moon_phase']);
     Object.values(c.sensors || {}).forEach(v => ids.add(v));
     (c.warning_entities || []).forEach(v => ids.add(v));
+    ['warning_region_entity', 'warning_areas_entity', 'warning_url_entity'].forEach(k => ids.add(c[k]));
     this._elements.forEach((e) => {
       // alle Entitäts-Felder eines Elements (entity, direction_entity, gust_entity, min_entity, max_entity …)
       Object.keys(e).forEach((k) => { if ((k === 'entity' || k.endsWith('_entity')) && typeof e[k] === 'string') ids.add(e[k]); });
@@ -286,6 +287,8 @@ class FlexibleWeatherCard extends LitElement {
     if (!(c.warning_entities || []).length && this._elements.some(e => e.type === 'warnings' && !(e.entities || []).length) && this.hass) {
       FWC_MODEL.autoWarningEntities(this.hass).forEach(v => ids.add(v));
     }
+    // NINA: Überschrift, Gebiete und Link einer Warnung stehen in eigenen Sensoren
+    if (this.hass && this._elements.some(e => e.type === 'warnings')) FWC_MODEL.warningParts(this.hass, [...ids].filter(Boolean)).forEach(v => ids.add(v));
     ids.delete(undefined); ids.delete(null); ids.delete('');
     return [...ids];
   }
@@ -393,8 +396,9 @@ class FlexibleWeatherCard extends LitElement {
   // Datenquellen eines Elements (je Datenstand nur einmal ermittelt)
   _sourcesOf(el) {
     if (this._srcModel !== this._model) { this._srcModel = this._model; this._srcRows = new Map(); }
-    if (!this._srcRows.has(el)) this._srcRows.set(el, FWC_SOURCES.list(el, this._model, this.hass, fwcT(fwcLang(this.hass, this.config))));
-    return this._srcRows.get(el);
+    const e = FWC_EL.live(el, this._ui), key = `${e.id}|${e.view || ''}`; // die gerade gezeigte Ansicht (Umschalter in der Card)
+    if (!this._srcRows.has(key)) this._srcRows.set(key, FWC_SOURCES.list(e, this._model, this.hass, fwcT(fwcLang(this.hass, this.config))));
+    return this._srcRows.get(key);
   }
 
   // Kommt der wichtigste Wert von einem Online-Dienst, gibt es keine Entität zum Öffnen: Ein Klick zeigt dann die Datenquelle

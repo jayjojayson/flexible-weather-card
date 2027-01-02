@@ -2,6 +2,31 @@
 
 [English version](../CHANGELOG.md)
 
+## v2.9
+
+### Neu: Regen-Auswertung
+- *Niederschlag* hat eine dritte Darstellung **Auswertung** (`view: stats`): Regen heute, diese Woche, diesen Monat und dieses Jahr nebeneinander. Jedes Messrohr zeigt den laufenden Zeitraum als Wasser und den vorigen als Marke.
+- Ein Klick auf ein Feld zeigt die Balken der letzten 14 Tage, 8 Wochen oder 12 Monate mit ihrem Durchschnitt oder das laufende Jahr Monat für Monat neben dem Vorjahr.
+- **Umschalter in der Card** (`view_switch`): Oben rechts wechselst du zwischen Regenmesser oder Regenverlauf und der Auswertung. Er steht neben den Symbolen der Datenquellen und verdeckt nichts.
+- Neue Standard-Sensoren **Regen heute / diese Woche / dieser Monat / dieses Jahr** im Karten-Editor (`sensors.rain_day`, `rain_week`, `rain_month`, `rain_year`), auch direkt im Element.
+- Ein Sensor für die Menge reicht: Fehlende Zeiträume, Vergleich und Balken werden aus der Langzeitstatistik von Home Assistant berechnet.
+
+### Wetterwarnungen
+- Warnungen zeigen jetzt **Region, betroffene Gebiete, Absender und einen Link** mit mehr Informationen (`show_areas`, `show_link`). Ausgewertet werden die Attribute `region`, `affected_areas`, `more_info_url` und `web`.
+- **NINA:** Seit Home Assistant 2026.11 enthalten die Binärsensoren die Angaben nicht mehr als Attribute, die Card zeigte diese Warnungen deshalb nicht mehr an. Jetzt holt sie sie aus den NINA-Sensoren und mit der Aktion `nina.get_details`.
+- Eigener Abschnitt **Wetterwarnungen** im Karten-Editor, mit optionalen Sensoren für Region, Gebiete und Link.
+
+### Temperaturskala
+- **Minimum und Maximum** für Thermometer und Ring: für die ganze Card (`temp_min`, `temp_max`) oder je Element (`scale_min`, `scale_max`).
+- Ohne Angabe wächst die Skala von selbst mit, wenn ein Wert darüber oder darunter liegt, z. B. bei 50 °C.
+
+### Karten-Editor
+- Die Sensoren sind nach Themen sortiert. Die passenden Felder folgen, sobald der Hauptsensor eines Themas eingetragen ist; *Alle Sensorfelder anzeigen* öffnet alles auf einmal.
+
+### Fehlerbehebungen
+- Meteoalarm: Gelbe Warnungen wurden orange und orange rot dargestellt.
+- Thermometer: Bei °F war die Skala in °C beschriftet.
+
 ## v2.8
 
 ### Neu: Regenmelder (nass / trocken)

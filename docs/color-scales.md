@@ -52,4 +52,4 @@ Green = light wind, yellow / orange = strong wind, red = storm, violet = hurrica
 
 ## Thermometer
 
-The scale of the thermometer in the *Temperature* element runs from −15 °C to 40 °C. The fill level shows the current temperature, the fill color follows the temperature scale above.
+The scale of the thermometer in the *Temperature* element runs from −15 °C to 40 °C. If a value is above or below, it grows by itself; with `temp_min` / `temp_max` (card) or `scale_min` / `scale_max` (element) you set it yourself. The colors always stay the same. The fill level shows the current temperature, the fill color follows the temperature scale above.
